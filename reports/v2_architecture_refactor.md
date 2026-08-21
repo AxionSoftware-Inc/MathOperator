@@ -61,6 +61,9 @@ behavior unchanged.
 | Layer24 `src/search/layer24.cpp` | 2,064 | 26 | 614 | header 466, unchanged |
 | Layer25 `src/formal/layer25.cpp` | 1,145 | 33 | 387 | header 287, unchanged |
 | Layer26 `src/evaluation/layer26.cpp` | 912 | 19 | 497 | header 241, unchanged |
+| Layer26b `src/evaluation/layer26b.cpp` | 991 | 40 | 437 | header unchanged |
+| Research campaign `src/research/campaign.cpp` | 1,029 | 20 | 402 | header unchanged |
+| Rediscovery benchmark `src/benchmarks/rediscovery.cpp` | 869 | 24 | 437 | header unchanged |
 
 The Layer24 report translation unit remains 321 lines. Layer26b remains 991
 lines because it is an evaluation harness rather than production reasoning.
@@ -91,6 +94,12 @@ No production API was removed or renamed.
   benchmark fixtures/reporting.
 - Layer26: scoring helpers, evaluation model, grand-evaluation orchestration,
   and report serialization.
+- Layer26b: private fixture/model helpers, fresh-suite construction, scoring,
+  report/manifest serialization, and independent-evaluation orchestration.
+- Research campaign: model/checkpoint persistence, private orchestration
+  helpers, campaign execution, and report serialization.
+- Rediscovery: historical rediscovery, blind masking/scoring, and scaling plus
+  default benchmark fixtures.
 
 Benchmark/report-only code was moved out of the main implementation body but
 remains in the same layer-specific private translation-unit fragments. It is
@@ -200,9 +209,12 @@ digests did not change.
 
 ## Remaining oversized files and technical debt
 
-- `src/evaluation/layer26b.cpp` (991 lines) is still a monolithic evaluation
-  harness. It should later be split into fixture generation, scoring, replay,
-  and report serialization, without touching production reasoning.
+- The largest remaining private modules are cohesive units rather than mixed
+  layer monoliths: `planner_engine.inc` (807 lines), Layer24's
+  `benchmark_fixtures.inc` (614) and `engine.inc` (603), and the Atlas loader
+  (611). They each have one dominant responsibility. Splitting them further
+  would require introducing private contracts or independent translation units,
+  and is not needed for the current behavior-preserving refactor.
 - `src/search/layer24_report.cpp` (321 lines) is report-only and can be split
   further if report formats grow.
 - `include/opforge/semantic/layer23.hpp` (471 lines) is intentionally retained
@@ -215,4 +227,6 @@ digests did not change.
   source refactor; it must never be used to conceal semantic changes.
 
 No V2 mathematical improvement was implemented. V2.1 deep compositional
-synthesis is not part of this commit.
+synthesis is not part of this commit. Layer26b, research, and rediscovery
+facades are evaluation/coordination boundaries; they do not add a constructor,
+rule, fact, heuristic, ranking change, or formal capability.

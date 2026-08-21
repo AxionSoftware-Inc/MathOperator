@@ -68,4 +68,3 @@ std::string Layer24BenchmarkReport::canonical() const {
                                   runtime_llm_zero ? "llm-zero" : "llm-used", unrestricted_linear_combinations_disabled ? "linear-disabled" : "linear-enabled",
                                   list("bottlenecks", top_bottlenecks, true), verdict});
 }
-

@@ -187,4 +187,3 @@ std::string ReferenceEquivalenceResult::canonical() const {
   return list("layer24-equivalence", {passed ? "pass" : "fail", list("ref", reference_exact, true), list("opt", optimized_exact, true),
                                        list("ref_unknown", reference_unknown, true), list("opt_unknown", optimized_unknown, true), reason});
 }
-

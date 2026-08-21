@@ -4,15 +4,15 @@
   "purpose": "Branch-local integrity baseline after the complete behavior-preserving v2 refactor; the v1 release freeze remains reports/layer26b_production_freeze.json.",
   "sha256": {
     "include/opforge/semantic/core.hpp": "8c6575c7aad7426499686b00981355c33c641bce45491d749dc8f356ed4ca63e",
-    "src/semantic/core.cpp": "0060c3d138de408c03f2a0c0a4f76815ead1c8bdd4cfa737bd5d04f7a0ba4f41",
+    "src/semantic/core.cpp": "532974883ef732ed1bfa2d2635806e096bae120850eaa243f9662ae640d9c627",
     "include/opforge/search/quotient.hpp": "b939108d5c0b206c9634e332665032dd83189d886bc0741263c1b2c263f8a826",
-    "src/search/quotient.cpp": "5e88225858a9e13073e9b0a9a0b2db7694f43ba5a4e732e598530ddcbb894160",
+    "src/search/quotient.cpp": "42da17b932316c6dcca875296e7d6771b4ba462887f1ac782f52f3d435f41cac",
     "include/opforge/reasoning/bidirectional.hpp": "4b7454330b9cdf3d4b9c95bc06c4f47e1e763a20e7a89f2a035870ff4cce5d98",
-    "src/reasoning/bidirectional.cpp": "d7b199b0ea1ca22432264174ecb4d7b422f1002674c179fa78b0a7930a4962cb",
+    "src/reasoning/bidirectional.cpp": "c8569c9b563ba6012c88e31f765ebe36c73d753a76ec4fe8b0db7020f456e35c",
     "include/opforge/proof/planning.hpp": "6fb1483475000b737866e602fd3b72be67efd56901328a2a91ec78b035b0c278",
-    "src/proof/planning.cpp": "0cdb8889c071abb9f750fdfaa35e7eea82feb8160d529b74b556a6a60e5d4e1b",
+    "src/proof/planning.cpp": "163a1522999a9b241120b5f2f9e6521ee4edb8b64db334b25d8f67f0e5db13fc",
     "include/opforge/verification/layer19.hpp": "971e961c9080aae9aa6faaeca40754e3fa478bd013a0fac5a18d68e2ba65e3d7",
-    "src/verification/layer19.cpp": "9fc07311a56dc21f7b9525f60cb8f634d8cf3565e83dbb2b246460d6f693e86b",
+    "src/verification/layer19.cpp": "e12a14bf906b5f0c605804b91784fd02e127e82a2cfc7144cbf4c7c04ecf956e",
     "include/opforge/generation/layer21.hpp": "8f903ea9399f4358c0c9bc55a3ea7bdc86e6f3bf7906ad172731e7774b79b449",
     "src/generation/layer21.cpp": "28061a84ef1c7664b80349df41ae2fd90d4d6f9574a1e81c2fa9d24b508d0945",
     "include/opforge/constraints/layer22.hpp": "81e732552cb54e245a76dbabb718923f38a1321d102bde57d7c9a33acab76640",
@@ -25,6 +25,9 @@
     "include/opforge/formal/layer25.hpp": "e8a75d60fb146254fcb855b836cec17c8ca2684e35fe93a61387be57c14b1e2e",
     "src/formal/layer25.cpp": "e8f12ca95a732291c73fe7eb901ac077e4dbd7c734a461c569ea9f67523e1164",
     "include/opforge/evaluation/layer26.hpp": "95fda2076fbeae42262e6577528e711407411c09c914261f90fd70d19928f2ba",
-    "src/evaluation/layer26.cpp": "5edd8c68fe14a12ef7a529a8caaae2c6d5c54c7b10a6c22eb8559b47c33b9cb5"
+    "src/evaluation/layer26.cpp": "5edd8c68fe14a12ef7a529a8caaae2c6d5c54c7b10a6c22eb8559b47c33b9cb5",
+    "src/evaluation/layer26b.cpp": "29b6c78d57035b40c73ade902f97202e943f60a7ad37a37d31222c66d60cfb79",
+    "src/research/campaign.cpp": "f699d49bc11028dd4c82b66654c2acf6a1927aa1d0e2f959f4e84a993620ff57",
+    "src/benchmarks/rediscovery.cpp": "86ac377f86014d70b29d7570d1cf050533091f0085e15c228542b7b506b6833b"
   }
 }

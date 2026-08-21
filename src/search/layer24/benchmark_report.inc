@@ -258,4 +258,3 @@ Layer24ControlReport run_layer24_controls() {
                                                !unknown_budget.metrics.relative_complete;
   return report;
 }
-

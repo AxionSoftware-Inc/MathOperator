@@ -601,4 +601,3 @@ Layer24Result SearchScalabilityEngine::run(const Layer24Problem& problem, const 
   result.ledger.record_digest = semantic::deterministic_id("layer24-ledger", result.ledger.canonical());
   return result;
 }
-
