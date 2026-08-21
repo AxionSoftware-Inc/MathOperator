@@ -65,8 +65,9 @@ behavior unchanged.
 | Research campaign `src/research/campaign.cpp` | 1,029 | 20 | 402 | header unchanged |
 | Rediscovery benchmark `src/benchmarks/rediscovery.cpp` | 869 | 24 | 437 | header unchanged |
 
-The Layer24 report translation unit remains 321 lines. Layer26b remains 991
-lines because it is an evaluation harness rather than production reasoning.
+The Layer24 report translation unit remains 321 lines because it is a
+report-only serializer. Layer26b is now a 40-line facade; its largest private
+module is the 437-line blind harness.
 
 ### Layer23 decomposition
 
@@ -148,9 +149,9 @@ evaluation header became a dependency of semantic/search/proof code.
 
 | Gate | Result |
 |---|---|
-| Debug CTest | 14/14 passed, 179.67 s |
-| Release CTest | 14/14 passed, 102.19 s |
-| ASan/UBSan CTest | 14/14 passed, 506.33 s |
+| Debug CTest | 14/14 passed, 183.34 s |
+| Release CTest | 14/14 passed, 57.09 s |
+| ASan/UBSan CTest | 14/14 passed, 520.25 s |
 | Layer26b independent blind CLI | 73 fresh cases, accepted v1 verdict |
 | Layer25 Lean backend | Lean 4.33.0, deterministic report digest preserved |
 | `git diff --check` | passed |
@@ -193,19 +194,17 @@ The semantic comparisons also confirmed:
 ### Digest drift explanation
 
 The v1 `layer26b_production_freeze.json` is intentionally immutable. It hashes
-the pre-refactor monolithic source files. On the v2 branch, exactly six of its
-23 hashes differ: the six refactored `.cpp` facades for Layers 21–26. The
-other 17 hashes match. This is expected source drift, not silently accepted
-semantic drift. The release branch/tag and the v1 manifest still match the
-frozen commit byte-for-byte.
+the pre-refactor release source files, so the v2 branch necessarily has source
+drift in the refactored implementation units. The release branch/tag and the
+v1 manifest remain untouched.
 
 For the v2 branch, `reports/v2_architecture_refactor_freeze.json` records the
-post-refactor implementation baseline and all 23/23 hashes match during the
-blind run. The Layer26b report therefore records `production_unchanged=true`
-relative to the v2 run baseline. The Layer26b report digest may change between
-runs because the existing report includes runtime/build-path metadata; the
-canonical manifest, candidate IDs, classifications, and deterministic layer
-digests did not change.
+post-refactor baseline for 26 top-level implementation/header files; all 26/26
+match during the blind run. The Layer26b report therefore records
+`production_unchanged=true` relative to the v2 run baseline. The Layer26b
+report digest may change between runs because the existing report includes
+runtime/build-path metadata; the canonical manifest, candidate IDs,
+classifications, and deterministic layer digests did not change.
 
 ## Remaining oversized files and technical debt
 
