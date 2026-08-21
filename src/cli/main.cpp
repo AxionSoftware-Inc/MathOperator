@@ -379,6 +379,8 @@ int main(int argc, char** argv) {
       opforge::evaluation26b::RunOptions options;
       options.source_label = argc >= 4 ? "AtlasLoader::load(" + std::string(argv[3]) + ")" : "make_vector_calculus_seed()";
       options.lean_executable = option(argc, argv, "--lean");
+      const auto freeze_manifest = option(argc, argv, "--freeze");
+      if (!freeze_manifest.empty()) options.production_freeze_manifest = freeze_manifest;
       const auto summary = opforge::evaluation26b::run_independent_blind_evaluation(atlas, options);
       std::cout << "verdict=" << summary.verdict << " primary_cases=" << summary.primary_cases
                 << " fresh_cases=" << summary.fresh_cases << " duplicate_cases=" << summary.duplicate_cases

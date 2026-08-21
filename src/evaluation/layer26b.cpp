@@ -604,7 +604,7 @@ std::string case_json(const CaseRun& run) {
   return out.str();
 }
 
-std::string production_freeze_json() {
+std::string production_freeze_json(const std::string& freeze_manifest_path) {
   const std::vector<std::string> paths = {
       "include/opforge/semantic/core.hpp", "src/semantic/core.cpp", "include/opforge/search/quotient.hpp", "src/search/quotient.cpp",
       "include/opforge/reasoning/bidirectional.hpp", "src/reasoning/bidirectional.cpp", "include/opforge/proof/planning.hpp", "src/proof/planning.cpp",
@@ -619,7 +619,7 @@ std::string production_freeze_json() {
     if (i) out << ",";
     const auto now = shell_hash(paths[i]);
     out << "{\"path\":" << q(paths[i]) << ",\"current_sha256\":" << q(now) << "}";
-    const auto freeze_path = std::filesystem::path("reports/layer26b_production_freeze.json");
+    const auto freeze_path = std::filesystem::path(freeze_manifest_path);
     std::ifstream in(freeze_path);
     std::ostringstream text;
     text << in.rdbuf();
@@ -913,7 +913,7 @@ RunSummary run_independent_blind_evaluation(const atlas::Atlas& atlas, const Run
     }
   }
 
-  const auto production_check = production_freeze_json();
+  const auto production_check = production_freeze_json(options.production_freeze_manifest);
   bool production_unchanged = production_check.find("\"all_match_initial_freeze\":true") != std::string::npos;
   bool all_blind = std::all_of(runs.begin(), runs.end(), [](const auto& item) { return item.leakage_free && item.target_blind; });
   bool opaque_ok = std::all_of(opaque.begin(), opaque.end(), [](const auto& item) { return item.same_class; });

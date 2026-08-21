@@ -11,6 +11,9 @@ struct RunOptions {
   std::string report_directory{"reports"};
   std::string source_label{"AtlasLoader::load(atlas)"};
   std::string lean_executable;
+  // V2 refactors use a branch-local freeze baseline.  The v1 release manifest
+  // remains the default reference for callers that do not opt into it.
+  std::string production_freeze_manifest{"reports/layer26b_production_freeze.json"};
 };
 
 // Layer26b is evaluation-only.  It owns no constructor, rule, search, Atlas,
