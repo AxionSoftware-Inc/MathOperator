@@ -606,9 +606,87 @@ Measured result:
   theory grew to 1006 operators; and
 - the 1,000,000-state structural stress materialized 1 target-relevant state.
 
-Layer 24 does not implement Layer 25, Layer 26, physics, or grammar expansion.
+Layer 24 itself does not implement Layer 25, Layer 26, physics, or grammar
+expansion; Layer 25 consumes its retained candidates through a separate
+post-search path.
 Its full measured report is `reports/layer24_search_scalability_v2.md` and its
 machine summary is `reports/layer24_search_scalability_v2.json`.
+
+## Layer 25 — Real formal verification v1
+
+Layer 25 adds the first real independent formal backend. The public boundary is
+backend-agnostic and the first implementation is Lean 4. A formal request
+contains an explicit target Judgment, obligation, Theory/Context/Regime
+digests, candidate provenance, declared premises, and a bounded fragment. The
+backend emits a replayable `FormalCertificate`; Layer 19 attaches its
+`FormalEvidenceSummary` to the existing `ResultBundle`.
+
+The v1 translation boundary supports typed function composition definedness,
+associativity, identity composition, explicit-premise commutation consequences,
+and two-sided inverse laws. It also includes a rejected false proof, an
+accepted formal negation/refutation, missing-premise controls, backend
+availability, target-as-axiom, partial-fact, relation-equality, and tensor
+firewalls. It does not translate arbitrary Atlas prose or claim that a
+structural candidate is automatically a formal theorem.
+
+Measured result:
+
+- `REAL_FORMAL_VERIFICATION_DEMONSTRATED`;
+- Lean `4.33.0`, toolchain `leanprover/lean4:v4.33.0`;
+- 17 controlled cases: 6 verified, 1 refuted, 1 false proof rejected, and
+  honest unsupported/missing/backend/numerical-evidence controls;
+- three-run deterministic replay and source tamper, Context, Regime, Theory,
+  and backend-version invalidation passed;
+- production Atlas probe: 98 operators, 47 spaces, 325 eligible fully
+  structured rich facts, and 1/3 Layer-18 obligations discharged;
+- final production pipeline status remains
+  `FORMAL_PIPELINE_INCOMPLETE_OPEN` because 2 obligations are unsupported/open;
+  and
+- no numerical discovery, runtime LLM calls, unrestricted linear combinations,
+  Layer 26, or physics were added.
+
+The complete report is
+`reports/layer25_formal_verification.md` with machine output in
+`reports/layer25_formal_verification.json`. The subsequent Layer-26
+evaluation/freeze is recorded separately below and does not alter this formal
+boundary.
+
+## Layer 26 — Mathematics Core v1 grand evaluation and freeze
+
+Layer 26 is evaluation-only: it freezes a manifest before measurement and
+audits the existing Layers 20–25 against target-blind, opaque-ID, negative,
+formal, determinism, reproducibility, and production-Atlas controls. It does
+not add a constructor, search heuristic, theorem, benchmark-specific branch,
+or production discovery behavior.
+
+Measured result:
+
+- `MATHEMATICS_CORE_V1_DEMONSTRATED`;
+- physics readiness: `PHYSICS_PACK_SAFE_TO_BEGIN` for a separately scoped
+  future physics pack;
+- 60 primary cases and 17 formal-subset records, with no primary false
+  positives;
+- leakage/scorer/partial/formal/numerical/LLM/linear-combination firewalls:
+  PASS;
+- three-run determinism and manifest/measured-case identity: PASS;
+- actual production Atlas: 98 operators, 47 spaces, optimized reference
+  equivalence PASS, and `EXHAUSTED_RELATIVE_SPACE` for the declared probe;
+- open discovery: 62 retained candidates, 0 serious candidates; and
+- evaluation-only million-scale UNKNOWN control: 1,000,000 raw,
+  999,995 lossless reductions, 5 retained classes, 5 UNKNOWN candidates and
+  5 UNKNOWN equivalence/reduction decisions, `INCOMPLETE_UNKNOWN`, accounting
+  PASS; UNKNOWN is neither rejected nor proven equivalent; and
+- historical Layer-15–25 regression status: PASS.
+
+The verdict is bounded by the declared grammar, budgets, equivalence theory,
+Atlas snapshot, Context, Regime, and formal fragment. It does not claim
+universal mathematical completeness, novelty, or that the two open production
+formal obligations are solved. The full per-case report, machine output,
+manifest, and reproducibility bundle are:
+`reports/layer26_mathematics_core_v1_grand_evaluation.md`,
+`reports/layer26_mathematics_core_v1_grand_evaluation.json`,
+`reports/layer26_evaluation_manifest.json`, and
+`reports/layer26_reproducibility_bundle.json`.
 
 ## Layer Gate policy
 

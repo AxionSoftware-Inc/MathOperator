@@ -14,6 +14,9 @@
 #include "opforge/generation/layer21.hpp"
 #include "opforge/semantic/layer23.hpp"
 #include "opforge/search/layer24.hpp"
+#include "opforge/formal/layer25.hpp"
+#include "opforge/evaluation/layer26.hpp"
+#include "opforge/evaluation/layer26b.hpp"
 
 #include <fstream>
 #include <filesystem>
@@ -39,7 +42,7 @@ bool flag(int argc, char** argv, const std::string& name) {
 
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::cerr << "usage: opforge atlas validate|audit|stats|graph|closure|density|benchmark_v2|ablation_abc [path] | discover|resume [options] | benchmark blind_rediscovery|scaling|open_search|quotient_search|goal_search|proof_plan|verification|utility_gate|synthesis_utility|constraint_synthesis|rich_semantics|search_scalability [path] | report <path>\n"
+    std::cerr << "usage: opforge atlas validate|audit|stats|graph|closure|density|benchmark_v2|ablation_abc [path] | discover|resume [options] | benchmark blind_rediscovery|scaling|open_search|quotient_search|goal_search|proof_plan|verification|utility_gate|synthesis_utility|constraint_synthesis|rich_semantics|search_scalability|formal_verification|grand_evaluation|independent_blind_evaluation [path] | report <path>\n"
               << "options: --verify-numerics enables proof-stage numerics; --numeric-diagnostics runs geometry diagnostics; "
               << "--max-composition-checks/--max-graph-edges/--max-patterns bound search\n";
     return 2;
@@ -331,6 +334,56 @@ int main(int argc, char** argv) {
       std::cout << opforge::search24::export_text(report)
                 << "JSON:\n" << opforge::search24::export_json(report) << "\n";
       return report.verdict == "LAYER24_FAILED_DUE_TO_UNSOUNDNESS" || !report.leakage.passed || !report.determinism.passed ? 1 : 0;
+    }
+    if (subcommand == "formal_verification") {
+      const auto source_label = argc >= 4 ? "AtlasLoader::load(" + std::string(argv[3]) + ")" : "make_vector_calculus_seed()";
+      const auto report = opforge::formal25::run_layer25_benchmarks(atlas, source_label);
+      std::cout << opforge::formal25::export_text(report)
+                << "JSON: " << opforge::formal25::export_json(report) << "\n";
+      return report.verdict == "LAYER25_FAILED_DUE_TO_UNSOUNDNESS" ? 1 : 0;
+    }
+    if (subcommand == "grand_evaluation") {
+      const auto source_label = argc >= 4 ? "AtlasLoader::load(" + std::string(argv[3]) + ")" : "make_vector_calculus_seed()";
+      const auto report = opforge::evaluation26::run_layer26_grand_evaluation(atlas, source_label);
+      const auto text = opforge::evaluation26::export_text(report);
+      const auto json = opforge::evaluation26::export_json(report);
+      std::cout << text << "JSON: " << json << "\n";
+      const auto report_path = option(argc, argv, "--report");
+      if (!report_path.empty()) {
+        std::ofstream output(report_path);
+        if (!output) return 1;
+        output << text;
+      }
+      const auto json_path = option(argc, argv, "--json");
+      if (!json_path.empty()) {
+        std::ofstream output(json_path);
+        if (!output) return 1;
+        output << json << "\n";
+      }
+      const auto manifest_path = option(argc, argv, "--manifest");
+      if (!manifest_path.empty()) {
+        std::ofstream output(manifest_path);
+        if (!output) return 1;
+        output << opforge::evaluation26::export_manifest_json(report.manifest) << "\n";
+      }
+      const auto bundle_path = option(argc, argv, "--bundle");
+      if (!bundle_path.empty()) {
+        std::ofstream output(bundle_path);
+        if (!output) return 1;
+        output << "{\"commands\":[\"cmake -S . -B <build> -DOPFORGE_BUILD_TESTS=ON -DOPFORGE_LEAN_EXECUTABLE=<lean>\",\"cmake --build <build> -j2\",\"ctest --test-dir <build> --output-on-failure\",\"./<build>/opforge benchmark grand_evaluation atlas\"],\"report\":"
+                << json << "}\n";
+      }
+      return report.verdict == "MATHEMATICS_CORE_V1_GATE_FAILED_DUE_TO_UNSOUNDNESS" ? 1 : 0;
+    }
+    if (subcommand == "independent_blind_evaluation") {
+      opforge::evaluation26b::RunOptions options;
+      options.source_label = argc >= 4 ? "AtlasLoader::load(" + std::string(argv[3]) + ")" : "make_vector_calculus_seed()";
+      options.lean_executable = option(argc, argv, "--lean");
+      const auto summary = opforge::evaluation26b::run_independent_blind_evaluation(atlas, options);
+      std::cout << "verdict=" << summary.verdict << " primary_cases=" << summary.primary_cases
+                << " fresh_cases=" << summary.fresh_cases << " duplicate_cases=" << summary.duplicate_cases
+                << " manifest_digest=" << summary.manifest_digest << " report_digest=" << summary.report_digest << "\n";
+      return summary.passed ? 0 : 1;
     }
   }
 

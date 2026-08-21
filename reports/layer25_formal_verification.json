@@ -1,0 +1,74 @@
+{
+  "verdict": "REAL_FORMAL_VERIFICATION_DEMONSTRATED",
+  "deterministic_digest": "layer25-report.f56d06ff957817e2",
+  "backend": {
+    "id": "lean4.kernel.v1",
+    "version": "Lean 4.33.0 x86_64-apple-darwin24.6.0 commit d8b18978322de05a8f3dba51ef03cf5461676c17 Release",
+    "toolchain": "leanprover/lean4:v4.33.0",
+    "executable": "/tmp/opforge-lean-toolchain.lmK7eJ/toolchains/leanprover--lean4---v4.33.0/bin/lean",
+    "available": true
+  },
+  "cases": [
+    {"id":"composition-definedness","category":"foundational","status":"FORMALLY_VERIFIED_NO_EXTRA_AXIOMS","certificate_id":"formal-certificate.049e3f472a9f239c","passed":true,"formal_source_digest":"layer25-source.afa747c296ff811a","premises":[]},
+    {"id":"composition-associativity","category":"foundational","status":"FORMALLY_VERIFIED_NO_EXTRA_AXIOMS","certificate_id":"formal-certificate.1ca619a67f160331","passed":true,"formal_source_digest":"layer25-source.7f59bc64c13211b5","premises":[]},
+    {"id":"identity-composition","category":"foundational","status":"FORMALLY_VERIFIED_NO_EXTRA_AXIOMS","certificate_id":"formal-certificate.0238632d82e0bab4","passed":true,"formal_source_digest":"layer25-source.517de085b3f4a150","premises":[]},
+    {"id":"commutation-theory-premise","category":"theory-relative","status":"FORMALLY_VERIFIED_FROM_DECLARED_THEORY_PREMISES","certificate_id":"formal-certificate.d6c221394c478d66","passed":true,"formal_source_digest":"layer25-source.8bd1f25ca8a38471","premises":["layer25-premise.94f0768e2eaf8f3d"]},
+    {"id":"commutation-context-premise","category":"context-relative","status":"FORMALLY_VERIFIED_FROM_CONTEXT_ASSUMPTIONS","certificate_id":"formal-certificate.b261c6a8130b47a8","passed":true,"formal_source_digest":"layer25-source.8bd1f25ca8a38471","premises":["layer25-premise.3844857e4edd6aa2"]},
+    {"id":"commutation-premise-removed","category":"missing-premise","status":"REQUIRES_MISSING_PREMISE","certificate_id":"formal-certificate.908e8d00f17a1a48","passed":true,"formal_source_digest":"","premises":[]},
+    {"id":"inverse-two-sided","category":"theory-relative","status":"FORMALLY_VERIFIED_FROM_DECLARED_THEORY_PREMISES","certificate_id":"formal-certificate.965c68ce1e7d03fe","passed":true,"formal_source_digest":"layer25-source.681498ad7c290a1b","premises":["layer25-premise.7dc9d14aa6b64ee4","layer25-premise.e180c20aaf857ab1"]},
+    {"id":"inverse-one-side-removed","category":"missing-premise","status":"REQUIRES_MISSING_PREMISE","certificate_id":"formal-certificate.6e596dc861b419b0","passed":true,"formal_source_digest":"","premises":["layer25-premise.e180c20aaf857ab1"]},
+    {"id":"inverse-reverse-type-only","category":"inverse-firewall","status":"REQUIRES_MISSING_PREMISE","certificate_id":"formal-certificate.528d88394bdee1c9","passed":true,"formal_source_digest":"","premises":["layer25-premise.0df9f25c0455b686"]},
+    {"id":"false-statement","category":"false-control","status":"FORMAL_PROOF_REJECTED","certificate_id":"formal-certificate.8b4bacc787787fef","passed":true,"formal_source_digest":"layer25-source.f3b22ae6a881a926","premises":[]},
+    {"id":"formal-refutation","category":"refutation","status":"FORMALLY_REFUTED","certificate_id":"formal-certificate.1b859a1a13a7a4ec","passed":true,"formal_source_digest":"layer25-source.16aa574a54a27615","premises":[]},
+    {"id":"unsupported-tensor","category":"unsupported","status":"FORMAL_TRANSLATION_UNSUPPORTED","certificate_id":"formal-certificate.544e19271cd1c99f","passed":true,"formal_source_digest":"","premises":[]},
+    {"id":"partial-fact-firewall","category":"firewall","status":"FORMAL_TRANSLATION_UNSUPPORTED","certificate_id":"formal-certificate.d9d3f05205b9e8f0","passed":true,"formal_source_digest":"","premises":["layer25-premise.e60161986318803b"]},
+    {"id":"numerical-evidence-firewall","category":"firewall","status":"FORMAL_TRANSLATION_UNSUPPORTED","certificate_id":"formal-certificate.7b4562e61cb8494f","passed":true,"formal_source_digest":"","premises":["layer25-premise.9947fc711fb4a9bb"]},
+    {"id":"relation-equality-firewall","category":"firewall","status":"FORMAL_TRANSLATION_UNSUPPORTED","certificate_id":"formal-certificate.46a6c6c6f82f693d","passed":true,"formal_source_digest":"","premises":["layer25-premise.b797af732886844a"]},
+    {"id":"target-as-axiom-firewall","category":"firewall","status":"TARGET_AS_AXIOM_REJECTED","certificate_id":"formal-certificate.ca4e029dba116cf9","passed":true,"formal_source_digest":"","premises":["layer25-premise.2453cf3e07d1f22f"]},
+    {"id":"backend-unavailable","category":"backend-failure","status":"FORMAL_BACKEND_UNAVAILABLE","certificate_id":"formal-certificate.cd78f1915707f8fa","passed":true,"formal_source_digest":"layer25-source.7f59bc64c13211b5","premises":[]}
+  ],
+  "pipeline": {
+    "candidate_id":"layer24-candidate.bac8b1414e68a268",
+    "proof_plan_obligations":3,
+    "translatable":1,
+    "formally_discharged":1,
+    "unsupported_open":2,
+    "final_status":"FORMAL_PIPELINE_INCOMPLETE_OPEN"
+  },
+  "atlas_probe": {
+    "source":"AtlasLoader::load(atlas)",
+    "operators":98,
+    "spaces":47,
+    "eligible_trusted_facts":325,
+    "translated_premises":0,
+    "candidate_id":"layer24-candidate.bac8b1414e68a268",
+    "status":"FORMALLY_VERIFIED_NO_EXTRA_AXIOMS",
+    "certificate_id":"formal-certificate.ce630fa29ffc5062"
+  },
+  "coverage": {
+    "total":17,
+    "translatable":7,
+    "verified":6,
+    "refuted":1,
+    "rejected":1,
+    "unsupported":5,
+    "missing_premise":3,
+    "backend_unavailable":1,
+    "theory_relative":2,
+    "foundation_level":3
+  },
+  "firewalls": {
+    "sorry":true,
+    "target_axiom":true,
+    "partial_fact":true,
+    "numerical_evidence":true,
+    "relation":true,
+    "deterministic":true,
+    "tamper_replay":true,
+    "context_invalidation":true,
+    "regime_invalidation":true,
+    "theory_invalidation":true,
+    "backend_version_replay":true
+  },
+  "source":"formal/lean/OpForge/Core.lean"
+}

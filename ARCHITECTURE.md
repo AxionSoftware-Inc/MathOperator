@@ -413,6 +413,74 @@ finite ledger controls, distractor scaling, real-Atlas probe, and million-scale
 stress are in
 [reports/layer24_search_scalability_v2.md](reports/layer24_search_scalability_v2.md).
 
+## 10D. Layer 25 real formal verification boundary
+
+Layer 25 is a post-search formal-verification path. It is backend-agnostic at
+the OpForge interface (`FormalBackend`); Lean 4 is the first implementation.
+The path consumes an explicit `FormalRequest` containing a Judgment, obligation
+ID, Theory digest, Context, ValidityRegime, candidate ID, declared premises,
+and a bounded formal fragment. It emits a deterministic `FormalCertificate`
+and `FormalEvidenceSummary` that Layer 19 can attach to a `ResultBundle`.
+
+The Lean translator is deliberately small and does not translate arbitrary
+Atlas prose. It supports typed function composition definedness,
+associativity, identity composition, explicit-premise commutation consequences,
+and two-sided inverse laws, plus a false-control rejection and an explicit
+negation/refutation case. Partial semantic facts, numerical evidence,
+analogy/approximation/correspondence, tensor properties, relation-as-equality,
+reverse-type-only inverses, and target-as-axiom attempts are rejected or remain
+unsupported. The target proposition is never emitted as an axiom.
+
+Lean source is generated under the formal project, checked by the independent
+Lean kernel, and audited with `#print axioms`. Certificate replay checks the
+backend identity/version, source, target, obligation, Theory, Context, and
+Regime digests; tamper and semantic/toolchain mutation invalidate replay. The
+formal path performs no numerical discovery, runtime LLM call, or search-grammar
+expansion.
+
+Measured result: `REAL_FORMAL_VERIFICATION_DEMONSTRATED`. Seventeen controlled
+cases produced six formal verifications, one formal refutation, one rejected
+false proof, and honest unsupported/missing/backend controls. The actual
+production Atlas probe runs through Layer 24 and Layer 18 into Layer 19's
+ResultBundle: one of three proof-plan obligations is discharged by the bounded
+formal fragment, while two remain `FORMAL_PIPELINE_INCOMPLETE_OPEN`. Full
+case-by-case metrics are in
+[reports/layer25_formal_verification.md](reports/layer25_formal_verification.md)
+and [reports/layer25_formal_verification.json](reports/layer25_formal_verification.json).
+
+## 10E. Layer 26 Mathematics Core v1 evaluation and freeze boundary
+
+Layer 26 is an evaluation-only orchestration boundary. It consumes the
+existing benchmark and formal interfaces after discovery has completed; it
+does not add production constructors, semantic facts, search heuristics,
+formal theorems, target-specific branches, or numerical discovery. Its
+manifest freezes the suite version, primary IDs, Atlas/theory snapshot,
+Context/Regime, grammar and resource policy, scorer digest, and Lean backend
+descriptor before measured runs.
+
+The scorer-side report keeps exact/structural recovery, valid alternatives,
+partial recovery, misses, false positives, proof outcomes, search outcomes,
+and novelty claims distinct. The target and expected answer are not passed to
+discovery. Opaque-ID, leakage, negative-control, determinism, formal replay,
+and numerical/LLM/linear-combination firewalls are evaluated at this boundary.
+
+The frozen result is `MATHEMATICS_CORE_V1_DEMONSTRATED` with
+`PHYSICS_PACK_SAFE_TO_BEGIN` as a readiness label for a separate future scope.
+This is relative to the frozen contract and does not mean universal
+mathematical completeness, guaranteed novelty, or completion of the two open
+production formal obligations. The detailed records are in
+[reports/layer26_mathematics_core_v1_grand_evaluation.md](reports/layer26_mathematics_core_v1_grand_evaluation.md),
+[reports/layer26_mathematics_core_v1_grand_evaluation.json](reports/layer26_mathematics_core_v1_grand_evaluation.json),
+[reports/layer26_evaluation_manifest.json](reports/layer26_evaluation_manifest.json),
+and [reports/layer26_reproducibility_bundle.json](reports/layer26_reproducibility_bundle.json).
+
+The evaluation-only million-scale UNKNOWN control is distinct from the
+historical Layer-24 production-Atlas probe: it accounts for 1,000,000 raw
+constructions as 999,995 lossless reductions plus 5 retained classes, with 5
+UNKNOWN candidates and 5 unresolved equivalence/constraint decisions. Its
+termination is `INCOMPLETE_UNKNOWN`; UNKNOWN is retained explicitly, not
+rejected and not treated as proven equivalent.
+
 ## 11. Relative search completeness
 
 Completeness is always relative to a frozen contract:

@@ -411,6 +411,83 @@ Layer-23 metrics do not rewrite frozen Layer-20/21/22 baselines. Extension,
 pullback/pushforward, arbitrary coefficient search, formal theorem proving,
 and physics remain deferred.
 
+## Layer 25 real formal verification baseline
+
+Layer 19's historical baseline above remains a frozen snapshot taken before a
+formal backend existed. Layer 25 now adds a separate real Lean path; it does
+not rewrite the earlier Layer-19 metrics.
+
+Measured command:
+
+```bash
+./build/opforge benchmark formal_verification atlas
+```
+
+Measured result:
+
+- verdict: `REAL_FORMAL_VERIFICATION_DEMONSTRATED`;
+- Lean `4.33.0`, `leanprover/lean4:v4.33.0`, independent kernel invocation;
+- controlled formal cases: 17;
+- formal verified / formal refuted / false-proof rejected: `6/1/1`;
+- unsupported translation / missing premise / backend unavailable: `5/3/1`;
+- production Atlas: 98 operators, 47 spaces, 325 eligible fully structured
+  rich facts, 1/3 pipeline obligations formally discharged, 2 open;
+- deterministic, tamper, Context, Regime, Theory, and backend-version replay
+  controls: PASS;
+- target-as-axiom, partial-fact, relation, sorry/admit/unsafe/axiom-source
+  firewalls: PASS; and
+- discovery numerics, runtime LLM calls, unrestricted linear combinations,
+  physics, and Layer 26 implementation: zero/not present.
+
+The complete case disclosure and limitation statement are in
+`reports/layer25_formal_verification.md`; machine-readable output is in
+`reports/layer25_formal_verification.json`.
+
+## Layer 26 Mathematics Core v1 grand-evaluation baseline
+
+Measured command:
+
+```bash
+./build/opforge benchmark grand_evaluation atlas \
+  --report reports/layer26_mathematics_core_v1_grand_evaluation.md \
+  --json reports/layer26_mathematics_core_v1_grand_evaluation.json \
+  --manifest reports/layer26_evaluation_manifest.json \
+  --bundle reports/layer26_reproducibility_bundle.json
+```
+
+Frozen result:
+
+- verdict: `MATHEMATICS_CORE_V1_DEMONSTRATED`;
+- physics readiness: `PHYSICS_PACK_SAFE_TO_BEGIN` for a separate future pack;
+- manifest digest: `layer26-evaluation-manifest.3c3673e72514ee19`;
+- 60 primary cases, 17 formal-subset records, 0 primary false positives;
+- primary exact/valid-alternative/partial/miss totals: `20/14/13/13`;
+- leakage, scorer isolation, opaque-ID, partial/formal, negative-control,
+  determinism, reference-equivalence, and replay firewalls: PASS;
+- actual production Atlas: 98 operators, 47 spaces, 58016 reference attempts,
+  20579 materialized, 64 optimized retained classes, 0 unknown, and
+  `EXHAUSTED_RELATIVE_SPACE`;
+- formal subset: 6 verified, 1 refuted, 1 false-proof rejected, 5 unsupported,
+  3 missing-premise, and 1 backend-unavailable controls;
+- open discovery: 144 generated, 62 retained, 0 serious, 0 numerical; and
+- evaluation-only million-scale UNKNOWN control: 1,000,000 raw, 999,995
+  lossless reductions, 5 retained classes, 5 UNKNOWN candidates, 5 UNKNOWN
+  equivalence/reduction decisions, accounting PASS,
+  `INCOMPLETE_UNKNOWN`; UNKNOWN was neither rejected nor proven equivalent; and
+- historical Layer-15–25 regressions: PASS.
+
+The aggregate is not called recall: exact/structural recovery, valid
+alternatives, partial recovery, misses, and false positives remain separate.
+The report also explains why open-search `generated=62` and `pruned=650` are
+multi-stage counts, while scaling `391` is a compatible-edge count.
+
+Artifacts:
+
+- `reports/layer26_mathematics_core_v1_grand_evaluation.md`;
+- `reports/layer26_mathematics_core_v1_grand_evaluation.json`;
+- `reports/layer26_evaluation_manifest.json`; and
+- `reports/layer26_reproducibility_bundle.json`.
+
 ## Required baseline commands
 
 ```bash
@@ -422,6 +499,8 @@ and physics remain deferred.
 ./build/opforge benchmark proof_plan atlas
 ./build/opforge benchmark verification atlas
 ./build/opforge benchmark search_scalability atlas
+./build/opforge benchmark formal_verification atlas
+./build/opforge benchmark grand_evaluation atlas
 ```
 
 For a baseline rerun, record:

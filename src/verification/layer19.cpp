@@ -888,14 +888,20 @@ bool VerificationAccounting::consistent() const {
   return verifier_calls == exact_checks + numerical_runs && certificates <= verifier_calls;
 }
 
+std::string FormalEvidenceSummary::canonical() const {
+  return list("formal_evidence_summary", {required_level, achieved_level, backend_id, certificate_id, formal_status,
+                                           list("premises", premise_ids, true), unsupported_reason});
+}
+
 void ResultBundle::refresh_id() { id = semantic::deterministic_id("result_bundle", canonical()); }
 std::string ResultBundle::canonical() const {
   return list("result_bundle", {source_id, original_problem, target.canonical(), structural_candidate_id, search_scope.canonical(),
                                  proof_plan.canonical(), list("certificates", canonical_values(certificates, [](const auto& item) { return item.canonical(); }), false),
                                  list("counterexamples", canonical_values(counterexamples, [](const auto& item) { return item.canonical(); }), false),
                                  list("numerical", canonical_values(numerical_evidence, [](const auto& item) { return item.canonical(); }), false),
+                                 list("formal", canonical_values(formal_evidence, [](const auto& item) { return item.canonical(); }), false),
                                  list("unresolved", canonical_values(unresolved_obligations, [](const auto& item) { return item.canonical(); }), false),
-                                 epistemic_status, to_string(novelty), theory_id, theory_version, deterministic_metadata});
+                                 epistemic_status, formal_status, to_string(novelty), theory_id, theory_version, deterministic_metadata});
 }
 
 std::string VerificationReport::canonical() const {
@@ -1084,6 +1090,26 @@ ResultBundle VerificationOrchestrator::make_result_bundle(const VerificationRepo
     bundle.epistemic_status = "EXACT_INTERNAL_VERIFICATION";
   else if (report.plan.status == proof::ProofPlanStatus::BlockedUnknown)
     bundle.epistemic_status = "INCONCLUSIVE";
+  bundle.refresh_id();
+  return bundle;
+}
+
+ResultBundle VerificationOrchestrator::attach_formal_evidence(const ResultBundle& input,
+                                                               const std::vector<FormalEvidenceSummary>& evidence) const {
+  auto bundle = input;
+  bundle.formal_evidence.insert(bundle.formal_evidence.end(), evidence.begin(), evidence.end());
+  if (bundle.formal_evidence.empty()) {
+    bundle.formal_status = "NOT_REQUESTED";
+  } else if (std::all_of(bundle.formal_evidence.begin(), bundle.formal_evidence.end(), [](const auto& item) {
+               return item.formal_status == "FORMALLY_VERIFIED_NO_EXTRA_AXIOMS" ||
+                      item.formal_status == "FORMALLY_VERIFIED_FROM_DECLARED_THEORY_PREMISES" ||
+                      item.formal_status == "FORMALLY_VERIFIED_FROM_CONTEXT_ASSUMPTIONS" ||
+                      item.formal_status == "FORMALLY_VERIFIED_WITH_UNRESOLVED_TRUSTED_AXIOMS";
+             })) {
+    bundle.formal_status = "FORMAL_OBLIGATIONS_DISCHARGED";
+  } else {
+    bundle.formal_status = "FORMAL_OBLIGATIONS_OPEN";
+  }
   bundle.refresh_id();
   return bundle;
 }

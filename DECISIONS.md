@@ -450,3 +450,71 @@ raw possibilities. The verified verdict is
 expansion, formal proof integration, or open-discovery optimization requires a
 new finite equivalence/control suite and must preserve the Layer-24 ledger and
 UNKNOWN boundaries. This decision does not start Layer 25.
+
+## ADR-021 — Add a real, bounded, backend-agnostic formal verification path
+
+**Decision:** Add Layer 25 as a post-search formal-verification boundary with
+an abstract `FormalBackend` interface and a Lean 4 implementation. Formal
+requests carry explicit target, obligation, Theory, Context, ValidityRegime,
+candidate, premise, and fragment data. Accepted results produce deterministic
+`FormalCertificate` objects and are attached to Layer-19 `ResultBundle`
+evidence; unsupported, missing, rejected, unavailable, and refuted outcomes
+remain distinct.
+
+The first formal fragment is intentionally small: typed function composition
+definedness, associativity, identity composition, explicit-premise commutation,
+and two-sided inverse laws. A false proposition is a rejected proof attempt;
+only an independently accepted negation is a formal refutation. Partial facts,
+numerical evidence, weak relations, tensor properties, reverse-type-only
+inverses, and target-as-axiom attempts cannot cross the translation boundary.
+
+**Reason:** OpForge's structural candidate and proof-plan layers do not by
+themselves answer whether an independent kernel accepts a proposition from
+declared premises. A real Lean invocation closes that epistemic gap for a
+bounded fragment without rewriting the search grammar or converting partial
+Atlas semantics into theorems.
+
+**Measured consequence:** The controlled Layer-25 suite reports
+`REAL_FORMAL_VERIFICATION_DEMONSTRATED` on Lean `4.33.0`; six cases are
+formally verified, one is formally refuted, and all firewall, numerical-evidence, missing-premise,
+backend, replay, Context, Regime, Theory, and version controls pass. The actual
+production Layer-24 → Layer-18 → Layer-19 pipeline formally discharges 1 of 3
+obligations and leaves the other 2 open. Standard Lean `Quot.sound` is
+recorded by `#print axioms`; no OpForge target or benchmark fact is added as an
+axiom.
+
+**Revisit condition:** Extend the formal fragment only with an explicit
+translation contract, independent kernel checks, premise/axiom audit,
+certificate replay and invalidation, target-blind controls, and honest
+unsupported outcomes. Broader Atlas formalization, physics, and search grammar
+expansion remain separately scoped.
+
+## ADR-022 — Freeze Mathematics Core v1 from an evaluation-only grand gate
+
+**Decision:** Add Layer 26 as a scorer-side evaluation and freeze boundary for
+the existing Layers 20–25. Freeze the manifest before measured runs and report
+case-level structural/proof/search/novelty outcomes, leakage and scorer
+isolation, opaque-ID robustness, determinism, formal replay, production-Atlas
+transfer, scaling definitions, and reproducibility artifacts. Do not change
+production discovery behavior as part of the freeze.
+
+**Measured consequence:** The 60-case primary suite plus 17-case formal subset
+reports `MATHEMATICS_CORE_V1_DEMONSTRATED`; the leakage and all discovery
+firewalls pass; three-run determinism passes; the actual 98-operator production
+Atlas is exercised; open discovery retains 62 candidates but has zero serious
+candidates; and honest partial, miss, unsupported, open, and budget outcomes
+remain visible. The separate million-scale UNKNOWN control accounts for
+1,000,000 raw constructions as 999,995 lossless reductions and 5 retained
+UNKNOWN classes, ending `INCOMPLETE_UNKNOWN`; those UNKNOWN decisions are
+neither rejected nor proven equivalent. Physics is labeled
+`PHYSICS_PACK_SAFE_TO_BEGIN` only as a readiness decision for a new,
+separate scope.
+
+**Reason:** The project needs a reproducible evidence boundary before adding a
+new domain. A freeze is scientifically useful only if it preserves failures,
+keeps target/scorer data outside discovery, defines stage-specific metrics,
+and does not turn bounded formal coverage into a claim about the whole Atlas.
+
+**Revisit condition:** Any new mathematics or physics capability requires a
+new manifest and gate. It must preserve the Layer-26 report, firewalls,
+determinism, formal boundary, and honest termination classifications.

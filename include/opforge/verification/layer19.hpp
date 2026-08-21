@@ -199,6 +199,18 @@ struct VerificationAccounting {
   bool consistent() const;
 };
 
+struct FormalEvidenceSummary {
+  std::string required_level;
+  std::string achieved_level;
+  std::string backend_id;
+  std::string certificate_id;
+  std::string formal_status;
+  std::vector<std::string> premise_ids;
+  std::string unsupported_reason;
+
+  std::string canonical() const;
+};
+
 struct ResultBundle {
   semantic::SemanticId id;
   std::string source_id;
@@ -210,8 +222,10 @@ struct ResultBundle {
   std::vector<VerificationCertificate> certificates;
   std::vector<ExactCounterexample> counterexamples;
   std::vector<VerificationCertificate> numerical_evidence;
+  std::vector<FormalEvidenceSummary> formal_evidence;
   std::vector<semantic::ProofObligation> unresolved_obligations;
   std::string epistemic_status{"PROOF_PLAN_GENERATED"};
+  std::string formal_status{"NOT_REQUESTED"};
   NoveltyStatus novelty{NoveltyStatus::NotChecked};
   std::string theory_id;
   std::string theory_version;
@@ -258,6 +272,7 @@ public:
                                  VerificationPolicy = {}) const;
   ResultBundle make_result_bundle(const VerificationReport&, const semantic::Theory&,
                                   std::string source_id, std::string original_problem) const;
+  ResultBundle attach_formal_evidence(const ResultBundle&, const std::vector<FormalEvidenceSummary>&) const;
 };
 
 Layer19BenchmarkReport run_layer19_benchmarks();

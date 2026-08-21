@@ -4,16 +4,38 @@ This is the first document a maintainer or future AI should read.
 
 ## Status
 
-- Current phase: Phase 0 baseline freeze plus completed Layers 15, 16, 17, 18, 19, 20, 21, 22, 23, and the Layer-24 search-scalability evaluation gate.
+- Current phase: Phase 0 baseline freeze plus completed Layers 15–25 and the Layer-26 Mathematics Core v1 grand evaluation/freeze.
 - Latest completed scope: Phase 0, Scientific Regression Benchmark v1, the
   representation-only Layer 15 core, a parallel Layer 16 quotient-search path,
   and separate Layer 17 goal-directed/bidirectional, Layer 18 proof-planning,
   and Layer 19 verification/evidence paths, followed by the Layer-20 evaluation
   harness, Layer-21 constructor-synthesis harness, and Layer-22
   constraint-guided synthesis harness, Layer-23 rich mathematical semantics
-  harness, and Layer-24 search-scalability harness. The
+  harness, Layer-24 search-scalability harness, and Layer-26 evaluation/freeze
+  harness. The
   reconstructed Layers 1–14 remain the existing discovery baseline; none of
   this is a claim of formal mathematical completion.
+
+## Frozen release: OpForge Mathematics Core v1.0
+
+The current Mathematics Core release is frozen at **v1.0**. Its accepted
+independent-blind status is:
+
+- verdict: `LIMITED_MATHEMATICS_CORE_V1_DEMONSTRATED`;
+- 73 fresh blind primary cases;
+- positive scorecard: 37 exact, 4 partial, 22 misses;
+- negative controls: 10/10 passed, 0 false positives;
+- production code unchanged during the blind evaluation, verified against
+  `reports/layer26b_production_freeze.json`;
+- major weaknesses: never-named synthesis, depth-3 multi-step search, rich
+  semantic breadth, and limited formal coverage; and
+- physics readiness: `PHYSICS_PACK_EXPERIMENT_ONLY`.
+
+The frozen v1.0 evaluation artifacts are the Layer26b manifest, report,
+machine-readable result, reproducibility bundle, and production-freeze hash
+record in `reports/layer26b_*`. This bounded result is not a claim of general
+mathematical completion. Future Mathematics Core v2 work must use a separate
+development branch and must not modify `release/math-core-v1.0`.
 - Layer 15: **implemented; software, semantic, scientific, and search gates
   passed**.
 - Layer 16: **implemented; finite relative-completeness, soundness,
@@ -85,6 +107,83 @@ Layer-24 result:
   optimized 64 attempts and 72 materialized, 64 exact retained, full reference
   58016 attempted and 20579 materialized, canonical equivalence 64/64,
   `EXHAUSTED_RELATIVE_SPACE`, full replay 3/3.
+- Layer 25: **implemented; real Lean 4 kernel verification demonstrated for a
+  bounded formal fragment**. The backend is independent of OpForge belief,
+  target-as-axiom and partial-fact firewalls pass, certificates replay and
+  invalidate on semantic/toolchain changes, and the actual
+  Layer-24 → Layer-18 → Layer-19 ResultBundle path is exercised. The
+  production Atlas probe remains intentionally partial: 1 of 3 proof-plan
+  obligations is translated/formally discharged and 2 remain open.
+
+Layer-25 measured result:
+
+- verdict: `REAL_FORMAL_VERIFICATION_DEMONSTRATED`;
+- Lean `4.33.0`, toolchain `leanprover/lean4:v4.33.0`, independent kernel
+  invocation available;
+- 17 formal cases: 6 verified, 1 formally refuted, 1 false proof rejected,
+  5 translation/firewall controls, 3 missing-premise controls, and 1 backend
+  unavailable control;
+- deterministic three-run replay, certificate tamper, Context, Regime,
+  Theory, and backend-version invalidation: PASS;
+- actual production Atlas probe: 98 operators, 47 spaces, 325 eligible
+  fully structured rich facts, 1/3 ProofPlan obligations formally discharged,
+  final `ResultBundle` status `FORMAL_PIPELINE_INCOMPLETE_OPEN`;
+- no formal target/Atlas prose was imported as an axiom; Lean's standard
+  `Quot.sound` is recorded by `#print axioms`; and
+- discovery numerics, runtime LLM calls, unrestricted linear combinations,
+  Layer 26, and physics: zero/not implemented.
+
+The complete Layer-25 disclosure is in
+[layer25_formal_verification.md](reports/layer25_formal_verification.md), with
+machine-readable metrics in
+[layer25_formal_verification.json](reports/layer25_formal_verification.json).
+
+## Historical Layer 26 grand evaluation
+
+The earlier Layer-26 integration run is retained as a historical,
+evaluation-only boundary. It freezes the measured contract,
+aggregates the existing Layer-20–25 suites, audits target/scorer/numerical/LLM
+firewalls, and records reproducible metrics without changing production
+discovery behavior. It is not the final unseen v1.0 exam; the accepted final
+release status is recorded in the Frozen release section above. Its manifest
+was frozen before measured runs:
+
+- historical verdict: `MATHEMATICS_CORE_V1_DEMONSTRATED`;
+- historical physics readiness label: `PHYSICS_PACK_SAFE_TO_BEGIN` (not the
+  current v1.0 decision);
+- 60 primary target-blind cases plus 17 formal-subset records;
+- primary scorecard: Tier A `1/1` exact, Tier B `1/1` valid alternative, Tier C
+  `2/13` exact + `9/13` valid alternatives + `2/13` partial, Tier D `2/2`
+  valid alternatives, Tier E `1/3` exact + `1/3` valid alternative + `1/3`
+  miss, Tier F `16/23` exact + `6/23` partial + `1/23` miss, Tier G
+  `5/16` partial + `11/16` miss, and Tier H `1/1` valid alternative;
+- no primary false positives, leakage firewall failures, numerical discovery,
+  runtime LLM calls, or unrestricted linear-combination search;
+- deterministic three-run replay: PASS; manifest/measured case match: PASS;
+- production Atlas: 98 operators, 47 spaces, 72 materialized and 64 retained
+  optimized states, `EXHAUSTED_RELATIVE_SPACE`, reference equivalence PASS;
+- formal subset: 6 verified, 1 refuted, 1 false-proof rejection, 5
+  unsupported translations, 3 missing-premise controls, 1 backend-unavailable
+  control; and
+- open discovery retained 62 candidates but produced 0 serious candidates.
+
+Layer-26 search-status stress control is intentionally separate from the
+historical Layer-24 million-scale fixture. It reports 1,000,000 raw
+constructions, 999,995 lossless reductions, 5 retained classes, 5 UNKNOWN
+candidates and 5 UNKNOWN equivalence/reduction decisions, ending
+`INCOMPLETE_UNKNOWN`. Accounting passes; the UNKNOWN classes were neither
+rejected nor proven equivalent. The older Layer-24 fixture remains
+`999,999` avoided, 1 retained, `EXHAUSTED_RELATIVE_SPACE`.
+
+This is a bounded, evidence-backed demonstration, not a claim of universal
+mathematical discovery or completion of the production formal pipeline. The
+full case records, scaling definitions, firewalls, termination statuses,
+limitations, and reproducibility bundle are in:
+
+- [layer26_mathematics_core_v1_grand_evaluation.md](reports/layer26_mathematics_core_v1_grand_evaluation.md);
+- [layer26_mathematics_core_v1_grand_evaluation.json](reports/layer26_mathematics_core_v1_grand_evaluation.json);
+- [layer26_evaluation_manifest.json](reports/layer26_evaluation_manifest.json); and
+- [layer26_reproducibility_bundle.json](reports/layer26_reproducibility_bundle.json).
 
 ## What the system can currently demonstrate
 
@@ -118,7 +217,8 @@ Layer-20 utility result:
 - deterministic reruns: 3/3;
 - open-discovery generated/pruned/serious: 62/650/0;
 - discovery numerical experiments: 0; and
-- formal verification backend: still unavailable.
+- formal verification is available only for Layer 25's bounded Lean fragment;
+  the production pipeline remains `FORMAL_PIPELINE_INCOMPLETE_OPEN`.
 
 Layer-21 synthesis result:
 

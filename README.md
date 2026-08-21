@@ -11,7 +11,7 @@ documents:
 2. [VISION.md](VISION.md) — scope, long-term modes, and non-goals;
 3. [ARCHITECTURE.md](ARCHITECTURE.md) — `Theory -> Context -> Judgment ->
    ProofState` contract;
-4. [ROADMAP.md](ROADMAP.md) — operational Layer 15–20 roadmap and Layer Gates;
+4. [ROADMAP.md](ROADMAP.md) — operational layer roadmap and Layer Gates;
 5. [SCIENTIFIC_INVARIANTS.md](SCIENTIFIC_INVARIANTS.md) — non-negotiable
    epistemic, semantic, discovery, and search invariants;
 6. [DECISIONS.md](DECISIONS.md) — architecture decision records and revisit
@@ -29,6 +29,20 @@ documents:
 12. [reports/layer19_verification.md](reports/layer19_verification.md) —
     Layer-19 exact verification, falsification, certificates, numerical
     support isolation, and ResultBundle.
+13. [reports/layer26_mathematics_core_v1_grand_evaluation.md](reports/layer26_mathematics_core_v1_grand_evaluation.md)
+    — Mathematics Core v1 grand evaluation and freeze;
+14. [reports/layer26_evaluation_manifest.json](reports/layer26_evaluation_manifest.json)
+    — frozen measured-run manifest; and
+15. [reports/layer26_reproducibility_bundle.json](reports/layer26_reproducibility_bundle.json)
+    — replay commands and machine-readable bundle.
+16. [reports/layer26b_independent_blind_evaluation.md](reports/layer26b_independent_blind_evaluation.md)
+    — final fresh blind Mathematics Core v1.0 evaluation;
+17. [reports/layer26b_blind_manifest.json](reports/layer26b_blind_manifest.json)
+    — frozen 73-case manifest;
+18. [reports/layer26b_reproducibility_bundle.json](reports/layer26b_reproducibility_bundle.json)
+    — final replay bundle; and
+19. [reports/layer26b_production_freeze.json](reports/layer26b_production_freeze.json)
+    — production hash freeze record.
 
 The adversarial architecture review is
 [reports/OPFORGE_ARCHITECTURE_V1_REVIEW.md](reports/OPFORGE_ARCHITECTURE_V1_REVIEW.md).
@@ -36,12 +50,32 @@ The adversarial architecture review is
 Current architecture contract: [ARCHITECTURE.md](ARCHITECTURE.md).
 The historical coherent implementation milestone was v0.14 structural analogy;
 the v0.25 files are Atlas/data snapshots and historical open-search artifacts.
-The current governance state is Phase 0 plus Scientific Regression Baseline v1;
-Layers 15–19 are implemented in separate semantic, quotient-search,
-goal-directed, proof-planning, and verification/evidence paths. Layer 19 has a
-narrow internal exact verifier and deterministic numerical-support adapter;
-formal verification remains unavailable. Layer 20 practical-utility
-benchmarking is not implemented.
+The current governance state is the frozen Mathematics Core v1.0 evaluation:
+`LIMITED_MATHEMATICS_CORE_V1_DEMONSTRATED`, with
+`PHYSICS_PACK_EXPERIMENT_ONLY` as the readiness label for a separately scoped
+future pack. Layers 15–25 remain separate semantic, quotient-search,
+goal-directed, proof-planning, verification/evidence, and bounded Lean paths;
+the production formal pipeline is still incomplete, and no physics behavior
+has been implemented.
+
+The freeze also preserves an evaluation-only million-scale UNKNOWN control:
+1,000,000 raw constructions = 999,995 lossless reductions + 5 retained
+UNKNOWN classes, ending `INCOMPLETE_UNKNOWN`. UNKNOWN is not rejected or
+silently promoted to proven equivalence.
+
+## Frozen Mathematics Core v1.0
+
+OpForge Mathematics Core v1.0 is frozen as a bounded, independently blind-tested
+release with verdict
+`LIMITED_MATHEMATICS_CORE_V1_DEMONSTRATED`. The final Layer26b exam contains 73
+fresh cases: 37 exact, 4 partial, and 22 positive misses; its negative controls
+pass 10/10 with 0 false positives. Production code was hash-verified unchanged
+during the blind evaluation. The principal limitations are never-named
+synthesis, depth-3 multi-step search, rich semantic breadth, and limited formal
+coverage. Physics readiness is `PHYSICS_PACK_EXPERIMENT_ONLY`; no V2 or physics
+behavior is part of this freeze. See the frozen Layer26b report and manifest in
+`reports/layer26b_independent_blind_evaluation.*` and
+`reports/layer26b_blind_manifest.json`.
 
 OpForge is a C++20 research engine for formal operator mapping, structural relation discovery, rediscovery, and verified candidate synthesis. The Operator Atlas is the central mathematical model, not a passive list.
 
