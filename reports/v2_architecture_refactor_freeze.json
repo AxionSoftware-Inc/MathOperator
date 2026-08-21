@@ -1,7 +1,7 @@
 {
   "freeze_id": "opforge-math-core-v2-refactor-baseline-v1",
-  "captured_after_layer23_structural_split_before_blind_replay": true,
-  "purpose": "Branch-local integrity baseline for behavior-preserving v2 refactors; the v1 release freeze remains reports/layer26b_production_freeze.json.",
+  "captured_after_all_v2_structural_splits_before_final_blind_replay": true,
+  "purpose": "Branch-local integrity baseline after the complete behavior-preserving v2 refactor; the v1 release freeze remains reports/layer26b_production_freeze.json.",
   "sha256": {
     "include/opforge/semantic/core.hpp": "8c6575c7aad7426499686b00981355c33c641bce45491d749dc8f356ed4ca63e",
     "src/semantic/core.cpp": "0060c3d138de408c03f2a0c0a4f76815ead1c8bdd4cfa737bd5d04f7a0ba4f41",
