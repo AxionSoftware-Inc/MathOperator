@@ -14,11 +14,11 @@ namespace opforge::reasoning {
 
 namespace {
 using namespace semantic;
-#include "reasoning/private_matching_and_engine.inc"
-#include "reasoning/benchmark_fixtures.inc"
+#include "bidirectional/private_matching_and_engine.inc"
+#include "bidirectional/benchmark_fixtures.inc"
 }  // namespace
 
-#include "reasoning/model_and_engine.inc"
-#include "reasoning/benchmark_report.inc"
+#include "bidirectional/model_and_engine.inc"
+#include "bidirectional/benchmark_report.inc"
 
 }  // namespace opforge::reasoning
