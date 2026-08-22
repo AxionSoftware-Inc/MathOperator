@@ -170,3 +170,24 @@ V3 preserves the V1/V2 invariants and adds explicit research-state rules:
 
 The V3.1 implementation and 20-check evidence are in
 [reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md](reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md).
+
+## 10. V3.2 generation invariants
+
+- a generated conjecture is never a theorem by construction;
+- direct target/active-goal copies are rejected as non-novel;
+- conjecture identity depends on statement, Context, and Regime, not order,
+  labels, scorer, or scheduling;
+- novelty is bounded structural novelty, never literature novelty;
+- utility is independent from truth and uses only visible structural signals;
+- missing premises yield OPEN/UNKNOWN/no-candidate outcomes, never fabricated
+  trusted facts;
+- analogy, approximation, correspondence, partial facts, and numeric evidence
+  cannot enter equality closure or trusted generation premises;
+- every retained nontrivial candidate exposes dependencies and a proof
+  obligation;
+- generation materialization never enters `accepted_derived_lemmas`; and
+- pre-verification candidate identity is captured before any optional verifier.
+
+The V3.2 report and machine output are:
+[reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md](reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md)
+and [reports/opforge_v3_2_conjecture_generation.json](reports/opforge_v3_2_conjecture_generation.json).

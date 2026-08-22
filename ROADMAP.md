@@ -744,3 +744,7 @@ V3.0 and V3.1 are now established. V3.1 demonstrates only the bounded
 ResearchProblem/ResearchState lifecycle; it does not start V3.2 capability
 work. Each later layer requires capability, regression, and evaluation-contract
 gates.
+
+V3.2 is now established as bounded structural conjecture/lemma generation. It
+does not authorize V3.3 strategy ranking, autonomous execution, backtracking,
+or long-horizon research. V3.3 requires a new scoped contract and fresh gates.

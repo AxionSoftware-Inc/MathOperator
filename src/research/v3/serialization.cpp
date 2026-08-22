@@ -317,6 +317,7 @@ void write_theory(Writer& writer, const semantic::Theory& theory) {
   writer.value(theory.provenance);
   writer.number(theory.spaces.size());
   for (const auto& [_, space] : theory.spaces) {
+    writer.value(space.id);
     writer.value(space.name);
     writer.number(static_cast<std::size_t>(space.dimension + 1));
     writer.number(static_cast<std::size_t>(space.grade + 1));
@@ -327,12 +328,14 @@ void write_theory(Writer& writer, const semantic::Theory& theory) {
   }
   writer.number(theory.symbols.size());
   for (const auto& [_, symbol] : theory.symbols) {
+    writer.value(symbol.id);
     writer.value(symbol.name);
     write_type_ref(writer, symbol.type);
     writer.boolean(symbol.is_predicate);
   }
   writer.number(theory.operators.size());
   for (const auto& [_, operation] : theory.operators) {
+    writer.value(operation.id);
     writer.value(operation.name);
     write_type_ref(writer, operation.domain);
     write_type_ref(writer, operation.codomain);
@@ -359,6 +362,7 @@ semantic::Theory read_theory(Reader& reader) {
   const auto space_count = reader.number();
   for (std::size_t index = 0; index < space_count && reader.good(); ++index) {
     semantic::SpaceDeclaration space;
+    space.id = reader.value();
     space.name = reader.value();
     space.dimension = static_cast<int>(reader.number()) - 1;
     space.grade = static_cast<int>(reader.number()) - 1;
@@ -366,28 +370,30 @@ semantic::Theory read_theory(Reader& reader) {
     space.discrete = reader.boolean();
     space.geometry = reader.value();
     space.regularity = reader.value();
-    space.refresh_id();
+    if (space.id.empty()) space.refresh_id();
     theory.add_space(std::move(space));
   }
   const auto symbol_count = reader.number();
   for (std::size_t index = 0; index < symbol_count && reader.good(); ++index) {
     semantic::SymbolDeclaration symbol;
+    symbol.id = reader.value();
     symbol.name = reader.value();
     symbol.type = read_type_ref(reader);
     symbol.is_predicate = reader.boolean();
-    symbol.refresh_id();
+    if (symbol.id.empty()) symbol.refresh_id();
     theory.add_symbol(std::move(symbol));
   }
   const auto operator_count = reader.number();
   for (std::size_t index = 0; index < operator_count && reader.good(); ++index) {
     semantic::OperatorDeclaration operation;
+    operation.id = reader.value();
     operation.name = reader.value();
     operation.domain = read_type_ref(reader);
     operation.codomain = read_type_ref(reader);
     operation.index_parameters = read_strings(reader);
     operation.parameter_names = read_strings(reader);
     operation.provenance = reader.value();
-    operation.refresh_id();
+    if (operation.id.empty()) operation.refresh_id();
     theory.add_operator(std::move(operation));
   }
   const auto fact_count = reader.number();

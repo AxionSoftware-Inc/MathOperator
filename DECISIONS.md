@@ -566,3 +566,25 @@ capability is introduced.
 **Revisit condition:** V3.2 requires a new capability and evaluation contract.
 This decision does not authorize autonomous conjecture generation, strategy
 execution, numerics, physics, or runtime LLM use.
+
+## ADR-025 — Establish limited V3.2 structural conjecture generation
+
+**Decision:** Add a deterministic, bounded `ConjectureGenerator` with explicit
+policy, relevance slicing, eight trusted-language schemas, conservative novelty
+and structural utility classifications, proof-obligation creation, failure
+records, provenance, and explicit state materialization.
+
+**Measured consequence:** The fresh suite contains 20 required capability
+checks plus target-copy, budget, and bridge controls. Across 22 generation
+invocations it records 28 generated candidates, 1 known duplicate, 1 known
+equivalent, 4 OPEN candidates, 28 proof obligations, 0 false trusted promotions, and 0
+negative-control violations. Deterministic replay and opaque-ID display-name
+robustness pass.
+
+**Reason:** V3 must be able to propose intermediate mathematical statements,
+but generated statements must remain epistemically separate from trusted
+theorems and globally novel claims.
+
+**Revisit condition:** V3.3 requires a separate contract for strategy choice
+or execution. No generated conjecture may enter trusted knowledge without the
+V3.1 exact/formal verification firewall.

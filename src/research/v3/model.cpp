@@ -220,6 +220,7 @@ const char* to_string(UtilityStatus value) {
     case UtilityStatus::ReducesProofObligations: return "reduces_proof_obligations";
     case UtilityStatus::BridgesSubproblems: return "bridges_subproblems";
     case UtilityStatus::SimplifiesStructure: return "simplifies_structure";
+    case UtilityStatus::PotentiallyRelevant: return "potentially_relevant";
     case UtilityStatus::Irrelevant: return "irrelevant";
     case UtilityStatus::Unknown: return "unknown";
   }
@@ -227,17 +228,25 @@ const char* to_string(UtilityStatus value) {
 }
 
 std::string Conjecture::identity_canonical() const {
-  return list("conjecture_identity", {statement.canonical(), required_context.canonical(), regime.canonical(),
-                                       provenance.canonical(), generation_reason,
-                                       canonical_values("dependencies", dependencies,
-                                                         [](const auto& value) { return value; })}, false);
+  // Identity is mathematical content plus required context/regime only.
+  // Generation order, labels, provenance, and dependency presentation are
+  // intentionally excluded so equivalent production runs share the ID.
+  return list("conjecture_identity", {statement.canonical(), required_context.canonical(), regime.canonical()}, false);
 }
 
 void Conjecture::refresh_id() { stable_id = semantic::deterministic_id("conjecture", identity_canonical()); }
 
 std::string Conjecture::canonical() const {
-  return list("conjecture", {identity_canonical(), to_string(novelty), to_string(status), to_string(evidence),
-                              to_string(utility)}, false);
+  return list("conjecture", {identity_canonical(), generation_reason, generation_schema,
+                              canonical_values("visible_facts", visible_fact_ids,
+                                               [](const auto& value) { return value; }),
+                              canonical_values("constructed", constructed_expressions,
+                                               [](const auto& value) { return value; }, false),
+                              target_restatement ? "target_restatement" : "not_target_restatement",
+                              intermediate_claim ? "intermediate_claim" : "not_intermediate_claim",
+                              canonical_values("dependencies", dependencies,
+                                               [](const auto& value) { return value; }),
+                              to_string(novelty), to_string(status), to_string(evidence), to_string(utility)}, false);
 }
 
 const char* to_string(StrategyFamily value) {

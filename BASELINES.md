@@ -563,3 +563,25 @@ numeric discovery, runtime LLM, scorer access, or V3.2 capability. The full
 contract and machine-readable evidence are in
 [reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md](reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md)
 and [reports/opforge_v3_1_research_lifecycle.json](reports/opforge_v3_1_research_lifecycle.json).
+
+## V3.2 structural generation baseline
+
+The V3.2 baseline is a bounded generation contract, not a general
+mathematical-completion claim. The fresh suite has 20 required checks and
+additional target-copy/budget controls. Aggregate control-run metrics are:
+
+- 28 generated/unique conjectures;
+- 1 known duplicate and 1 known equivalent;
+- 4 OPEN candidates and 28 explicit proof obligations;
+- 124 raw constructor attempts;
+- 534 safe relevance-slice branches avoided;
+- 2 quotient/dedup reductions;
+- 1 budget-ended run, 16 relative-exhaustion runs, 4 incomplete-unknown runs,
+  and 1 invalid-problem run;
+- exact/formal verification invoked: 0;
+- false trusted promotions: 0; and
+- negative-control violations: 0.
+
+The V3.2 generator has no scorer/gold access, numeric guidance, runtime LLM,
+or V3.3 controller. Its report is
+[reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md](reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md).

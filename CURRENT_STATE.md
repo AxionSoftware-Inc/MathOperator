@@ -416,6 +416,23 @@ The architecture report and machine-readable contract are in
 [reports/OPFORGE_V3_ARCHITECTURE.md](reports/OPFORGE_V3_ARCHITECTURE.md) and
 [reports/opforge_v3_architecture.json](reports/opforge_v3_architecture.json).
 
+## V3.2 structural conjecture generation
+
+V3.2 is implemented on `development/math-core-v3` as
+`V3_2_LIMITED_STRUCTURAL_CONJECTURE_GENERATION_DEMONSTRATED`. The production
+generator consumes visible `ResearchState` structure and an explicit
+deterministic policy, then emits bounded conjectures/auxiliary lemmas,
+provenance, novelty and utility classifications, proof obligations, failure
+records, relevance metrics, and a pre-verification digest. Materialization is
+explicit and never promotes generated claims into trusted lemmas.
+
+The fresh suite covers 20 required capability checks plus target-copy and
+budget controls. It preserves V3.1 lifecycle semantics, uses opaque structural
+IDs, and keeps V1/V2 refs unchanged. V3.3 strategy/controller work has not
+started. Details are in
+[reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md](reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md)
+and [reports/opforge_v3_2_conjecture_generation.json](reports/opforge_v3_2_conjecture_generation.json).
+
 ## V3.1 production research lifecycle
 
 V3.1 is accepted as `V3_1_RESEARCH_LIFECYCLE_DEMONSTRATED` on

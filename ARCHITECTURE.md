@@ -546,3 +546,17 @@ knowledge. Invalidation preserves history and affects only dependent records.
 The exact module map, replay contract, resource/termination semantics, and
 20-check gate are recorded in
 [reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md](reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md).
+
+## 15. V3.2 structural generation boundary
+
+V3.2 preserves the dependency direction
+`ResearchState → relevance slice → bounded schemas → conjecture result →
+explicit state/trace materialization`. Policy, relevance, generation models,
+schema expansion, and public generator API are separate modules. Generated
+statements carry visible-fact provenance and unresolved proof obligations.
+Novelty is bounded to the supplied Theory/Context/equivalence model; utility
+is structural and separate from truth. Scorer, gold, numeric, LLM, and formal
+backend execution remain outside production generation.
+
+The module contract and measured capability suite are recorded in
+[reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md](reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md).

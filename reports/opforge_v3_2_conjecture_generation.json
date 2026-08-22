@@ -1,0 +1,88 @@
+{
+  "version": "3.2",
+  "verdict": "V3_2_LIMITED_STRUCTURAL_CONJECTURE_GENERATION_DEMONSTRATED",
+  "branch": "development/math-core-v3",
+  "base_v3_1_commit": "7bfa9f1f9f29383f117b3d598fff585242715919",
+  "base_v3_1_tree": "e06a4a9bc047cdb0a7a61d0f84bb1af7f680ff1d",
+  "base_v2_commit": "5b692af55b6f192f33c941510efea1bc202dec6a",
+  "base_v1_commit": "349fed889b738396767e1e205d3b2a43a74c8263",
+  "scope": {
+    "bounded_structural_generation": true,
+    "autonomous_research": false,
+    "global_or_literature_novelty": false,
+    "strategy_ranking_or_execution": false,
+    "backtracking": false,
+    "proof_repair": false,
+    "runtime_llm": false,
+    "numeric_guidance": false,
+    "physics": false,
+    "new_axioms": false,
+    "self_modifying_trusted_rules": false,
+    "arbitrary_linear_combinations": false,
+    "v3_3_started": false
+  },
+  "schemas": [
+    "COMPOSITION_CONSEQUENCE",
+    "PROPERTY_PROPAGATION",
+    "INVERSE_CONSEQUENCE",
+    "ADJOINT_CONSEQUENCE",
+    "COMMUTATION_EQUALITY_CONSEQUENCE",
+    "INDEXED_GRADED_CONSEQUENCE",
+    "DECOMPOSITION_LEMMA",
+    "BRIDGE_LEMMA"
+  ],
+  "firewall": {
+    "target_copy_success": false,
+    "structural_solution_is_theorem": false,
+    "generated_auto_trusted": false,
+    "numeric_evidence_trusted": false,
+    "analogy_enters_equality": false,
+    "partial_fact_promoted": false,
+    "false_trusted_promotions": 0,
+    "negative_control_violations": 0,
+    "scorer_or_gold_access": false,
+    "runtime_llm": false
+  },
+  "fresh_suite": {
+    "required_capability_checks": 20,
+    "generation_invocations_in_metric_aggregate": 22,
+    "opaque_id_display_name_rerun": "PASS",
+    "codec_round_trip": "PASS",
+    "deterministic_replay": "PASS"
+  },
+  "aggregate_metrics": {
+    "generated_candidates": 28,
+    "unique_conjectures": 28,
+    "known_duplicates": 1,
+    "known_equivalent": 1,
+    "structural_novelty_candidates": 28,
+    "open_candidates": 4,
+    "unsupported_candidates": 0,
+    "proof_obligations": 28,
+    "raw_constructor_attempts": 124,
+    "pre_generation_branches_avoided": 534,
+    "quotient_dedup_reductions": 2,
+    "exact_or_formally_verified": 0,
+    "falsified_candidates": 0,
+    "budget_ended_runs": 1,
+    "relative_exhaustion_runs": 16,
+    "incomplete_unknown_runs": 4,
+    "invalid_problem_runs": 1
+  },
+  "generation_digests": {
+    "composition": "v3.2-generation.ffe5f432606e3fe6",
+    "decomposition": "v3.2-generation.a240840fe01407ed",
+    "bridge_lemma": "v3.2-generation.6909cc5d9e6152cf",
+    "open_ended": "v3.2-generation.34ddb5c85ed2f9f3",
+    "deterministic_replay": "v3.2-generation.ffe5f432606e3fe6"
+  },
+  "tests": {
+    "debug_ctest": "17/17 PASS",
+    "release_ctest": "17/17 PASS",
+    "asan_ubsan_ctest": "17/17 PASS",
+    "lean": "Lean 4.33.0 PASS",
+    "git_diff_check": "PASS",
+    "historical_final_blind_benchmarks_rerun": false
+  },
+  "final_commit": "recorded by Git handoff after report creation"
+}

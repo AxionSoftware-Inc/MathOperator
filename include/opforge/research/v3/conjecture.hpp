@@ -42,6 +42,7 @@ enum class UtilityStatus {
   ReducesProofObligations,
   BridgesSubproblems,
   SimplifiesStructure,
+  PotentiallyRelevant,
   Irrelevant,
   Unknown
 };
@@ -58,6 +59,14 @@ struct Conjecture {
   semantic::ValidityRegime regime;
   semantic::Provenance provenance;
   std::string generation_reason;
+  // Generation provenance is descriptive metadata. It is deliberately absent
+  // from identity_canonical(): scheduling, labels, and provenance must not
+  // change a mathematical conjecture ID.
+  std::string generation_schema;
+  std::vector<StableId> visible_fact_ids;
+  std::vector<std::string> constructed_expressions;
+  bool target_restatement{false};
+  bool intermediate_claim{false};
   std::vector<StableId> dependencies;
   NoveltyStatus novelty{NoveltyStatus::Unknown};
   ConjectureStatus status{ConjectureStatus::Generated};
