@@ -259,7 +259,8 @@ struct RichExpression {
     DualMap,
     Adjoint,
     Product,
-    ScalarCombination
+    ScalarCombination,
+    Inverse
   };
 
   Kind kind{Kind::OperatorReference};
