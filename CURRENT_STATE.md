@@ -397,3 +397,21 @@ The complete case disclosure, semantic firewall, metrics, limitations, and
 machine-readable output are in
 [reports/layer23_rich_mathematical_semantics.md](reports/layer23_rich_mathematical_semantics.md)
 and [reports/layer23_rich_mathematical_semantics.json](reports/layer23_rich_mathematical_semantics.json).
+
+## V3.0 research architecture contract
+
+V2 remains the frozen bounded mathematics core at
+`5b692af55b6f192f33c941510efea1bc202dec6a` with verdict
+`V2_LIMITED_MATHEMATICS_CORE_DEMONSTRATED`. V3 development is isolated on
+`development/math-core-v3` and does not modify the V2 production refs or V2
+blind benchmarks.
+
+V3.0 establishes model-only scaffolding for `ResearchProblem`, `ResearchState`,
+`Conjecture`, `Strategy`, scoped `FailureMemory`, safe
+`VerificationFeedback`, and deterministic `ResearchTrace`. It does not claim
+research capability and does not implement V3.1+ search, conjecture generation,
+strategy execution, physics, numerics-guided discovery, or runtime LLM use.
+
+The architecture report and machine-readable contract are in
+[reports/OPFORGE_V3_ARCHITECTURE.md](reports/OPFORGE_V3_ARCHITECTURE.md) and
+[reports/opforge_v3_architecture.json](reports/opforge_v3_architecture.json).

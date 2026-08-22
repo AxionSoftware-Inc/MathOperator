@@ -130,3 +130,21 @@ Every gate must preserve:
 - deterministic counts and candidate identifiers under the frozen contract;
 - no numerical discovery; and
 - no unrestricted open-search linear combinations.
+
+## 8. V3 research-process invariants
+
+V3 preserves the V1/V2 invariants and adds explicit research-state rules:
+
+- a generated conjecture is never a theorem by construction;
+- structural usefulness, novelty, utility, truth, and formal proof remain
+  separate statuses;
+- a failed strategy records scoped negative knowledge and never proves a whole
+  strategy family impossible;
+- exact repeated state + strategy + assumptions may be suppressed, but
+  unrelated attempts remain admissible;
+- verification feedback may expose only safe diagnostics and never target,
+  gold, scorer, expected-proof, or answer data;
+- proposed definitions/rules/operators cannot silently enter the trusted core;
+- research traces and state identities are deterministic and replayable; and
+- capability, regression, and evaluation-contract gates are all required for
+  every future V3 layer.

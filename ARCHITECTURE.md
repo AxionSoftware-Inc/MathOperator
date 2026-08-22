@@ -521,3 +521,13 @@ completed Layer-15 semantic infrastructure, a parallel Layer-16 quotient
 search path, a separate Layer-17 goal-directed path, and a separate Layer-18
 proof-planning path. None of these parallel paths is wired into legacy
 closure/search, so the frozen discovery behavior remains the baseline.
+
+## 13. V3 research architecture boundary
+
+V3 is isolated from the frozen V2 production release on
+`development/math-core-v3`. Its first milestone is model-only scaffolding in
+`opforge::research::v3`; there is no research controller or strategy executor.
+The dependency direction is semantic core → research models → future
+controller, with evaluation, numerics, formal backend processes, and runtime
+LLM code outside the model layer. The full contract is recorded in
+[reports/OPFORGE_V3_ARCHITECTURE.md](reports/OPFORGE_V3_ARCHITECTURE.md).

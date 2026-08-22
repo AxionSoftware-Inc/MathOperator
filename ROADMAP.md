@@ -723,3 +723,22 @@ A layer is blocked if any older demonstrated capability regresses without an
 updated decision record and baseline explanation. The Layer-17 prerequisite
 gate for Layer 18 is recorded as satisfied above; Layer 19 remains separately
 scoped and must preserve the Layer-18 proof-boundary and replay contracts.
+
+## V3 roadmap
+
+V2 is frozen as the bounded mathematics core. V3 is a separate research-
+oriented development line:
+
+1. V3.0 — research architecture and scientific contract (established)
+2. V3.1 — `ResearchProblem` and `ResearchState` production lifecycle
+3. V3.2 — conjecture and lemma generation
+4. V3.3 — strategy selection and bounded execution
+5. V3.4 — failure memory and backtracking
+6. V3.5 — multi-stage lemma discovery and reuse
+7. V3.6 — relevance-directed long-horizon controller
+8. V3.7 — verification feedback and proof repair
+9. V3.8 — fresh untouched research evaluation
+10. V3.9 — production freeze/release
+
+V3.0 does not start V3.1 capability work. Each later layer requires capability,
+regression, and evaluation-contract gates.

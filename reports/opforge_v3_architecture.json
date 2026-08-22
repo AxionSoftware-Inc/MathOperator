@@ -1,0 +1,35 @@
+{
+  "version": "3.0",
+  "verdict": "V3_0_RESEARCH_ARCHITECTURE_CONTRACT_ESTABLISHED",
+  "branch": "development/math-core-v3",
+  "base_v2_commit": "5b692af55b6f192f33c941510efea1bc202dec6a",
+  "base_v2_tree": "52bc368cc8c811c0ac476aa794408acf71df4ac9",
+  "scope": {
+    "research_capability_demonstrated": false,
+    "autonomous_conjecture_generation": false,
+    "strategy_execution": false,
+    "runtime_llm": false,
+    "numerical_discovery": false,
+    "physics": false,
+    "v2_behavior_modified": false
+  },
+  "contracts": {
+    "unknown_is_false": false,
+    "unsupported_is_false": false,
+    "proof_failed_is_counterexample": false,
+    "failed_strategy_implies_impossibility": false,
+    "automatic_trust_promotion": false,
+    "verification_feedback_gold_access": false,
+    "state_and_trace_deterministic_identity": true
+  },
+  "tests": {
+    "v3_architecture_test": "PASS",
+    "debug_build": "PASS",
+    "debug_ctest": "15/15 PASS",
+    "release_ctest": "15/15 PASS",
+    "asan_ubsan_ctest": "15/15 PASS",
+    "lean": "Lean 4.33.0 PASS",
+    "git_diff_check": "PASS",
+    "v2_blind_benchmarks_run": false
+  }
+}

@@ -59,3 +59,12 @@ Success is not a large candidate count or a nonzero novelty claim. Success is a
 bounded, reproducible, scientifically honest result whose assumptions,
 validity regime, derivation, pruning, proof obligations, evidence, and
 unresolved items can be audited by another researcher.
+
+## V3 research direction
+
+V2 is frozen as a bounded structural mathematics core. V3 develops the
+architecture for a bounded research process around an open problem: explicit
+goals, conjectures, strategies, failure memory, proof obligations, safe
+verification feedback, and replayable provenance. V3.0 establishes only these
+contracts; it does not claim autonomous research or general conjecture
+generation.

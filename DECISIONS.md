@@ -518,3 +518,29 @@ and does not turn bounded formal coverage into a claim about the whole Atlas.
 **Revisit condition:** Any new mathematics or physics capability requires a
 new manifest and gate. It must preserve the Layer-26 report, firewalls,
 determinism, formal boundary, and honest termination classifications.
+
+## ADR-023 — Establish V3.0 research architecture without capability claims
+
+**Decision:** Develop V3 on `development/math-core-v3`, branched from the
+exact frozen V2 production commit. V3.0 introduces only modular contracts for
+open research problems, research state, conjectures, strategies, scoped
+failure memory, safe verification feedback, and deterministic provenance
+traces. No controller, strategy search, autonomous conjecture generation,
+physics, numerics-guided discovery, or runtime LLM is introduced.
+
+**Reason:** A research-oriented mathematics engine needs explicit epistemic and
+provenance boundaries before it can safely execute long-horizon strategies.
+Putting these contracts in place first prevents generated conjectures,
+verification diagnostics, failed routes, and benchmark metadata from being
+silently promoted into trusted mathematical reasoning.
+
+**Measured consequence:** The V3.0 architecture test passes deterministic
+problem/state identity, non-collapsed conjecture states, scoped failure-memory
+reuse, verification-feedback firewall shape, trace replay identity, and no
+automatic trust promotion. V3 research capability is not claimed.
+
+**Revisit condition:** V3.1 may begin only after the V3.0 scaffold, frozen V2
+refs, clean build/test gates, and evaluation-contract requirements remain
+verified. Any proposed artifact must pass the lifecycle
+`PROPOSED → SANDBOXED → STRUCTURALLY_TESTED → VERIFIED → REGRESSION_TESTED →
+VERSIONED_ACCEPTANCE` before entering a future trusted theory version.
