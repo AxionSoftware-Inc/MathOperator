@@ -1,10 +1,13 @@
 #pragma once
 
 #include "opforge/research/v3/conjecture.hpp"
+#include "opforge/research/v3/artifact.hpp"
 #include "opforge/research/v3/feedback.hpp"
+#include "opforge/research/v3/goal.hpp"
 #include "opforge/research/v3/problem.hpp"
 #include "opforge/research/v3/strategy.hpp"
 #include "opforge/research/v3/trace.hpp"
+#include "opforge/research/v3/transition.hpp"
 
 #include <string>
 #include <vector>
@@ -14,17 +17,22 @@ namespace opforge::research::v3 {
 struct ResearchState {
   StableId stable_id;
   ResearchProblem problem;
-  std::vector<semantic::Judgment> active_goals;
-  std::vector<semantic::Judgment> solved_goals;
-  std::vector<semantic::Judgment> unresolved_goals;
+  std::vector<GoalRecord> active_goals;
+  std::vector<GoalRecord> solved_goals;
+  std::vector<GoalRecord> unresolved_goals;
   std::vector<Conjecture> generated_conjectures;
-  std::vector<semantic::Judgment> accepted_derived_lemmas;
+  std::vector<DerivedLemma> accepted_derived_lemmas;
   std::vector<Conjecture> rejected_conjectures;
   std::vector<semantic::Judgment> falsified_claims;
   std::vector<StrategyAttempt> attempted_strategies;
   FailureMemory failure_memory;
   std::vector<semantic::ProofObligation> open_proof_obligations;
   std::vector<VerificationFeedback> evidence;
+  std::vector<ProofPlanRecord> proof_plans;
+  std::vector<semantic::Judgment> forbidden_assumptions;
+  std::vector<StableId> trusted_knowledge_references;
+  std::vector<StableId> invalidated_dependencies;
+  std::vector<TransitionRecord> transition_log;
   ResearchTrace provenance_graph;
   ResourceUsage resources;
   ResearchTermination termination{ResearchTermination::Active};

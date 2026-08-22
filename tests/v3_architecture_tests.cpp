@@ -27,7 +27,11 @@ opforge::research::v3::ResearchProblem sample_problem() {
   problem.question.requested_objects = {"object", "obstruction"};
   problem.scope.allowed_constructor_families = {"composition", "auxiliary-lemma"};
   problem.scope.bounds = {"depth=2", "objects=8"};
-  problem.scope.resources = {8, 16, 16, 500};
+  problem.scope.resources.max_transitions = 8;
+  problem.scope.resources.max_generated_states = 16;
+  problem.scope.resources.max_active_goals = 16;
+  problem.scope.resources.max_proof_obligations = 16;
+  problem.scope.resources.max_runtime_ms = 500;
   problem.policy.selection_policy = "structural-only-placeholder";
   problem.knowledge.axioms.push_back(sample_judgment("axiom-A"));
   problem.knowledge.forbidden_assumptions.push_back(sample_judgment("forbidden-B"));
@@ -52,7 +56,10 @@ int main() {
 
   ResearchState state_a;
   state_a.problem = problem_a;
-  state_a.active_goals.push_back(sample_judgment("goal-A"));
+  GoalRecord goal_a;
+  goal_a.judgment = sample_judgment("goal-A");
+  goal_a.refresh_id();
+  state_a.active_goals.push_back(goal_a);
   state_a.refresh_id();
   ResearchState state_b = state_a;
   std::reverse(state_b.active_goals.begin(), state_b.active_goals.end());
@@ -73,7 +80,11 @@ int main() {
   assert(to_string(conjecture.status) != std::string("falsified"));
   assert(to_string(conjecture.evidence) == std::string("unknown"));
   state_a.generated_conjectures.push_back(conjecture);
-  state_a.unresolved_goals.push_back(sample_judgment("open-goal"));
+  GoalRecord open_goal;
+  open_goal.judgment = sample_judgment("open-goal");
+  open_goal.status = GoalStatus::Unresolved;
+  open_goal.refresh_id();
+  state_a.unresolved_goals.push_back(open_goal);
   state_a.refresh_id();
   assert(state_a.termination != ResearchTermination::Falsified);
 

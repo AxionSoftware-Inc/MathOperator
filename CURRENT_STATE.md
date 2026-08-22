@@ -415,3 +415,20 @@ strategy execution, physics, numerics-guided discovery, or runtime LLM use.
 The architecture report and machine-readable contract are in
 [reports/OPFORGE_V3_ARCHITECTURE.md](reports/OPFORGE_V3_ARCHITECTURE.md) and
 [reports/opforge_v3_architecture.json](reports/opforge_v3_architecture.json).
+
+## V3.1 production research lifecycle
+
+V3.1 is accepted as `V3_1_RESEARCH_LIFECYCLE_DEMONSTRATED` on
+`development/math-core-v3`. It adds deterministic validation and initialization
+of `ResearchProblem`/`ResearchState`, typed guarded transitions, explicit goal
+epistemic states, trusted-lemma and dependency-invalidation firewalls,
+tamper-detecting transition replay, resource accounting, deterministic
+`ResultBundle`, and a versioned production problem codec.
+
+The fresh lifecycle suite contains 20 checks. Debug, Release, and ASan/UBSan
+CTest each pass 16/16; the pinned Lean 4.33.0 formal regression passes; and
+`git diff --check` passes. V1/V2 refs and mathematical behavior remain
+unchanged. V3.2 conjecture generation and all later research capabilities have
+not started. Full details are in
+[reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md](reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md)
+and [reports/opforge_v3_1_research_lifecycle.json](reports/opforge_v3_1_research_lifecycle.json).

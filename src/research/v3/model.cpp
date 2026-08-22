@@ -37,13 +37,19 @@ std::string optional_judgment(const std::optional<semantic::Judgment>& judgment)
 }  // namespace
 
 std::string ResourceBudget::canonical() const {
-  return list("resource_budget", {std::to_string(max_strategy_steps), std::to_string(max_conjectures),
-                                  std::to_string(max_proof_obligations), std::to_string(max_runtime_ms)}, false);
+  return list("resource_budget", {std::to_string(max_transitions), std::to_string(max_generated_states),
+                                  std::to_string(max_active_goals), std::to_string(max_proof_obligations),
+                                  std::to_string(max_verification_requests), std::to_string(max_strategy_attempts),
+                                  std::to_string(max_structural_budget), std::to_string(max_verification_budget),
+                                  std::to_string(max_runtime_ms)}, false);
 }
 
 std::string ResourceUsage::canonical() const {
-  return list("resource_usage", {std::to_string(strategy_steps), std::to_string(conjectures),
-                                 std::to_string(proof_obligations), std::to_string(runtime_ms)}, false);
+  return list("resource_usage", {std::to_string(transitions), std::to_string(generated_states),
+                                 std::to_string(active_goals), std::to_string(proof_obligations),
+                                 std::to_string(verification_requests), std::to_string(strategy_attempts),
+                                 std::to_string(consumed_structural_budget),
+                                 std::to_string(consumed_verification_budget), std::to_string(runtime_ms)}, false);
 }
 
 std::string ResearchMetadata::canonical() const {
@@ -77,6 +83,7 @@ const char* to_string(ResearchTermination value) {
     case ResearchTermination::ResourceBudgetEnded: return "resource_budget_ended";
     case ResearchTermination::UnsupportedLanguage: return "unsupported_language";
     case ResearchTermination::UnresolvedOpen: return "unresolved_open";
+    case ResearchTermination::InvalidProblem: return "invalid_problem";
   }
   return "unknown";
 }

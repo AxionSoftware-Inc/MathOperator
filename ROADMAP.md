@@ -740,5 +740,7 @@ oriented development line:
 9. V3.8 — fresh untouched research evaluation
 10. V3.9 — production freeze/release
 
-V3.0 does not start V3.1 capability work. Each later layer requires capability,
-regression, and evaluation-contract gates.
+V3.0 and V3.1 are now established. V3.1 demonstrates only the bounded
+ResearchProblem/ResearchState lifecycle; it does not start V3.2 capability
+work. Each later layer requires capability, regression, and evaluation-contract
+gates.

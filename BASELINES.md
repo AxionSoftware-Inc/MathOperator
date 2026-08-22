@@ -542,3 +542,24 @@ negative controls, deterministic exports, opaque candidate-ID digests, scaling
 counts, and numerical isolation. The probe's target-aware disclosure and
 ablation printing remain report-generation tooling rather than production
 discovery logic.
+
+## V3.1 lifecycle baseline
+
+The V3.1 baseline is a production lifecycle, not a mathematical capability
+benchmark. The fresh suite has 20 checks covering deterministic validation and
+initialization, problem codec round-trip, goal transitions, epistemic
+separation, trusted-lemma acceptance, dependency invalidation, replay tamper
+detection, resource termination distinction, and ResultBundle firewalls.
+
+Measured gates on the V3.1 worktree:
+
+- Debug CTest: 16/16 PASS;
+- Release CTest: 16/16 PASS;
+- ASan/UBSan CTest: 16/16 PASS; and
+- Lean 4.33.0 formal regression: PASS.
+
+The baseline records no new Atlas facts, search rules, ranking behavior,
+numeric discovery, runtime LLM, scorer access, or V3.2 capability. The full
+contract and machine-readable evidence are in
+[reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md](reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md)
+and [reports/opforge_v3_1_research_lifecycle.json](reports/opforge_v3_1_research_lifecycle.json).

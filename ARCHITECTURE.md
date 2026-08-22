@@ -531,3 +531,18 @@ The dependency direction is semantic core → research models → future
 controller, with evaluation, numerics, formal backend processes, and runtime
 LLM code outside the model layer. The full contract is recorded in
 [reports/OPFORGE_V3_ARCHITECTURE.md](reports/OPFORGE_V3_ARCHITECTURE.md).
+
+## 14. V3.1 research lifecycle boundary
+
+V3.1 keeps the V3.0 model separation and adds small production modules for
+validation, goals, trusted artifacts, typed transitions, lifecycle execution,
+results, and problem serialization. The dependency direction remains
+semantic core → problem/state models → lifecycle transitions → result bundle;
+evaluation, scorer, numerics, formal process execution, and runtime LLM code
+remain outside this path. Structural solutions never auto-prove, proof
+rejection never falsifies, and generated conjectures never auto-enter trusted
+knowledge. Invalidation preserves history and affects only dependent records.
+
+The exact module map, replay contract, resource/termination semantics, and
+20-check gate are recorded in
+[reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md](reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md).

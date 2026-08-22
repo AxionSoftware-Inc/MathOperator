@@ -544,3 +544,25 @@ refs, clean build/test gates, and evaluation-contract requirements remain
 verified. Any proposed artifact must pass the lifecycle
 `PROPOSED → SANDBOXED → STRUCTURALLY_TESTED → VERIFIED → REGRESSION_TESTED →
 VERSIONED_ACCEPTANCE` before entering a future trusted theory version.
+
+## ADR-024 — Establish V3.1 production research lifecycle
+
+**Decision:** Add a deterministic production lifecycle for declared
+`ResearchProblem` and `ResearchState` on `development/math-core-v3`. Keep
+validation, goals, trusted artifacts, typed transitions, replay, resource
+accounting, result projection, and problem serialization in separate modules.
+
+**Measured consequence:** The fresh V3.1 lifecycle suite passes 20 checks.
+Debug, Release, and ASan/UBSan CTest pass 16/16; Lean 4.33.0 formal
+verification passes; and the V1/V2 refs remain unchanged. Structural solutions
+do not auto-prove, proof rejection does not falsify, generated conjectures are
+not auto-trusted, dependency invalidation preserves history, and tampered
+transition replay fails.
+
+**Reason:** A research controller must have a deterministic, auditable state
+machine and explicit epistemic boundaries before future conjecture or strategy
+capability is introduced.
+
+**Revisit condition:** V3.2 requires a new capability and evaluation contract.
+This decision does not authorize autonomous conjecture generation, strategy
+execution, numerics, physics, or runtime LLM use.

@@ -148,3 +148,25 @@ V3 preserves the V1/V2 invariants and adds explicit research-state rules:
 - research traces and state identities are deterministic and replayable; and
 - capability, regression, and evaluation-contract gates are all required for
   every future V3 layer.
+
+## 9. V3.1 lifecycle invariants
+
+- validation distinguishes `VALID`, `INVALID`, `UNSUPPORTED`, and `UNKNOWN`;
+- initialization is deterministic and materializes the root problem, goal,
+  trusted references, forbidden assumptions, open obligations, provenance, and
+  resource view;
+- `SOLVED_STRUCTURALLY` is not `PROVED`;
+- proof rejection is not falsification, while an exact counterexample may
+  falsify;
+- only evidence-bearing, non-invalidated trusted routes may accept a derived
+  lemma;
+- dependency invalidation preserves history and does not affect unrelated
+  goals;
+- replay re-executes typed commands and rejects tampered sequence or state
+  identities;
+- `ResourceBudgetEnded` is distinct from relative search exhaustion; and
+- `ResultBundle` contains no target, gold, scorer, numeric, or runtime-LLM
+  channel.
+
+The V3.1 implementation and 20-check evidence are in
+[reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md](reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md).

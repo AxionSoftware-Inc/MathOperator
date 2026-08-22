@@ -6,8 +6,8 @@
 namespace opforge::research::v3 {
 namespace {
 
-std::string list(std::string tag, std::vector<std::string> values) {
-  std::sort(values.begin(), values.end());
+std::string list(std::string tag, std::vector<std::string> values, bool sort_values = true) {
+  if (sort_values) std::sort(values.begin(), values.end());
   std::ostringstream out;
   out << tag << '[';
   for (const auto& value : values) out << value.size() << ':' << value << ';';
@@ -16,11 +16,12 @@ std::string list(std::string tag, std::vector<std::string> values) {
 }
 
 template <typename T, typename F>
-std::string canonical_values(std::string tag, const std::vector<T>& values, F function) {
+std::string canonical_values(std::string tag, const std::vector<T>& values, F function,
+                             bool sort_values = true) {
   std::vector<std::string> result;
   result.reserve(values.size());
   for (const auto& value : values) result.push_back(function(value));
-  return list(std::move(tag), std::move(result));
+  return list(std::move(tag), std::move(result), sort_values);
 }
 
 }  // namespace
@@ -46,11 +47,23 @@ std::string ResearchState::canonical() const {
       canonical_values("open_obligations", open_proof_obligations,
                        [](const auto& value) { return value.canonical(); }),
       canonical_values("evidence", evidence, [](const auto& value) { return value.canonical(); }),
+      canonical_values("proof_plans", proof_plans, [](const auto& value) { return value.canonical(); }),
+      canonical_values("forbidden_assumptions", forbidden_assumptions,
+                       [](const auto& value) { return value.canonical(); }),
+      canonical_values("trusted_knowledge", trusted_knowledge_references,
+                       [](const auto& value) { return value; }),
+      canonical_values("invalidated_dependencies", invalidated_dependencies,
+                       [](const auto& value) { return value; }),
+      canonical_values("transitions", transition_log, [](const auto& value) { return value.canonical(); }, false),
       provenance_graph.canonical(), resources.canonical(), to_string(termination)});
 }
 
 StableId ResearchState::replay_identity() const {
-  return semantic::deterministic_id("research-state-replay", canonical());
+  std::vector<std::string> audit_values;
+  audit_values.reserve(transition_log.size());
+  for (const auto& record : transition_log) audit_values.push_back(record.audit_canonical());
+  return semantic::deterministic_id("research-state-replay", canonical() + "|audit[" +
+                                                                  list("records", std::move(audit_values), false) + "]");
 }
 
 bool ResearchState::exact_strategy_attempt_blocked(const StableId& strategy_id,
