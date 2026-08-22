@@ -35,13 +35,78 @@ std::vector<RuleSchema> RichSemanticEngine::trusted_rule_catalog() const {
   restriction.side_conditions = {"explicit inclusion; no extension uniqueness claim"};
   restriction.provenance.entries.front().source_id = "layer23.rule.restriction";
   restriction.refresh_id();
-  return {linear, invertible, tensor, restriction};
+  RuleSchema inverse;
+  inverse.name = "inverse preserves typed invertible map orientation";
+  inverse.metavariables = {"A"};
+  inverse.premises = {{"INVERTIBLE(A)", {"A"}}, {"A:V->W", {"A", "V", "W"}}};
+  inverse.conclusions = {{"INVERSE(A):W->V", {"A", "V", "W"}}};
+  inverse.context_requirements = context;
+  inverse.regime = regime;
+  inverse.side_conditions = {"explicit or derived invertibility; UNKNOWN is preserved"};
+  inverse.provenance.entries.push_back({"layer23.rule.inverse-reachability", "rule-schema", "layer23-v3", "generic reverse-signature demand"});
+  inverse.refresh_id();
+  RuleSchema dual;
+  dual.name = "dual map preserves linearity under explicit dual relations";
+  dual.metavariables = {"A", "V", "W"};
+  dual.premises = {{"LINEAR(A)", {"A"}}, {"DUAL_OF(V,V*)", {"V"}}, {"DUAL_OF(W,W*)", {"W"}}};
+  dual.conclusions = {{"LINEAR(DUAL(A))", {"A"}}};
+  dual.context_requirements = context;
+  dual.regime = regime;
+  dual.side_conditions = {"both dual-space relations are explicit"};
+  dual.provenance.entries.push_back({"layer23.rule.dual-linear", "rule-schema", "layer23-v3", "conservative dual propagation"});
+  dual.refresh_id();
+  RuleSchema adjoint;
+  adjoint.name = "adjoint preserves linearity under inner products";
+  adjoint.metavariables = {"A", "V", "W"};
+  adjoint.premises = {{"LINEAR(A)", {"A"}}, {"INNER_PRODUCT(V)", {"V"}}, {"INNER_PRODUCT(W)", {"W"}}};
+  adjoint.conclusions = {{"LINEAR(ADJOINT(A))", {"A"}}};
+  adjoint.context_requirements = context;
+  adjoint.regime = regime;
+  adjoint.side_conditions = {"inner-product assumptions are explicit"};
+  adjoint.provenance.entries.push_back({"layer23.rule.adjoint-linear", "rule-schema", "layer23-v3", "conservative adjoint propagation"});
+  adjoint.refresh_id();
+  RuleSchema indexed;
+  indexed.name = "graded successor preserves indexed compatibility";
+  indexed.metavariables = {"U", "V"};
+  indexed.premises = {{"GRADED_NEXT(U,V)", {"U", "V"}}};
+  indexed.conclusions = {{"INDEX_COMPATIBLE(U,V)", {"U", "V"}}};
+  indexed.context_requirements = context;
+  indexed.regime = regime;
+  indexed.side_conditions = {"explicit graded/index relation only"};
+  indexed.provenance.entries.push_back({"layer23.rule.indexed-compatibility", "rule-schema", "layer23-v3", "no name-based index inference"});
+  indexed.refresh_id();
+  return {linear, invertible, tensor, restriction, inverse, dual, adjoint, indexed};
 }
 
 RichStatus RichSemanticEngine::entail_property(const RichTheory& theory, const RichExpressionPtr& expression,
                                                 const RichConstraint& requirement, std::vector<SemanticId>* provenance) const {
   if (requirement.key == "linear") return property_status(theory, expression, OperatorProperty::Linear, provenance);
   if (requirement.key == "invertible") return property_status(theory, expression, OperatorProperty::Invertible, provenance);
+  if (requirement.key == "bounded") return property_status(theory, expression, OperatorProperty::Bounded, provenance);
+  if (requirement.key == "continuous") return property_status(theory, expression, OperatorProperty::Continuous, provenance);
+  if (requirement.key == "self_adjoint") return property_status(theory, expression, OperatorProperty::SelfAdjoint, provenance);
+  if (requirement.key == "indexed_compatible") {
+    for (const auto& relation : theory.space_relations) {
+      if ((relation.kind == SpaceRelationKind::GradedNext || relation.kind == SpaceRelationKind::Indexed) && trusted(relation.fact_kind)) {
+        if (provenance) provenance->push_back(relation.id);
+        return RichStatus::Satisfied;
+      }
+    }
+    return RichStatus::Unknown;
+  }
+  if (requirement.key == "dual_related") {
+    const auto type = type_check(expression, theory);
+    const auto domain = domain_of(type.type);
+    const auto codomain = codomain_of(type.type);
+    if (dual_space_for(theory, domain) && dual_space_for(theory, codomain)) {
+      if (provenance) {
+        for (const auto& relation : theory.space_relations)
+          if (relation.kind == SpaceRelationKind::DualOf && (relation.left == domain || relation.left == codomain)) provenance->push_back(relation.id);
+      }
+      return RichStatus::Satisfied;
+    }
+    return RichStatus::Unknown;
+  }
   if (requirement.key == "commutes_with") {
     if (expression && expression->kind == RichExpression::Kind::OperatorReference) {
       for (const auto* fact : theory.facts_for(expression->reference_id, OperatorProperty::CommutesWith)) {
@@ -63,20 +128,53 @@ RichStatus RichSemanticEngine::entail_property(const RichTheory& theory, const R
 
 std::vector<OperatorPropertyFact> RichSemanticEngine::derive_properties(RichTheory& theory, const RichExpressionPtr& expression) const {
   std::vector<OperatorPropertyFact> result;
-  if (!expression || expression->kind != RichExpression::Kind::Composition || expression->children.size() != 2) return result;
-  for (const auto property : {OperatorProperty::Linear, OperatorProperty::Invertible}) {
-    if (property_status(theory, expression->children[0], property) == RichStatus::Satisfied &&
-        property_status(theory, expression->children[1], property) == RichStatus::Satisfied) {
-      OperatorPropertyFact fact;
-      fact.operator_id = expression->canonical();
-      fact.property = property;
-      fact.fact_kind = RichFactKind::DerivedProperty;
-      fact.provenance.entries.push_back({property == OperatorProperty::Linear ? "layer23.rule.linear-composition" : "layer23.rule.invertible-composition",
-                                         "rule-schema", "layer23-v2", "generic composition propagation"});
-      fact.refresh_id();
-      result.push_back(fact);
-      theory.operator_properties.push_back(fact);
+  if (!expression) return result;
+  const auto add_derived = [&](OperatorProperty property, const std::string& rule, const std::string& detail) {
+    OperatorPropertyFact fact;
+    fact.operator_id = expression->canonical();
+    fact.property = property;
+    fact.fact_kind = RichFactKind::DerivedProperty;
+    fact.provenance.entries.push_back({rule, "rule-schema", "layer23-v3", detail});
+    fact.refresh_id();
+    result.push_back(fact);
+    theory.operator_properties.push_back(fact);
+  };
+  const auto child_property = [&](std::size_t index, OperatorProperty property) {
+    return index < expression->children.size() ? property_status(theory, expression->children[index], property) : RichStatus::Unknown;
+  };
+  if ((expression->kind == RichExpression::Kind::Composition || expression->kind == RichExpression::Kind::Tensor ||
+       expression->kind == RichExpression::Kind::Product) && expression->children.size() == 2) {
+    if (child_property(0, OperatorProperty::Linear) == RichStatus::Satisfied && child_property(1, OperatorProperty::Linear) == RichStatus::Satisfied)
+      add_derived(OperatorProperty::Linear, expression->kind == RichExpression::Kind::Composition ? "layer23.rule.linear-composition" : "layer23.rule.linear-product-like",
+                  "typed composition/product/tensor linearity propagation");
+    if (expression->kind == RichExpression::Kind::Composition &&
+        child_property(0, OperatorProperty::Invertible) == RichStatus::Satisfied && child_property(1, OperatorProperty::Invertible) == RichStatus::Satisfied)
+      add_derived(OperatorProperty::Invertible, "layer23.rule.invertible-composition", "invertibility propagated only from two established premises");
+  } else if (expression->kind == RichExpression::Kind::Restriction && expression->children.size() == 1) {
+    const auto child_type = type_check(expression->children.front(), theory);
+    if (child_property(0, OperatorProperty::Linear) == RichStatus::Satisfied &&
+        theory.has_space_relation(SpaceRelationKind::Inclusion, expression->reference_id, domain_of(child_type.type)))
+      add_derived(OperatorProperty::Linear, "layer23.rule.restriction-linear", "explicit inclusion supports restriction linearity");
+  } else if (expression->kind == RichExpression::Kind::DualMap && expression->children.size() == 1) {
+    const auto child_type = type_check(expression->children.front(), theory);
+    if (child_property(0, OperatorProperty::Linear) == RichStatus::Satisfied && dual_space_for(theory, domain_of(child_type.type)) &&
+        dual_space_for(theory, codomain_of(child_type.type)))
+      add_derived(OperatorProperty::Linear, "layer23.rule.dual-linear", "explicit dual relations support dual-map linearity");
+  } else if (expression->kind == RichExpression::Kind::Adjoint && expression->children.size() == 1) {
+    const auto child_type = type_check(expression->children.front(), theory);
+    const auto* domain_space = theory.find_space(domain_of(child_type.type));
+    const auto* codomain_space = theory.find_space(codomain_of(child_type.type));
+    if (domain_space && codomain_space && domain_space->has(SpaceProperty::InnerProductSpace) && codomain_space->has(SpaceProperty::InnerProductSpace)) {
+      if (child_property(0, OperatorProperty::Linear) == RichStatus::Satisfied)
+        add_derived(OperatorProperty::Linear, "layer23.rule.adjoint-linear", "explicit inner-product assumptions support adjoint linearity");
+      if (child_property(0, OperatorProperty::Invertible) == RichStatus::Satisfied)
+        add_derived(OperatorProperty::Invertible, "layer23.rule.adjoint-invertible", "adjoint invertibility requires inner products and invertibility");
     }
+  } else if (expression->kind == RichExpression::Kind::Inverse && expression->children.size() == 1) {
+    if (child_property(0, OperatorProperty::Linear) == RichStatus::Satisfied && child_property(0, OperatorProperty::Invertible) == RichStatus::Satisfied)
+      add_derived(OperatorProperty::Linear, "layer23.rule.inverse-linear", "inverse linearity requires linearity and invertibility");
+    if (child_property(0, OperatorProperty::Invertible) == RichStatus::Satisfied)
+      add_derived(OperatorProperty::Invertible, "layer23.rule.inverse-invertible", "inverse of an established invertible map remains invertible");
   }
   theory.refresh_metrics();
   return result;
@@ -107,6 +205,21 @@ RichSynthesisResult RichSemanticEngine::synthesize(const RichTheory& theory, con
   RichSynthesisResult result;
   result.problem = problem;
   result.policy = policy;
+  const auto semantic_index = RichSemanticIndex::build(theory);
+  SemanticIndexQuery index_query;
+  index_query.target_type = problem.target_type;
+  index_query.max_depth = policy.max_depth;
+  for (const auto& constraint : problem.constraints) {
+    if (constraint.key == "linear") index_query.required_properties.push_back(OperatorProperty::Linear);
+    else if (constraint.key == "bounded") index_query.required_properties.push_back(OperatorProperty::Bounded);
+    else if (constraint.key == "continuous") index_query.required_properties.push_back(OperatorProperty::Continuous);
+    else if (constraint.key == "invertible") index_query.required_properties.push_back(OperatorProperty::Invertible);
+  }
+  const auto semantic_slice = semantic_index.slice(index_query);
+  result.metrics.primitives_total = semantic_index.metrics().primitive_total;
+  result.metrics.primitives_type_slice = semantic_slice.type_admitted.size();
+  result.metrics.primitives_semantic_slice = semantic_slice.semantic_admitted.size();
+  result.metrics.primitives_relevant_slice = semantic_slice.relevant.size();
   std::vector<RichExpressionPtr> primitives;
   for (const auto& [id, _] : theory.semantic_theory.operators) primitives.push_back(RichExpression::operator_reference(id));
   std::set<std::string> seen;
@@ -117,7 +230,20 @@ RichSynthesisResult RichSemanticEngine::synthesize(const RichTheory& theory, con
       result.termination_status = "BUDGET_ENDED";
       return;
     }
-    const auto type = type_check(expression, theory);
+    auto type = type_check(expression, theory);
+    if (family == RichConstructorFamily::Tensor && policy.require_explicit_tensor_capability &&
+        type.status == RichStatus::Satisfied && expression && expression->children.size() == 2) {
+      const auto left = type_check(expression->children[0], theory);
+      const auto right = type_check(expression->children[1], theory);
+      const bool explicit_tensor = left.status == RichStatus::Satisfied && right.status == RichStatus::Satisfied &&
+                                   theory.find_space(domain_of(left.type)) && theory.find_space(domain_of(right.type)) &&
+                                   theory.find_space(codomain_of(left.type)) && theory.find_space(codomain_of(right.type)) &&
+                                   theory.find_space(domain_of(left.type))->has(SpaceProperty::TensorProductSpace) &&
+                                   theory.find_space(domain_of(right.type))->has(SpaceProperty::TensorProductSpace) &&
+                                   theory.find_space(codomain_of(left.type))->has(SpaceProperty::TensorProductSpace) &&
+                                   theory.find_space(codomain_of(right.type))->has(SpaceProperty::TensorProductSpace);
+      if (!explicit_tensor) type = {RichStatus::Unknown, TypeRef::unknown(), "tensor requires explicit TensorProductSpace declarations"};
+    }
     if (type.status == RichStatus::Violated) { ++result.metrics.invalid_branches; return; }
     if (type.status == RichStatus::Unknown || type.status == RichStatus::Deferred) ++result.metrics.unknown_branches;
     if (type.status == RichStatus::Unsupported) { ++result.metrics.deferred_branches; return; }
@@ -130,7 +256,9 @@ RichSynthesisResult RichSemanticEngine::synthesize(const RichTheory& theory, con
     for (const auto& requirement : problem.constraints) {
       ++result.metrics.semantic_property_checks;
       auto observation = observe_form(expression, requirement, problem);
-      if (requirement.key == "linear" || requirement.key == "invertible" || requirement.key == "commutes_with" || requirement.key == "space_inner_product") {
+      if (requirement.key == "linear" || requirement.key == "invertible" || requirement.key == "bounded" ||
+          requirement.key == "continuous" || requirement.key == "self_adjoint" || requirement.key == "indexed_compatible" ||
+          requirement.key == "dual_related" || requirement.key == "commutes_with" || requirement.key == "space_inner_product") {
         std::vector<SemanticId> chain;
         observation.key = requirement.key;
         observation.status = entail_property(theory, expression, requirement, &chain);
@@ -142,6 +270,10 @@ RichSynthesisResult RichSemanticEngine::synthesize(const RichTheory& theory, con
     }
     const bool violated = std::any_of(candidate.observations.begin(), candidate.observations.end(), [](const auto& item) { return item.status == RichStatus::Violated; });
     const bool unsupported = std::any_of(candidate.observations.begin(), candidate.observations.end(), [](const auto& item) { return item.status == RichStatus::Unsupported; });
+    if (unsupported) {
+      ++result.metrics.deferred_branches;
+      ++result.metrics.unsupported_obligations;
+    }
     const bool unknown = type.status == RichStatus::Unknown || std::any_of(candidate.observations.begin(), candidate.observations.end(), [](const auto& item) { return item.status == RichStatus::Unknown || item.status == RichStatus::Deferred; });
     candidate.retained = !violated && !unsupported && (!unknown || policy.retain_unknown);
     candidate.refresh_id();
@@ -166,6 +298,11 @@ RichSynthesisResult RichSemanticEngine::synthesize(const RichTheory& theory, con
   };
 
   auto wants = [&](const std::string& key) { return has_constraint(problem, key); };
+  result.metrics.constructors_considered =
+      (wants("composition_form") || wants("linear") || wants("invertible") ? 1U : 0U) +
+      (wants("restriction_form") ? 1U : 0U) + (wants("tensor_form") || wants("linear") ? 1U : 0U) +
+      (wants("dual_form") ? 1U : 0U) + (wants("adjoint_form") ? 1U : 0U) +
+      (wants("inverse_form") ? 1U : 0U) + (wants("product_form") ? 1U : 0U);
   for (const auto& primitive : primitives) submit(RichConstructorFamily::Composition, primitive);
   if (wants("composition_form") || wants("linear") || wants("invertible")) {
     for (const auto& outer : primitives) for (const auto& inner : primitives) submit(RichConstructorFamily::Composition, RichExpression::composition(outer, inner));
@@ -179,6 +316,10 @@ RichSynthesisResult RichSemanticEngine::synthesize(const RichTheory& theory, con
   }
   if (wants("dual_form")) for (const auto& child : primitives) submit(RichConstructorFamily::DualMap, RichExpression::dual_map(child));
   if (wants("adjoint_form")) for (const auto& child : primitives) submit(RichConstructorFamily::Adjoint, RichExpression::adjoint(child));
+  if (wants("inverse_form")) for (const auto& child : primitives) submit(RichConstructorFamily::Inverse, RichExpression::inverse(child));
+  if (wants("product_form"))
+    for (const auto& left : primitives) for (const auto& right : primitives)
+      submit(RichConstructorFamily::ProductSpace, RichExpression::product(left, right));
 
   if (result.termination_status != "BUDGET_ENDED") result.termination_status = "EXHAUSTED_RELATIVE_SPACE";
   const auto has_exact = std::any_of(result.candidates.begin(), result.candidates.end(), [](const auto& candidate) {
@@ -194,4 +335,3 @@ RichSynthesisResult RichSemanticEngine::synthesize(const RichTheory& theory, con
   result.metrics.runtime_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
   return result;
 }
-

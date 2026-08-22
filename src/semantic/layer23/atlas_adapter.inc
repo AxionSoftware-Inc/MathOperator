@@ -46,14 +46,18 @@ RichTheoryMigration RichTheoryAdapter::migrate(const atlas::Atlas& atlas) const 
       add_property_fact(result.theory, operation->id, operation->signature.local ? OperatorProperty::Local : OperatorProperty::Nonlocal,
                         RichFactKind::DeclaredPropertyFact, "explicit operator signature local");
     for (const auto& relation : operation->relations) {
-      if (relation.kind == atlas::RelationKind::Inclusion || relation.kind == atlas::RelationKind::InclusionInto) {
+      if (relation.kind == atlas::RelationKind::Inclusion || relation.kind == atlas::RelationKind::InclusionInto ||
+          relation.kind == atlas::RelationKind::Dual || relation.kind == atlas::RelationKind::RestrictsTo ||
+          relation.kind == atlas::RelationKind::Extends) {
         if (result.theory.find_space(operation->id) && result.theory.find_space(relation.target_id)) {
           SpaceRelation structured;
-          structured.kind = SpaceRelationKind::Inclusion;
+          structured.kind = relation.kind == atlas::RelationKind::Dual ? SpaceRelationKind::DualOf :
+                            relation.kind == atlas::RelationKind::RestrictsTo ? SpaceRelationKind::Restriction :
+                            relation.kind == atlas::RelationKind::Extends ? SpaceRelationKind::Extension : SpaceRelationKind::Inclusion;
           structured.left = operation->id;
           structured.right = relation.target_id;
           structured.condition = relation.condition;
-          structured.provenance.entries.push_back({operation->id, "atlas-relation", "layer23-v2", "explicit inclusion"});
+          structured.provenance.entries.push_back({operation->id, "atlas-relation", "layer23-v3", "explicit structured space relation"});
           structured.refresh_id();
           result.theory.add_space_relation(std::move(structured));
           ++result.report.migrated_space_relations;
@@ -87,4 +91,3 @@ RichTheoryMigration RichTheoryAdapter::migrate(const atlas::Atlas& atlas) const 
   result.theory.semantic_theory.refresh_id();
   return result;
 }
-

@@ -25,6 +25,61 @@ FormalBackendDescriptor LeanFormalBackend::discover(FormalBackendOptions options
   return descriptor;
 }
 
+LeanSourceCheckResult LeanFormalBackend::check_source(const std::string& source, const std::string& theorem_name,
+                                                      FormalBackendOptions options) const {
+  LeanSourceCheckResult result;
+  result.backend = discover(options);
+  result.source_digest = semantic::deterministic_id("lean-source", source);
+  result.generated_file_digest = semantic::deterministic_id("lean-generated-file", source);
+  if (!result.backend.available) {
+    result.backend_exit_classification = "BACKEND_UNAVAILABLE";
+    result.checker_stderr = result.backend.availability_reason;
+    return result;
+  }
+  const auto root = project_root(options);
+  const auto generated_directory = root / "OpForge" / "Generated";
+  std::error_code directory_error;
+  std::filesystem::create_directories(generated_directory, directory_error);
+  const auto source_path = generated_directory / ("v24_" + safe_identifier(theorem_name) + ".lean");
+  {
+    std::ofstream output(source_path);
+    if (!output) {
+      result.backend_exit_classification = "GENERATED_SOURCE_WRITE_FAILED";
+      result.checker_stderr = "cannot write generated Lean source";
+      return result;
+    }
+    output << source;
+  }
+  const auto core_source = root / "OpForge" / "Core.lean";
+  const auto core_object = root / "OpForge" / "Core.olean";
+  const auto core_process = run_process(result.backend.executable_path,
+                                        {"-q", "-R", root.string(), "-o", core_object.string(), core_source.string()},
+                                        root.string());
+  if (!core_process.launched || core_process.exit_code != 0) {
+    result.backend_exit_classification = "CORE_LIBRARY_COMPILE_FAILED";
+    result.checker_stdout = core_process.stdout_text;
+    result.checker_stderr = process_error(core_process);
+    result.exit_code = core_process.exit_code;
+    return result;
+  }
+  const auto process = run_process(result.backend.executable_path, {"-q", "-R", root.string(), source_path.string()}, root.string());
+  result.launched = process.launched;
+  result.exit_code = process.exit_code;
+  result.checker_stdout = process.stdout_text;
+  result.checker_stderr = process.stderr_text;
+  result.backend_exit_classification = process.launched ? (process.exit_code == 0 ? "KERNEL_ACCEPTED" : "KERNEL_REJECTED")
+                                                         : "BACKEND_EXECUTION_FAILED";
+  if (process.exit_code == 0) {
+    std::istringstream lines(result.checker_stdout);
+    std::string line;
+    while (std::getline(lines, line)) {
+      if (line.find("axiom") != std::string::npos || line.find("axioms") != std::string::npos)
+        result.axiom_audit.push_back(line);
+    }
+  }
+  return result;
+}
+
 FormalVerificationResult LeanFormalBackend::verify(const FormalRequest& request, FormalBackendOptions options) const {
   const auto translation_started = Clock::now();
   FormalVerificationResult result;
@@ -173,4 +228,3 @@ FormalReplayResult LeanFormalBackend::replay(const FormalCertificate& certificat
   replay.replayed.refresh_id();
   return replay;
 }
-

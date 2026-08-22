@@ -2,6 +2,7 @@
 
 #include "opforge/atlas/loader.hpp"
 #include "opforge/generation/layer21.hpp"
+#include "opforge/semantic/layer23/semantic_index.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -139,7 +140,7 @@ bool has_fact(const RichTheory& theory, const SemanticId& id, OperatorProperty p
 
 std::optional<SemanticId> dual_space_for(const RichTheory& theory, const SemanticId& space) {
   for (const auto& relation : theory.space_relations)
-    if (relation.kind == SpaceRelationKind::DualOf && relation.left == space) return relation.right;
+    if (relation.kind == SpaceRelationKind::DualOf && relation.left == space && trusted(relation.fact_kind)) return relation.right;
   return std::nullopt;
 }
 
@@ -185,11 +186,25 @@ RichPropertyObservation observe_form(const RichExpressionPtr& candidate, const R
     observation.reason = observation.status == RichStatus::Satisfied ? "explicit adjoint constructor form" : "candidate is not an adjoint";
     return observation;
   }
+  if (requirement.key == "inverse_form") {
+    observation.status = candidate && candidate->kind == RichExpression::Kind::Inverse && visible.size() == 1 &&
+                         !candidate->children.empty() && same(candidate->children.front(), visible.front())
+                             ? RichStatus::Satisfied : RichStatus::Violated;
+    observation.reason = observation.status == RichStatus::Satisfied ? "explicit inverse candidate form" : "candidate is not an inverse candidate";
+    return observation;
+  }
   if (requirement.key == "composition_form") {
     observation.status = candidate && candidate->kind == RichExpression::Kind::Composition && visible.size() == 2 &&
                          candidate->children.size() == 2 && same(candidate->children[0], visible[0]) && same(candidate->children[1], visible[1])
                              ? RichStatus::Satisfied : RichStatus::Violated;
     observation.reason = observation.status == RichStatus::Satisfied ? "explicit composition constructor form" : "candidate is not the requested composition";
+    return observation;
+  }
+  if (requirement.key == "product_form") {
+    observation.status = candidate && candidate->kind == RichExpression::Kind::Product && visible.size() == 2 &&
+                         candidate->children.size() == 2 && same(candidate->children[0], visible[0]) && same(candidate->children[1], visible[1])
+                             ? RichStatus::Satisfied : RichStatus::Violated;
+    observation.reason = observation.status == RichStatus::Satisfied ? "explicit Product constructor form" : "candidate is not the requested product form";
     return observation;
   }
   observation.status = RichStatus::Unsupported;
@@ -207,6 +222,7 @@ std::string family_for(const RichExpressionPtr& expression) {
     case RichExpression::Kind::Adjoint: return "adjoint";
     case RichExpression::Kind::Product: return "product";
     case RichExpression::Kind::ScalarCombination: return "controlled_linear_combination";
+    case RichExpression::Kind::Inverse: return "inverse";
     case RichExpression::Kind::OperatorReference: return "primitive";
   }
   return "unknown";
@@ -284,20 +300,70 @@ RichStatus property_status(const RichTheory& theory, const RichExpressionPtr& ex
   if (expression->kind == RichExpression::Kind::OperatorReference) {
     return has_fact(theory, expression->reference_id, property, chain) ? RichStatus::Satisfied : RichStatus::Unknown;
   }
-  if (expression->kind == RichExpression::Kind::Composition && expression->children.size() == 2) {
+  if ((expression->kind == RichExpression::Kind::Composition || expression->kind == RichExpression::Kind::Tensor ||
+       expression->kind == RichExpression::Kind::Product) && expression->children.size() == 2) {
     const auto left = property_status(theory, expression->children[0], property, chain);
     const auto right = property_status(theory, expression->children[1], property, chain);
+    const bool composition_rule = expression->kind == RichExpression::Kind::Composition;
+    const bool supported = property == OperatorProperty::Linear ||
+                           (composition_rule && (property == OperatorProperty::Bounded || property == OperatorProperty::Continuous ||
+                                                 property == OperatorProperty::Invertible));
+    if (!supported) return RichStatus::Unknown;
     if (left == RichStatus::Satisfied && right == RichStatus::Satisfied) {
-      if (chain) chain->push_back("rule.layer23.composition." + std::string(to_string(property)));
+      if (chain) chain->push_back("rule.layer23." + std::string(composition_rule ? "composition" : "product-like") + "." + to_string(property));
       return RichStatus::Satisfied;
     }
     if (left == RichStatus::Violated || right == RichStatus::Violated) return RichStatus::Violated;
     return RichStatus::Unknown;
   }
-  if (property == OperatorProperty::Invertible && expression->kind == RichExpression::Kind::Composition && expression->children.size() == 2) {
-    const auto left = property_status(theory, expression->children[0], property, chain);
-    const auto right = property_status(theory, expression->children[1], property, chain);
-    return left == RichStatus::Satisfied && right == RichStatus::Satisfied ? RichStatus::Satisfied : RichStatus::Unknown;
+  if (expression->kind == RichExpression::Kind::Restriction && expression->children.size() == 1) {
+    const auto child = property_status(theory, expression->children.front(), property, chain);
+    const auto child_type = type_check(expression->children.front(), theory);
+    const auto domain = domain_of(child_type.type);
+    if (property != OperatorProperty::Linear) return RichStatus::Unknown;
+    if (child == RichStatus::Satisfied && theory.has_space_relation(SpaceRelationKind::Inclusion, expression->reference_id, domain)) {
+      if (chain) chain->push_back("rule.layer23.restriction." + std::string(to_string(property)));
+      return RichStatus::Satisfied;
+    }
+    return child == RichStatus::Violated ? RichStatus::Violated : RichStatus::Unknown;
+  }
+  if (expression->kind == RichExpression::Kind::DualMap && expression->children.size() == 1) {
+    const auto child = property_status(theory, expression->children.front(), property, chain);
+    const auto child_type = type_check(expression->children.front(), theory);
+    const auto domain = domain_of(child_type.type);
+    const auto codomain = codomain_of(child_type.type);
+    if (property != OperatorProperty::Linear) return RichStatus::Unknown;
+    if (child == RichStatus::Satisfied && dual_space_for(theory, domain) && dual_space_for(theory, codomain)) {
+      if (chain) chain->push_back("rule.layer23.dual-map." + std::string(to_string(property)));
+      return RichStatus::Satisfied;
+    }
+    return child == RichStatus::Violated ? RichStatus::Violated : RichStatus::Unknown;
+  }
+  if (expression->kind == RichExpression::Kind::Adjoint && expression->children.size() == 1) {
+    const auto child = property_status(theory, expression->children.front(), property, chain);
+    const auto child_type = type_check(expression->children.front(), theory);
+    const auto* domain_space = theory.find_space(domain_of(child_type.type));
+    const auto* codomain_space = theory.find_space(codomain_of(child_type.type));
+    if (property != OperatorProperty::Linear && property != OperatorProperty::Invertible) return RichStatus::Unknown;
+    if (child == RichStatus::Satisfied && domain_space && codomain_space &&
+        domain_space->has(SpaceProperty::InnerProductSpace) && codomain_space->has(SpaceProperty::InnerProductSpace)) {
+      if (chain) chain->push_back("rule.layer23.adjoint." + std::string(to_string(property)));
+      return RichStatus::Satisfied;
+    }
+    return child == RichStatus::Violated ? RichStatus::Violated : RichStatus::Unknown;
+  }
+  if (expression->kind == RichExpression::Kind::Inverse && expression->children.size() == 1) {
+    const auto child_invertible = property_status(theory, expression->children.front(), OperatorProperty::Invertible, chain);
+    const auto child_linear = property_status(theory, expression->children.front(), OperatorProperty::Linear, chain);
+    if (property == OperatorProperty::Invertible && child_invertible == RichStatus::Satisfied) {
+      if (chain) chain->push_back("rule.layer23.inverse.invertible");
+      return RichStatus::Satisfied;
+    }
+    if (property == OperatorProperty::Linear && child_invertible == RichStatus::Satisfied && child_linear == RichStatus::Satisfied) {
+      if (chain) chain->push_back("rule.layer23.inverse.linear");
+      return RichStatus::Satisfied;
+    }
+    return child_invertible == RichStatus::Violated || child_linear == RichStatus::Violated ? RichStatus::Violated : RichStatus::Unknown;
   }
   return RichStatus::Unknown;
 }

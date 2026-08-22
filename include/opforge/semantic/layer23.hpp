@@ -97,7 +97,8 @@ enum class RichConstructorFamily {
   ControlledLinearCombination,
   Extension,
   Pullback,
-  Pushforward
+  Pushforward,
+  Inverse
 };
 
 const char* to_string(SpaceProperty);
@@ -196,6 +197,14 @@ struct RichTheoryMetrics {
   std::size_t partially_structured_facts{0};
   std::size_t unsupported_semantic_statements{0};
   std::size_t open_property_candidates{0};
+  std::size_t declared_space_relations{0};
+  std::size_t derived_space_relations{0};
+  std::size_t open_space_relations{0};
+  std::size_t unknown_space_relations{0};
+  std::size_t declared_operator_properties{0};
+  std::size_t derived_operator_properties{0};
+  std::size_t open_operator_properties{0};
+  std::size_t unknown_operator_properties{0};
   std::string canonical() const;
 };
 
@@ -277,6 +286,7 @@ struct RichExpression {
   static RichExpressionPtr adjoint(RichExpressionPtr);
   static RichExpressionPtr product(RichExpressionPtr, RichExpressionPtr);
   static RichExpressionPtr scalar_combination(std::string, RichExpressionPtr);
+  static RichExpressionPtr inverse(RichExpressionPtr);
 
   std::string canonical() const;
 };
@@ -349,6 +359,9 @@ struct RichSearchPolicy {
   bool allow_open_constructors{false};
   bool retain_unknown{true};
   bool record_provenance{true};
+  bool allow_intermediate_states{false};
+  bool semantic_proof_obligations{false};
+  bool require_explicit_tensor_capability{false};
   std::uint64_t deterministic_seed{23};
 
   std::string canonical() const;
@@ -366,6 +379,13 @@ struct RichSearchMetrics {
   std::size_t proof_obligations{0};
   std::size_t open_obligations{0};
   std::size_t numerical_experiments{0};
+  std::size_t primitives_total{0};
+  std::size_t primitives_type_slice{0};
+  std::size_t primitives_semantic_slice{0};
+  std::size_t primitives_relevant_slice{0};
+  std::size_t constructors_considered{0};
+  std::size_t generated_states{0};
+  std::size_t unsupported_obligations{0};
   bool runtime_llm{false};
   double runtime_ms{0.0};
 

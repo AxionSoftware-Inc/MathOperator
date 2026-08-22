@@ -57,6 +57,13 @@ RichExpressionPtr RichExpression::scalar_combination(std::string scalar, RichExp
   return make_expression(std::move(expression));
 }
 
+RichExpressionPtr RichExpression::inverse(RichExpressionPtr child) {
+  RichExpression expression;
+  expression.kind = Kind::Inverse;
+  expression.children = {std::move(child)};
+  return make_expression(std::move(expression));
+}
+
 std::string RichExpression::canonical() const {
   return list("rich_expression", {std::to_string(static_cast<int>(kind)), reference_id, scalar, declared_type.canonical(),
                                    list("children", canonical_values(children, [](const auto& value) { return expression_key(value); }, false), false)});
@@ -102,6 +109,16 @@ RichTypeResult type_check(const RichExpressionPtr& expression, const RichTheory&
     return {RichStatus::Satisfied,
             TypeRef::operator_type(TypeRef::named(tensor_type(named_type(domain_of(left.type)), named_type(domain_of(right.type))).canonical()),
                                    TypeRef::named(tensor_type(named_type(codomain_of(left.type)), named_type(codomain_of(right.type))).canonical())), {}};
+  }
+  if (expression->kind == RichExpression::Kind::Inverse && expression->children.size() == 1) {
+    const auto child = type_check(expression->children.front(), theory);
+    if (child.status != RichStatus::Satisfied) return child;
+    const auto invertibility = property_status(theory, expression->children.front(), OperatorProperty::Invertible);
+    if (invertibility == RichStatus::Violated)
+      return {RichStatus::Violated, TypeRef::unknown(), "inverse requires an established invertibility premise"};
+    if (invertibility != RichStatus::Satisfied)
+      return {RichStatus::Unknown, TypeRef::unknown(), "inverse requires explicit or derived invertibility"};
+    return {RichStatus::Satisfied, TypeRef::operator_type(named_type(codomain_of(child.type)), named_type(domain_of(child.type))), {}};
   }
   if ((expression->kind == RichExpression::Kind::DualMap || expression->kind == RichExpression::Kind::Adjoint) &&
       expression->children.size() == 1) {
@@ -155,6 +172,9 @@ std::string RichCandidate::canonical() const {
 std::string RichSearchPolicy::canonical() const {
   return list("rich_policy", {std::to_string(max_depth), std::to_string(candidate_budget), allow_open_constructors ? "open" : "goal-only",
                                retain_unknown ? "retain-unknown" : "drop-unknown", record_provenance ? "provenance" : "no-provenance",
+                               allow_intermediate_states ? "intermediate" : "target-only",
+                               semantic_proof_obligations ? "semantic-obligations" : "no-semantic-obligations",
+                               require_explicit_tensor_capability ? "explicit-tensor" : "vector-tensor",
                                std::to_string(deterministic_seed)});
 }
 bool RichSearchMetrics::internally_consistent() const {
@@ -165,10 +185,13 @@ std::string RichSearchMetrics::canonical() const {
   return list("rich_metrics", {std::to_string(constructor_attempts), std::to_string(semantic_property_checks), std::to_string(invalid_branches),
                                 std::to_string(unknown_branches), std::to_string(deferred_branches), std::to_string(retained_classes),
                                 std::to_string(peak_frontier), std::to_string(derived_properties), std::to_string(proof_obligations),
-                                std::to_string(open_obligations), "runtime-excluded", std::to_string(numerical_experiments), runtime_llm ? "llm" : "no-llm"});
+                                std::to_string(open_obligations), "runtime-excluded", std::to_string(numerical_experiments), runtime_llm ? "llm" : "no-llm",
+                                std::to_string(primitives_total), std::to_string(primitives_type_slice),
+                                std::to_string(primitives_semantic_slice), std::to_string(primitives_relevant_slice),
+                                std::to_string(constructors_considered), std::to_string(generated_states),
+                                std::to_string(unsupported_obligations)});
 }
 std::string RichSynthesisResult::canonical() const {
   return list("rich_result", {problem.canonical(), policy.canonical(), list("candidates", canonical_values(candidates, [](const auto& value) { return value.canonical(); }), true),
                                metrics.canonical(), termination_status, status, status_reason});
 }
-

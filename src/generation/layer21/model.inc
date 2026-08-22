@@ -76,6 +76,7 @@ const char* to_string(ConstructorLedgerReason value) {
     case ConstructorLedgerReason::ConstructorProvenEquivalent: return "CONSTRUCTOR_PROVEN_EQUIVALENT";
     case ConstructorLedgerReason::ConstructorUnsupported: return "CONSTRUCTOR_UNSUPPORTED";
     case ConstructorLedgerReason::ConstructorDepthLimit: return "CONSTRUCTOR_DEPTH_LIMIT";
+    case ConstructorLedgerReason::ConstructorDemandPruned: return "CONSTRUCTOR_DEMAND_PRUNED";
     case ConstructorLedgerReason::ConstructorBudget: return "CONSTRUCTOR_BUDGET";
     case ConstructorLedgerReason::ConstructorRetained: return "CONSTRUCTOR_RETAINED";
   }
@@ -130,16 +131,36 @@ std::string ConstructorAccounting::canonical() const {
                                           termination_status, termination_reason, ledger.canonical()});
 }
 
+std::string DeepSearchMetrics::canonical() const {
+  return list("deep_search_metrics", {enabled ? "enabled" : "disabled", std::to_string(demand_signatures),
+                                      std::to_string(demand_expansions), std::to_string(indexed_states),
+                                      std::to_string(generated_intermediate_states), std::to_string(constructor_attempts),
+                                      std::to_string(intermediate_reuses), std::to_string(unknown_retained),
+                                      std::to_string(unknown_deferred), std::to_string(generated_state_budget_pruned),
+                                      std::to_string(frontier_budget_pruned), std::to_string(peak_frontier),
+                                      std::to_string(maximum_depth_reached), std::to_string(primitives_total),
+                                      std::to_string(primitives_type_slice), std::to_string(primitives_semantic_slice),
+                                      std::to_string(primitives_relevant_slice), std::to_string(constructors_considered),
+                                      std::to_string(constructors_attempted), termination_status, termination_reason});
+}
+
+std::string DeepSynthesisPolicy::canonical() const {
+  return list("deep_synthesis_policy", {grammar.canonical(), std::to_string(max_generated_states),
+                                         std::to_string(max_unknown_states), std::to_string(max_frontier)});
+}
+
 std::string GeneratedOperator::canonical() const {
   return list("generated_operator", {application.canonical(), construction.canonical(), quotient_class.canonical(),
                                       atlas_status, equivalence_status});
 }
 
 std::string SynthesisResult::canonical() const {
-  return list("synthesis_result", {problem.canonical(), policy.canonical(),
-                                    list("schemas", canonical_values(schemas, [](const auto& item) { return item.canonical(); }, true)),
-                                    list("candidates", canonical_values(candidates, [](const auto& item) { return item.canonical(); }, true)),
-                                    quotient.canonical(), accounting.canonical(), target_type, status, status_reason});
+  std::vector<std::string> values = {problem.canonical(), policy.canonical(),
+                                     list("schemas", canonical_values(schemas, [](const auto& item) { return item.canonical(); }, true)),
+                                     list("candidates", canonical_values(candidates, [](const auto& item) { return item.canonical(); }, true)),
+                                     quotient.canonical(), accounting.canonical(), target_type, status, status_reason};
+  if (deep.enabled) values.push_back(deep.canonical());
+  return list("synthesis_result", values);
 }
 
 std::string OpenDiscoveryFamilyMetrics::canonical() const {
@@ -190,4 +211,3 @@ std::string Layer21BenchmarkReport::canonical() const {
                                   list("schemas", canonical_values(schemas, [](const auto& item) { return item.canonical(); }, true)), leakage.canonical(),
                                   formal_backend_status, verdict, list("bottlenecks", top_bottlenecks, true)});
 }
-

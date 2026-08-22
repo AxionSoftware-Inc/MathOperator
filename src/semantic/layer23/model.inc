@@ -98,6 +98,7 @@ const char* to_string(RichConstructorFamily value) {
     case RichConstructorFamily::Extension: return "extension";
     case RichConstructorFamily::Pullback: return "pullback";
     case RichConstructorFamily::Pushforward: return "pushforward";
+    case RichConstructorFamily::Inverse: return "inverse";
   }
   return "unknown_constructor";
 }
@@ -151,7 +152,11 @@ std::string RichTheoryMetrics::canonical() const {
                                       std::to_string(structured_space_relations), std::to_string(structured_operator_property_facts),
                                       std::to_string(structured_rule_schemas), std::to_string(fully_structured_facts),
                                       std::to_string(partially_structured_facts), std::to_string(unsupported_semantic_statements),
-                                      std::to_string(open_property_candidates)});
+                                      std::to_string(open_property_candidates), std::to_string(declared_space_relations),
+                                      std::to_string(derived_space_relations), std::to_string(open_space_relations),
+                                      std::to_string(unknown_space_relations), std::to_string(declared_operator_properties),
+                                      std::to_string(derived_operator_properties), std::to_string(open_operator_properties),
+                                      std::to_string(unknown_operator_properties)});
 }
 
 const RichSpace* RichTheory::find_space(const SemanticId& id) const {
@@ -228,6 +233,20 @@ void RichTheory::refresh_metrics() {
                                    metrics.structured_operator_property_facts + metrics.structured_rule_schemas;
   metrics.open_property_candidates = 0;
   for (const auto& fact : operator_properties) if (fact.fact_kind == RichFactKind::OpenPropertyCandidate) ++metrics.open_property_candidates;
+  metrics.declared_space_relations = metrics.derived_space_relations = metrics.open_space_relations = metrics.unknown_space_relations = 0;
+  for (const auto& relation : space_relations) {
+    if (relation.fact_kind == RichFactKind::DeclaredPropertyFact) ++metrics.declared_space_relations;
+    else if (relation.fact_kind == RichFactKind::DerivedProperty) ++metrics.derived_space_relations;
+    else if (relation.fact_kind == RichFactKind::OpenPropertyCandidate) ++metrics.open_space_relations;
+    else ++metrics.unknown_space_relations;
+  }
+  metrics.declared_operator_properties = metrics.derived_operator_properties = metrics.open_operator_properties = metrics.unknown_operator_properties = 0;
+  for (const auto& fact : operator_properties) {
+    if (fact.fact_kind == RichFactKind::DeclaredPropertyFact) ++metrics.declared_operator_properties;
+    else if (fact.fact_kind == RichFactKind::DerivedProperty) ++metrics.derived_operator_properties;
+    else if (fact.fact_kind == RichFactKind::OpenPropertyCandidate) ++metrics.open_operator_properties;
+    else ++metrics.unknown_operator_properties;
+  }
 }
 
 void RichTheory::refresh_id() { semantic_theory.refresh_id(); }
@@ -247,4 +266,3 @@ std::string RichMigrationReport::canonical() const {
                                   std::to_string(migrated_operator_properties), list("new", examples_newly_structured, true),
                                   list("partial", examples_partial, true), list("rejected", examples_rejected, true)});
 }
-

@@ -97,3 +97,10 @@ std::string FormalVerificationResult::canonical() const {
                                  std::to_string(exit_code)});
 }
 
+std::string LeanSourceCheckResult::canonical() const {
+  return list("lean-source-check", {backend.canonical(), launched ? "launched" : "not-launched", std::to_string(exit_code),
+                                    source_digest, generated_file_digest, backend_exit_classification,
+                                    semantic::deterministic_id("lean-source-stdout", checker_stdout),
+                                    semantic::deterministic_id("lean-source-stderr", checker_stderr),
+                                    list("axioms", axiom_audit, true)});
+}

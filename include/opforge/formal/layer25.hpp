@@ -182,6 +182,20 @@ struct FormalVerificationResult {
   std::string canonical() const;
 };
 
+struct LeanSourceCheckResult {
+  FormalBackendDescriptor backend;
+  bool launched{false};
+  int exit_code{-1};
+  std::string source_digest;
+  std::string generated_file_digest;
+  std::string checker_stdout;
+  std::string checker_stderr;
+  std::string backend_exit_classification;
+  std::vector<std::string> axiom_audit;
+
+  std::string canonical() const;
+};
+
 class FormalBackend {
 public:
   virtual ~FormalBackend() = default;
@@ -195,6 +209,8 @@ public:
   FormalBackendDescriptor discover(FormalBackendOptions options = {}) const override;
   FormalVerificationResult verify(const FormalRequest&, FormalBackendOptions options = {}) const override;
   FormalReplayResult replay(const FormalCertificate&, const FormalRequest&, FormalBackendOptions options = {}) const override;
+  LeanSourceCheckResult check_source(const std::string& source, const std::string& theorem_name,
+                                     FormalBackendOptions options = {}) const;
 };
 
 struct FormalCaseResult {

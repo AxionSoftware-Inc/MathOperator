@@ -16,6 +16,7 @@ namespace opforge::generation {
 #include "layer21/model.inc"
 #include "layer21/catalog.inc"
 #include "layer21/synthesis.inc"
+#include "layer21/deep_synthesis.inc"
 #include "layer21/benchmark_fixtures.inc"
 #include "layer21/benchmark_report.inc"
 

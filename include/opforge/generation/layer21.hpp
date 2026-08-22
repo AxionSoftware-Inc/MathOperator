@@ -110,6 +110,7 @@ enum class ConstructorLedgerReason {
   ConstructorProvenEquivalent,
   ConstructorUnsupported,
   ConstructorDepthLimit,
+  ConstructorDemandPruned,
   ConstructorBudget,
   ConstructorRetained
 };
@@ -178,6 +179,41 @@ struct ConstructorAccounting {
   std::string canonical() const;
 };
 
+struct DeepSearchMetrics {
+  bool enabled{false};
+  std::size_t demand_signatures{0};
+  std::size_t demand_expansions{0};
+  std::size_t indexed_states{0};
+  std::size_t generated_intermediate_states{0};
+  std::size_t constructor_attempts{0};
+  std::size_t intermediate_reuses{0};
+  std::size_t unknown_retained{0};
+  std::size_t unknown_deferred{0};
+  std::size_t generated_state_budget_pruned{0};
+  std::size_t frontier_budget_pruned{0};
+  std::size_t peak_frontier{0};
+  std::size_t maximum_depth_reached{0};
+  std::size_t primitives_total{0};
+  std::size_t primitives_type_slice{0};
+  std::size_t primitives_semantic_slice{0};
+  std::size_t primitives_relevant_slice{0};
+  std::size_t constructors_considered{0};
+  std::size_t constructors_attempted{0};
+  std::string termination_status;
+  std::string termination_reason;
+
+  std::string canonical() const;
+};
+
+struct DeepSynthesisPolicy {
+  ConstructorGrammarPolicy grammar;
+  std::size_t max_generated_states{4096};
+  std::size_t max_unknown_states{256};
+  std::size_t max_frontier{4096};
+
+  std::string canonical() const;
+};
+
 struct GeneratedOperator {
   ConstructorApplication application;
   search::Construction construction;
@@ -199,6 +235,7 @@ struct SynthesisResult {
   std::string target_type;
   std::string status{"INCOMPLETE_UNKNOWN"};
   std::string status_reason;
+  DeepSearchMetrics deep;
 
   bool relative_complete() const { return accounting.relative_complete; }
   std::string canonical() const;
@@ -328,6 +365,7 @@ public:
 class Layer21Synthesizer {
 public:
   SynthesisResult synthesize(const reasoning::Problem&, const ConstructorGrammarPolicy&) const;
+  SynthesisResult synthesize_deep(const reasoning::Problem&, const DeepSynthesisPolicy&) const;
 };
 
 Layer21BenchmarkReport run_layer21_benchmarks(const atlas::Atlas&);
