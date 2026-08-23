@@ -320,3 +320,31 @@ and [reports/opforge_v3_6_research_scheduling.json](reports/opforge_v3_6_researc
 The 35-scenario/39-assertion V3.7 suite and gates are recorded in
 [reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md](reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md)
 and [reports/opforge_v3_7_verification_feedback_proof_repair.json](reports/opforge_v3_7_verification_feedback_proof_repair.json).
+
+## 16. V3.8 fresh-evaluation invariants
+
+- production include/src bytes remain identical to the accepted V3.7 closure
+  boundary before and after case execution;
+- the final manifest is generated after the freeze, deterministic, contains 48
+  unique problems across 12 families, and every manifest case appears in the
+  ledger;
+- evaluator case IDs, family labels, expected classes, and scorer/gold data do
+  not enter `ResearchProblem`, `ResearchState`, agenda, scheduler, planner,
+  executor, lemma repository, feedback, repair state, or checkpoint;
+- `TARGET_PROVED`, `TARGET_FALSIFIED`, `OPEN_UNRESOLVED`, relative exhaustion,
+  budget end, unsupported, and invalid outcomes remain distinct;
+- structural counterexample candidates, proof rejection, numerical suspicion,
+  open lemmas, stale/mismatched certificates, and branch-local knowledge do
+  not cross the accepted trust boundary;
+- numerical discovery and runtime LLM remain zero, and no post-manifest
+  production tuning occurs;
+- per-case replay, canonical episode digests, major resource metrics,
+  checkpoint integrity, and tamper rejection are recorded independently from
+  outcome scoring; and
+- V3.8 remains an evaluation-completion result, not a claim of high solve rate,
+  complete mathematics, or autonomous long-horizon research.
+
+The 48-case V3.8 manifest and complete ledger are recorded in
+[evaluation/v3_8_manifest.json](evaluation/v3_8_manifest.json),
+[reports/opforge_v3_8_case_ledger.json](reports/opforge_v3_8_case_ledger.json),
+and [reports/OPFORGE_V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION.md](reports/OPFORGE_V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION.md).

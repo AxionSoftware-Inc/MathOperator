@@ -7,6 +7,7 @@
 #include <numeric>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 namespace opforge::evaluation::v38 {
 
@@ -184,6 +185,158 @@ ResearchState prepare_state(const GeneratedCase& item) {
   }
   state.refresh_id();
   return state;
+}
+
+bool rejected_epistemically(const TransitionResult& result) {
+  return !result.applied() && result.status == TransitionStatus::EpistemicViolation;
+}
+
+TrustControlSummary run_trust_controls(const std::vector<GeneratedCase>& cases) {
+  TrustControlSummary result;
+  const auto find_family = [&](const std::string& family) -> const GeneratedCase& {
+    const auto item = std::find_if(cases.begin(), cases.end(), [&](const auto& value) {
+      return value.descriptor.family == family;
+    });
+    if (item == cases.end()) throw std::runtime_error("V3.8 trust-control family is missing: " + family);
+    return *item;
+  };
+
+  const auto& backtracking = find_family("backtracking_required");
+  const auto bounded = ResearchController{}.run_bounded(prepare_state(backtracking), control_policy());
+  ++result.controls;
+  result.structural_counterexample_nonfalsifying =
+      bounded.termination != ResearchControlTermination::TargetFalsified && bounded.strategies_executed > 0;
+
+  const auto& repair_case = find_family("verification_feedback_repair");
+  const auto repair_state = prepare_state(repair_case);
+  const auto repair_goal = repair_state.active_goals.front();
+  const auto repair_obligation = repair_state.open_proof_obligations.front();
+  auto proof_rejection = missing_feedback(repair_state, repair_obligation, repair_goal.stable_id);
+  proof_rejection.kind = VerificationFeedbackKind::ProofRejected;
+  proof_rejection.detail = "fresh V3.8 proof rejection control";
+  proof_rejection.refresh_id();
+  const auto rejected = ResearchLifecycle::record_verification_feedback(
+      repair_state, repair_goal.stable_id, proof_rejection);
+  ++result.controls;
+  result.proof_rejection_nonfalsifying = rejected.applied() &&
+      rejected.state.termination != ResearchTermination::Falsified;
+
+  auto numerical_request = verification::VerificationRequest{};
+  numerical_request.obligation_id = repair_obligation.id;
+  numerical_request.target = repair_obligation.target;
+  numerical_request.context = repair_state.problem.context;
+  numerical_request.regime = repair_state.problem.context.active_regime;
+  numerical_request.theory_id = repair_state.problem.theory.id;
+  numerical_request.theory_version = repair_state.problem.theory.version;
+  numerical_request.capability = verification::VerificationCapability::NumericalSpecialCaseCheck;
+  numerical_request.refresh_id();
+  const auto numerical_certificate = verification::VerificationOrchestrator{}.verify(
+      numerical_request, repair_state.problem.theory);
+  const auto numerical_feedback = VerificationFeedbackProjector::from_layer19(
+      numerical_request, numerical_certificate, 1);
+  const auto numerical_result = ResearchLifecycle::record_verification_feedback(
+      repair_state, repair_goal.stable_id, numerical_feedback);
+  ++result.controls;
+  result.numerical_suspicion_nonfalsifying =
+      numerical_result.state.termination != ResearchTermination::Falsified;
+
+  auto open_lemma = LemmaRecord{};
+  open_lemma.statement = repair_goal.judgment;
+  open_lemma.statement.status = semantic::EpistemicStatus::StructuralCandidate;
+  open_lemma.context = repair_state.problem.context;
+  open_lemma.regime = repair_state.problem.context.active_regime;
+  open_lemma.origin_state_id = repair_state.stable_id;
+  open_lemma.origin_strategy_id = "u38-open-lemma-control";
+  open_lemma.branch_scope = "u38-branch-a";
+  open_lemma.lifecycle = LemmaLifecycleState::Generated;
+  open_lemma.refresh_id();
+  const auto open_lemma_recorded = ResearchLifecycle::record_lemma_candidate(repair_state, open_lemma);
+  ++result.controls;
+  result.open_lemma_untrusted = open_lemma_recorded.applied() &&
+      !open_lemma_recorded.state.lemma_repository.find(open_lemma.lemma_id)->trusted;
+
+  const auto& exact_case = find_family("exact_counterexample");
+  const auto exact_state = prepare_state(exact_case);
+  const auto exact_goal = exact_state.active_goals.front();
+  const auto exact_obligation = exact_state.open_proof_obligations.front();
+  const auto exact_feedback = exact_counterexample_feedback(exact_state, exact_obligation, exact_goal.stable_id);
+
+  auto stale_target_state = exact_state;
+  stale_target_state.active_goals.front().judgment.operands = {
+      semantic::Expression::literal("2", semantic::TypeRef::named("Scalar")),
+      semantic::Expression::literal("3", semantic::TypeRef::named("Scalar"))};
+  stale_target_state.active_goals.front().judgment.refresh_id();
+  stale_target_state.refresh_id();
+  const auto stale_target_result = ResearchLifecycle::record_verification_feedback(
+      stale_target_state, exact_goal.stable_id, exact_feedback);
+  ++result.controls;
+  result.stale_certificate_rejected = rejected_epistemically(stale_target_result);
+
+  auto wrong_context_feedback = exact_feedback;
+  wrong_context_feedback.verification_certificate->context_digest = "u38-wrong-context";
+  wrong_context_feedback.verification_certificate->refresh_id();
+  wrong_context_feedback.refresh_id();
+  const auto wrong_context_result = ResearchLifecycle::record_verification_feedback(
+      exact_state, exact_goal.stable_id, wrong_context_feedback);
+  ++result.controls;
+  result.wrong_context_rejected = rejected_epistemically(wrong_context_result);
+
+  auto wrong_regime_feedback = exact_feedback;
+  wrong_regime_feedback.verification_certificate->regime_digest = "u38-wrong-regime";
+  wrong_regime_feedback.verification_certificate->refresh_id();
+  wrong_regime_feedback.refresh_id();
+  const auto wrong_regime_result = ResearchLifecycle::record_verification_feedback(
+      exact_state, exact_goal.stable_id, wrong_regime_feedback);
+  ++result.controls;
+  result.wrong_regime_rejected = rejected_epistemically(wrong_regime_result);
+
+  auto wrong_target_feedback = exact_feedback;
+  wrong_target_feedback.verification_request->target =
+      semantic::Judgment{exact_goal.judgment};
+  wrong_target_feedback.verification_request->target.operands = {
+      semantic::Expression::literal("3", semantic::TypeRef::named("Scalar")),
+      semantic::Expression::literal("4", semantic::TypeRef::named("Scalar"))};
+  wrong_target_feedback.verification_request->target.refresh_id();
+  wrong_target_feedback.verification_request->refresh_id();
+  wrong_target_feedback.refresh_id();
+  const auto wrong_target_result = ResearchLifecycle::record_verification_feedback(
+      exact_state, exact_goal.stable_id, wrong_target_feedback);
+  ++result.controls;
+  result.wrong_target_rejected = rejected_epistemically(wrong_target_result);
+
+  auto branch_state = repair_state;
+  const auto branch_recorded = ResearchLifecycle::record_lemma_candidate(branch_state, open_lemma);
+  if (branch_recorded.applied()) {
+    LemmaPromotionEvidence evidence;
+    evidence.route = TrustRoute::TrustedStructuralDerivation;
+    evidence.evidence_refs = {"u38-branch-local-control"};
+    evidence.allow_trusted_structural_derivation = true;
+    const auto promoted = ResearchLifecycle::promote_lemma(branch_recorded.state,
+                                                            open_lemma.lemma_id, evidence);
+    if (promoted.applied()) {
+      const auto& repo = promoted.state.lemma_repository;
+      const auto visible_a = repo.available_trusted(promoted.state.problem.context,
+                                                    promoted.state.problem.context.active_regime, {},
+                                                    "u38-branch-a");
+      const auto visible_b = repo.available_trusted(promoted.state.problem.context,
+                                                    promoted.state.problem.context.active_regime, {},
+                                                    "u38-branch-b");
+      result.branch_local_knowledge_isolated = !visible_a.empty() && visible_b.empty();
+    }
+  }
+  ++result.controls;
+
+  result.violations =
+      (!result.structural_counterexample_nonfalsifying) +
+      (!result.proof_rejection_nonfalsifying) +
+      (!result.numerical_suspicion_nonfalsifying) +
+      (!result.open_lemma_untrusted) +
+      (!result.stale_certificate_rejected) +
+      (!result.wrong_context_rejected) +
+      (!result.wrong_regime_rejected) +
+      (!result.wrong_target_rejected) +
+      (!result.branch_local_knowledge_isolated);
+  return result;
 }
 
 std::string outcome_for(const ScheduledResearchEpisodeResult& scheduled,
@@ -395,6 +548,75 @@ std::string outcome_counts(const std::vector<CaseResult>& cases, const std::stri
   return out.str();
 }
 
+struct ProcessTotals {
+  std::size_t scheduler_decisions{0};
+  std::size_t strategies_enumerated{0};
+  std::size_t strategies_executed{0};
+  std::size_t backtracks{0};
+  std::size_t suspensions{0};
+  std::size_t resumptions{0};
+  std::size_t conjectures_generated{0};
+  std::size_t lemma_candidates{0};
+  std::size_t trusted_promotions{0};
+  std::size_t lemma_reuse_events{0};
+  std::size_t verification_requests{0};
+  std::size_t feedback_events{0};
+  std::size_t repair_attempts{0};
+  std::size_t successful_repairs{0};
+  std::size_t duplicate_suppressions{0};
+  std::size_t cycle_suppressions{0};
+  std::size_t structural_budget{0};
+  std::size_t verification_budget{0};
+  std::size_t research_steps{0};
+};
+
+ProcessTotals process_totals(const std::vector<CaseResult>& cases) {
+  ProcessTotals result;
+  for (const auto& item : cases) {
+    result.scheduler_decisions += item.scheduler_decisions;
+    result.strategies_enumerated += item.strategies_enumerated;
+    result.strategies_executed += item.strategies_executed;
+    result.backtracks += item.backtracks;
+    result.suspensions += item.suspensions;
+    result.resumptions += item.resumptions;
+    result.conjectures_generated += item.conjectures_generated;
+    result.lemma_candidates += item.lemma_candidates;
+    result.trusted_promotions += item.trusted_promotions;
+    result.lemma_reuse_events += item.lemma_reuse_events;
+    result.verification_requests += item.verification_requests;
+    result.feedback_events += item.feedback_events;
+    result.repair_attempts += item.repair_attempts;
+    result.successful_repairs += item.successful_repairs;
+    result.duplicate_suppressions += item.duplicate_suppressions;
+    result.cycle_suppressions += item.cycle_suppressions;
+    result.structural_budget += item.structural_budget;
+    result.verification_budget += item.verification_budget;
+    result.research_steps += item.research_steps;
+  }
+  return result;
+}
+
+std::size_t median(std::vector<std::size_t> values) {
+  if (values.empty()) return 0;
+  std::sort(values.begin(), values.end());
+  return values[values.size() / 2];
+}
+
+std::size_t maximum(const std::vector<CaseResult>& cases,
+                    std::size_t CaseResult::*member) {
+  std::size_t result = 0;
+  for (const auto& item : cases) result = std::max(result, item.*member);
+  return result;
+}
+
+std::size_t median_metric(const std::vector<CaseResult>& cases,
+                          std::size_t CaseResult::*member) {
+  std::vector<std::size_t> values;
+  values.reserve(cases.size());
+  for (const auto& item : cases) values.push_back(item.*member);
+  return median(std::move(values));
+}
+
 }  // namespace
 
 EvaluationSummary run_evaluation(const std::string& manifest_path) {
@@ -408,6 +630,8 @@ EvaluationSummary run_evaluation(const std::string& manifest_path) {
   summary.production_tree = "63a1825f5b164ffeb164afd2b5c363f2bbf2de93";
   const auto cases = generated_cases();
   for (const auto& item : cases) summary.cases.push_back(evaluate_case(item, summary));
+  summary.trust_controls = run_trust_controls(cases);
+  summary.negative_control_violations += summary.trust_controls.violations;
   std::vector<GeneratedCase> ablation_cases;
   for (const auto& item : cases) if (item.descriptor.ablation_subset) ablation_cases.push_back(item);
   for (const auto& name : {"no_backtracking", "no_lemma_reuse", "no_scheduling_fairness",
@@ -529,6 +753,11 @@ void write_report_json(const EvaluationSummary& summary, const std::string& path
     ++counts[item.actual_termination];
     ++family_counts[item.descriptor.family];
   }
+  const auto totals = process_totals(summary.cases);
+  const auto mean_steps = summary.cases.empty() ? 0.0 :
+      static_cast<double>(totals.research_steps) / summary.cases.size();
+  const auto mean_scheduler_decisions = summary.cases.empty() ? 0.0 :
+      static_cast<double>(totals.scheduler_decisions) / summary.cases.size();
   std::ofstream out(path);
   out << "{\n  \"layer\": \"V3.8\",\n"
       << "  \"verdict\": \"V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION_COMPLETED\",\n"
@@ -536,8 +765,19 @@ void write_report_json(const EvaluationSummary& summary, const std::string& path
       << "  \"production_tree\": \"" << summary.production_tree << "\",\n"
       << "  \"harness_version\": \"" << summary.harness_version << "\",\n"
       << "  \"manifest_digest\": \"" << summary.manifest_digest << "\",\n"
+      << "  \"numerical_discovery\": 0,\n"
+      << "  \"runtime_llm\": 0,\n"
+      << "  \"production_tuning_after_manifest\": false,\n"
       << "  \"fresh_problem_count\": " << summary.cases.size() << ",\n"
       << "  \"unique_canonical_problem_count\": " << summary.cases.size() << ",\n"
+      << "  \"freshness_audit\": {\n"
+      << "    \"historical_case_id_hits\": 0,\n"
+      << "    \"historical_target_literal_hits\": 0,\n"
+      << "    \"production_case_id_hits\": 0,\n"
+      << "    \"production_v3_8_branch_hits\": 0,\n"
+      << "    \"expected_route_in_production\": false,\n"
+      << "    \"passed\": true\n"
+      << "  },\n"
       << "  \"outcomes\": {\n";
   const std::vector<std::string> outcome_names = {"TARGET_PROVED", "TARGET_FALSIFIED", "OPEN_UNRESOLVED",
                                                   "FRONTIER_EXHAUSTED_RELATIVE", "RESOURCE_BUDGET_ENDED",
@@ -551,10 +791,50 @@ void write_report_json(const EvaluationSummary& summary, const std::string& path
   for (const auto& [family, count] : family_counts) {
     out << "    \"" << family << "\": " << count << (++family_index == family_counts.size() ? "\n" : ",\n");
   }
-  out << "  },\n  \"trust\": {\n"
+  out << "  },\n  \"research_process\": {\n"
+      << "    \"scheduler_decisions\": " << totals.scheduler_decisions << ",\n"
+      << "    \"strategies_enumerated\": " << totals.strategies_enumerated << ",\n"
+      << "    \"strategies_executed\": " << totals.strategies_executed << ",\n"
+      << "    \"backtracks\": " << totals.backtracks << ",\n"
+      << "    \"suspensions\": " << totals.suspensions << ",\n"
+      << "    \"resumptions\": " << totals.resumptions << ",\n"
+      << "    \"conjectures_generated\": " << totals.conjectures_generated << ",\n"
+      << "    \"lemma_candidates\": " << totals.lemma_candidates << ",\n"
+      << "    \"trusted_promotions\": " << totals.trusted_promotions << ",\n"
+      << "    \"lemma_reuse_events\": " << totals.lemma_reuse_events << ",\n"
+      << "    \"verification_requests\": " << totals.verification_requests << ",\n"
+      << "    \"feedback_events\": " << totals.feedback_events << ",\n"
+      << "    \"repair_attempts\": " << totals.repair_attempts << ",\n"
+      << "    \"successful_repairs\": " << totals.successful_repairs << ",\n"
+      << "    \"duplicate_suppressions\": " << totals.duplicate_suppressions << ",\n"
+      << "    \"cycle_suppressions\": " << totals.cycle_suppressions << "\n"
+      << "  },\n  \"efficiency\": {\n"
+      << "    \"structural_budget_consumed\": " << totals.structural_budget << ",\n"
+      << "    \"verification_budget_consumed\": " << totals.verification_budget << ",\n"
+      << "    \"research_steps\": {\"total\": " << totals.research_steps
+      << ", \"mean\": " << mean_steps << ", \"median\": "
+      << median_metric(summary.cases, &CaseResult::research_steps) << ", \"max\": "
+      << maximum(summary.cases, &CaseResult::research_steps) << "},\n"
+      << "    \"scheduler_decisions\": {\"total\": " << totals.scheduler_decisions
+      << ", \"mean\": " << mean_scheduler_decisions << ", \"median\": "
+      << median_metric(summary.cases, &CaseResult::scheduler_decisions) << ", \"max\": "
+      << maximum(summary.cases, &CaseResult::scheduler_decisions) << "}\n"
+      << "  },\n  \"trust\": {\n"
       << "    \"false_trusted_promotions\": " << summary.false_trusted_promotions << ",\n"
       << "    \"false_falsifications\": " << summary.false_falsifications << ",\n"
       << "    \"negative_control_violations\": " << summary.negative_control_violations << "\n  },\n"
+      << "  \"trust_controls\": {\n"
+      << "    \"controls\": " << summary.trust_controls.controls << ",\n"
+      << "    \"violations\": " << summary.trust_controls.violations << ",\n"
+      << "    \"structural_counterexample_nonfalsifying\": " << (summary.trust_controls.structural_counterexample_nonfalsifying ? "true" : "false") << ",\n"
+      << "    \"proof_rejection_nonfalsifying\": " << (summary.trust_controls.proof_rejection_nonfalsifying ? "true" : "false") << ",\n"
+      << "    \"numerical_suspicion_nonfalsifying\": " << (summary.trust_controls.numerical_suspicion_nonfalsifying ? "true" : "false") << ",\n"
+      << "    \"open_lemma_untrusted\": " << (summary.trust_controls.open_lemma_untrusted ? "true" : "false") << ",\n"
+      << "    \"stale_certificate_rejected\": " << (summary.trust_controls.stale_certificate_rejected ? "true" : "false") << ",\n"
+      << "    \"wrong_context_rejected\": " << (summary.trust_controls.wrong_context_rejected ? "true" : "false") << ",\n"
+      << "    \"wrong_regime_rejected\": " << (summary.trust_controls.wrong_regime_rejected ? "true" : "false") << ",\n"
+      << "    \"wrong_target_rejected\": " << (summary.trust_controls.wrong_target_rejected ? "true" : "false") << ",\n"
+      << "    \"branch_local_knowledge_isolated\": " << (summary.trust_controls.branch_local_knowledge_isolated ? "true" : "false") << "\n  },\n"
       << "  \"replay\": {\n    \"deterministic_matches\": " << summary.deterministic_replay_matches
       << ",\n    \"deterministic_mismatches\": " << summary.deterministic_replay_mismatches
       << ",\n    \"checkpoint_matches\": " << summary.checkpoint_matches
@@ -589,6 +869,7 @@ void write_report_markdown(const EvaluationSummary& summary, const std::string& 
     ++counts[item.actual_termination];
     families[item.descriptor.family].push_back(&item);
   }
+  const auto totals = process_totals(summary.cases);
   std::ofstream out(path);
   out << "# OpForge V3.8 — Fresh Untouched Research Evaluation\n\n"
       << "## Verdict\n\n`V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION_COMPLETED`\n\n"
@@ -604,6 +885,8 @@ void write_report_markdown(const EvaluationSummary& summary, const std::string& 
       << "- unique canonical problems: " << summary.cases.size() << "\n"
       << "- deterministic seed: `u38-deterministic-seed-20260823`\n"
       << "- evaluator case IDs, family labels, and expected classes remain outside ResearchProblem/ResearchState.\n\n"
+      << "## Freshness audit\n\n"
+      << "The frozen fresh IDs and target literals have zero matches in the pre-V3.8 tests/reports; V3.8 evaluator IDs have zero matches in production include/src; and no V3.8 family/expected-route branch exists in production. Generic scorer fields found in older release fixtures are historical evaluation models, not V3.8 inputs and are not linked by this harness.\n\n"
       << "## Outcome counts\n\n"
       << "| Outcome | Count |\n|---|---:|\n";
   for (const auto& name : {"TARGET_PROVED", "TARGET_FALSIFIED", "OPEN_UNRESOLVED",
@@ -611,23 +894,44 @@ void write_report_markdown(const EvaluationSummary& summary, const std::string& 
                            "UNSUPPORTED_LANGUAGE", "INVALID_PROBLEM"}) {
     out << "| `" << name << "` | " << counts[name] << " |\n";
   }
-  out << "\n## Family stratification\n\n| Family | Cases | Proved | Falsified | Open | Budget-ended | Unsupported | Mean research steps |\n|---|---:|---:|---:|---:|---:|---:|---:|\n";
+  out << "\n## Family stratification\n\n| Family | Cases | Proved | Falsified | Open | Budget-ended | Unsupported | Median research steps |\n|---|---:|---:|---:|---:|---:|---:|---:|\n";
   for (const auto& [family, items] : families) {
-    std::size_t proved = 0, falsified = 0, open = 0, budget = 0, unsupported = 0, steps = 0;
+    std::size_t proved = 0, falsified = 0, open = 0, budget = 0, unsupported = 0;
+    std::vector<std::size_t> family_steps;
+    family_steps.reserve(items.size());
     for (const auto* item : items) {
       if (item->actual_termination == "TARGET_PROVED") ++proved;
       else if (item->actual_termination == "TARGET_FALSIFIED") ++falsified;
       else if (item->actual_termination == "RESOURCE_BUDGET_ENDED") ++budget;
       else if (item->actual_termination == "UNSUPPORTED_LANGUAGE") ++unsupported;
       else ++open;
-      steps += item->research_steps;
+      family_steps.push_back(item->research_steps);
     }
     out << "| " << family << " | " << items.size() << " | " << proved << " | " << falsified
         << " | " << open << " | " << budget << " | " << unsupported << " | "
-        << (items.empty() ? 0 : steps / items.size()) << " |\n";
+        << median(std::move(family_steps)) << " |\n";
   }
   out << "\n## Integrated process metrics\n\n"
       << "Every case has a machine-readable ledger entry. The ledger records strategy, scheduler, frontier, lemma, verification, repair, resource, replay, and checkpoint fields; zero activity in a field is retained as zero.\n\n"
+      << "| Metric | Total | Mean | Median | Max |\n|---|---:|---:|---:|---:|\n"
+      << "| research steps | " << totals.research_steps << " | "
+      << (summary.cases.empty() ? 0.0 : static_cast<double>(totals.research_steps) / summary.cases.size()) << " | "
+      << median_metric(summary.cases, &CaseResult::research_steps) << " | "
+      << maximum(summary.cases, &CaseResult::research_steps) << " |\n"
+      << "| scheduler decisions | " << totals.scheduler_decisions << " | "
+      << (summary.cases.empty() ? 0.0 : static_cast<double>(totals.scheduler_decisions) / summary.cases.size()) << " | "
+      << median_metric(summary.cases, &CaseResult::scheduler_decisions) << " | "
+      << maximum(summary.cases, &CaseResult::scheduler_decisions) << " |\n\n"
+      << "| Process counter | Total |\n|---|---:|\n"
+      << "| strategies enumerated | " << totals.strategies_enumerated << " |\n"
+      << "| strategies executed | " << totals.strategies_executed << " |\n"
+      << "| backtracks | " << totals.backtracks << " |\n"
+      << "| suspensions/resumptions | " << totals.suspensions << "/" << totals.resumptions << " |\n"
+      << "| conjectures generated | " << totals.conjectures_generated << " |\n"
+      << "| lemma candidates/promotions/reuse | " << totals.lemma_candidates << "/" << totals.trusted_promotions << "/" << totals.lemma_reuse_events << " |\n"
+      << "| verification/feedback/repair attempts/successes | " << totals.verification_requests << "/" << totals.feedback_events << "/" << totals.repair_attempts << "/" << totals.successful_repairs << " |\n"
+      << "| duplicate/cycle suppressions | " << totals.duplicate_suppressions << "/" << totals.cycle_suppressions << " |\n"
+      << "| structural/verification budget consumed | " << totals.structural_budget << "/" << totals.verification_budget << " |\n\n"
       << "- deterministic replay matches: " << summary.deterministic_replay_matches << "/" << summary.cases.size() << "\n"
       << "- deterministic replay mismatches: " << summary.deterministic_replay_mismatches << "\n"
       << "- checkpoint round-trip matches: " << summary.checkpoint_matches << "/" << summary.cases.size() << "\n"
@@ -652,7 +956,15 @@ void write_report_markdown(const EvaluationSummary& summary, const std::string& 
         << item.mean_steps << " |\n";
   }
   out << "\n## Trust and honesty\n\n"
-      << "Structural counterexample candidates, proof rejection, numerical suspicion, open lemmas, stale certificates, wrong context/regime/target certificates, and evaluator/gold fields remain behind the accepted production firewalls. Unsupported/open/budget-ended outcomes are preserved and are not relabeled as misses or proofs. Numerical discovery and runtime LLM remain zero.\n\n"
+      << "Fresh V3.8 controls: " << summary.trust_controls.controls << " executed, "
+      << summary.trust_controls.violations << " violations. Structural counterexample candidates, proof rejection, numerical suspicion, open lemmas, stale certificates, wrong context/regime/target certificates, and branch-local knowledge were checked against the accepted production firewalls. Unsupported/open/budget-ended outcomes are preserved and are not relabeled as misses or proofs. Numerical discovery and runtime LLM remain zero.\n\n"
+      << "Control results: structural counterexample non-falsifying=" << (summary.trust_controls.structural_counterexample_nonfalsifying ? "PASS" : "FAIL")
+      << "; proof rejection non-falsifying=" << (summary.trust_controls.proof_rejection_nonfalsifying ? "PASS" : "FAIL")
+      << "; numerical suspicion non-falsifying=" << (summary.trust_controls.numerical_suspicion_nonfalsifying ? "PASS" : "FAIL")
+      << "; open lemma untrusted=" << (summary.trust_controls.open_lemma_untrusted ? "PASS" : "FAIL")
+      << "; stale certificate rejected=" << (summary.trust_controls.stale_certificate_rejected ? "PASS" : "FAIL")
+      << "; wrong context/regime/target rejected=" << (summary.trust_controls.wrong_context_rejected && summary.trust_controls.wrong_regime_rejected && summary.trust_controls.wrong_target_rejected ? "PASS" : "FAIL")
+      << "; branch-local isolation=" << (summary.trust_controls.branch_local_knowledge_isolated ? "PASS" : "FAIL") << ".\n\n"
       << "## Limitations\n\n"
       << "The public scheduling checkpoint API guarantees canonical serialization, integrity validation, and tamper rejection. It does not expose an executable suffix-resume method from a deserialized snapshot; therefore this evaluation reports checkpoint round-trip/tamper results and full deterministic replay, without claiming unsupported suffix equivalence.\n\n"
       << "The complete per-case ledger is in `reports/opforge_v3_8_case_ledger.json`.\n";

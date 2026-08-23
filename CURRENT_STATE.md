@@ -585,3 +585,31 @@ and [reports/opforge_v3_7_verification_feedback_proof_repair.json](reports/opfor
 The closure suite records 0 false trusted promotions, 0 false falsifications,
 and 0 negative-control violations; exact repeat suppression remains distinct
 from causal cycle suppression.
+
+## V3.8 fresh untouched research evaluation
+
+V3.8 is closed as
+`V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION_COMPLETED`. The accepted V3.7
+production boundary remained frozen at commit
+`214fd707e56172f19f33016ccd3eadf0ccc9c3b6`, tree
+`63a1825f5b164ffeb164afd2b5c363f2bbf2de93`, with the include/src manifest
+hash unchanged at
+`66f0b9e7cd7141bafc48c70cc54d7e38a387f840be58626a8759dedde20ef04a`.
+
+The final fresh manifest has 48 unique ResearchProblem values across 12
+families, generated deterministically from
+`u38-deterministic-seed-20260823`, with manifest digest
+`v3.8-fresh-manifest.88c72c826e0ac5f8`. The pre-freeze harness smoke defect
+was isolated to input identity construction, preserved as
+`evaluation/v3_8_harness_smoke_invalid_manifest.json`, and excluded from all
+metrics; no production code was changed to repair it.
+
+Final outcomes are 0 proved, 2 falsified, 20 open-unresolved, 0 relative-
+exhausted, 22 resource-budget-ended, 4 unsupported-language, and 0 invalid.
+Freshness audit, 48/48 deterministic per-case replay, 48/48 checkpoint
+round-trips, 48/48 tamper rejections, and 9/9 fresh trust controls pass with
+zero false trusted promotions, false falsifications, and negative-control
+violations. The report records the bounded process totals and honest
+limitations, including the absence of a public executable suffix-resume API.
+This evaluation does not claim high solve rate or autonomous general research,
+and V3.9 has not started.

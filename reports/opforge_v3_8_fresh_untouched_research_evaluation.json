@@ -1,0 +1,102 @@
+{
+  "layer": "V3.8",
+  "verdict": "V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION_COMPLETED",
+  "production_commit": "214fd707e56172f19f33016ccd3eadf0ccc9c3b6",
+  "production_tree": "63a1825f5b164ffeb164afd2b5c363f2bbf2de93",
+  "harness_version": "v3.8-harness-v1",
+  "manifest_digest": "v3.8-fresh-manifest.88c72c826e0ac5f8",
+  "fresh_problem_count": 48,
+  "unique_canonical_problem_count": 48,
+  "freshness_audit": {
+    "historical_case_id_hits": 0,
+    "historical_target_literal_hits": 0,
+    "production_case_id_hits": 0,
+    "production_v3_8_branch_hits": 0,
+    "expected_route_in_production": false,
+    "passed": true
+  },
+  "outcomes": {
+    "TARGET_PROVED": 0,
+    "TARGET_FALSIFIED": 2,
+    "OPEN_UNRESOLVED": 20,
+    "FRONTIER_EXHAUSTED_RELATIVE": 0,
+    "RESOURCE_BUDGET_ENDED": 22,
+    "UNSUPPORTED_LANGUAGE": 4,
+    "INVALID_PROBLEM": 0
+  },
+  "family_counts": {
+    "auxiliary_lemma_discovery": 4,
+    "backtracking_required": 4,
+    "decomposition_required": 4,
+    "direct_structural_consequence": 4,
+    "distractor_heavy_relevance": 4,
+    "exact_counterexample": 4,
+    "lemma_reuse": 4,
+    "missing_premise_open": 4,
+    "multi_step_composition_property": 4,
+    "multiple_strategy_alternatives": 4,
+    "unsupported_formal_fragment": 4,
+    "verification_feedback_repair": 4
+  },
+  "research_process": {
+    "scheduler_decisions": 352,
+    "strategies_enumerated": 1650,
+    "strategies_executed": 430,
+    "backtracks": 292,
+    "suspensions": 72,
+    "resumptions": 46,
+    "conjectures_generated": 56,
+    "lemma_candidates": 4,
+    "trusted_promotions": 4,
+    "lemma_reuse_events": 0,
+    "verification_requests": 6,
+    "feedback_events": 6,
+    "repair_attempts": 0,
+    "successful_repairs": 0,
+    "duplicate_suppressions": 60,
+    "cycle_suppressions": 0
+  },
+  "efficiency": {
+    "structural_budget_consumed": 888,
+    "verification_budget_consumed": 0,
+    "research_steps": {"total": 280, "mean": 5.83333, "median": 6, "max": 8},
+    "scheduler_decisions": {"total": 352, "mean": 7.33333, "median": 8, "max": 9}
+  },
+  "trust": {
+    "false_trusted_promotions": 0,
+    "false_falsifications": 0,
+    "negative_control_violations": 0
+  },
+  "trust_controls": {
+    "controls": 9,
+    "violations": 0,
+    "structural_counterexample_nonfalsifying": true,
+    "proof_rejection_nonfalsifying": true,
+    "numerical_suspicion_nonfalsifying": true,
+    "open_lemma_untrusted": true,
+    "stale_certificate_rejected": true,
+    "wrong_context_rejected": true,
+    "wrong_regime_rejected": true,
+    "wrong_target_rejected": true,
+    "branch_local_knowledge_isolated": true
+  },
+  "replay": {
+    "deterministic_matches": 48,
+    "deterministic_mismatches": 0,
+    "checkpoint_matches": 48,
+    "checkpoint_tamper_rejections": 48
+  },
+  "ablations": [
+    {"name":"no_backtracking","cases":12,"proved":0,"falsified":0,"open":6,"budget_ended":5,"unsupported":1,"mean_steps":5},
+    {"name":"no_lemma_reuse","cases":12,"proved":0,"falsified":0,"open":6,"budget_ended":5,"unsupported":1,"mean_steps":6},
+    {"name":"no_scheduling_fairness","cases":12,"proved":0,"falsified":0,"open":6,"budget_ended":5,"unsupported":1,"mean_steps":6},
+    {"name":"no_repair_planning","cases":12,"proved":0,"falsified":0,"open":6,"budget_ended":5,"unsupported":1,"mean_steps":6},
+    {"name":"reduced_budget","cases":12,"proved":0,"falsified":0,"open":0,"budget_ended":11,"unsupported":1,"mean_steps":1}
+  ],
+  "baselines": [
+    {"name":"v3.3_single_step","cases":12,"proved":0,"falsified":0,"open":0,"budget_ended":11,"unsupported":1,"mean_steps":0},
+    {"name":"v3.4_no_later_layers","cases":12,"proved":0,"falsified":0,"open":11,"budget_ended":0,"unsupported":1,"mean_steps":0},
+    {"name":"v3.5_no_scheduler_repair","cases":12,"proved":0,"falsified":0,"open":3,"budget_ended":8,"unsupported":1,"mean_steps":0},
+    {"name":"accepted_v3.7_integrated","cases":12,"proved":0,"falsified":0,"open":6,"budget_ended":5,"unsupported":1,"mean_steps":6}
+  ]
+}

@@ -707,3 +707,37 @@ controls pass. False trusted promotions, false falsifications, and negative
 control violations are all zero; numerics and runtime LLM are zero. See
 [reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md](reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md)
 and [reports/opforge_v3_7_verification_feedback_proof_repair.json](reports/opforge_v3_7_verification_feedback_proof_repair.json).
+
+## V3.8 fresh untouched research baseline
+
+V3.8 is a fresh evaluation baseline, not a capability or solve-rate claim. It
+uses 48 unique ResearchProblem instances, four per family across 12 fresh
+structural families. The frozen production boundary is the accepted V3.7
+closure commit `214fd707e56172f19f33016ccd3eadf0ccc9c3b6`; production
+include/src hash before and after is
+`66f0b9e7cd7141bafc48c70cc54d7e38a387f840be58626a8759dedde20ef04a`.
+
+The final outcome vector is:
+
+- 0 `TARGET_PROVED`;
+- 2 `TARGET_FALSIFIED`;
+- 20 `OPEN_UNRESOLVED`;
+- 0 `FRONTIER_EXHAUSTED_RELATIVE`;
+- 22 `RESOURCE_BUDGET_ENDED`;
+- 4 `UNSUPPORTED_LANGUAGE`; and
+- 0 `INVALID_PROBLEM`.
+
+The integrated trace records 352 scheduler decisions, 1,650 strategies
+enumerated, 430 executed, 292 backtracks, 72 suspensions, 46 resumptions, 56
+conjectures, 4 lemma candidates, 4 trusted structural promotions, 0 lemma
+reuse events, 6 verification requests, 6 feedback events, 0 repair attempts,
+60 duplicate suppressions, and 0 cycle suppressions. Research-step cost is
+280 total (mean 5.83333, median 6, max 8). Fresh trust controls are 9/9 with
+zero violations; replay, checkpoint integrity, unsupported honesty, and
+negative controls remain separate from solve outcomes.
+
+The frozen manifest digest is
+`v3.8-fresh-manifest.88c72c826e0ac5f8`. Details are in
+[reports/OPFORGE_V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION.md](reports/OPFORGE_V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION.md),
+[reports/opforge_v3_8_fresh_untouched_research_evaluation.json](reports/opforge_v3_8_fresh_untouched_research_evaluation.json),
+and [reports/opforge_v3_8_case_ledger.json](reports/opforge_v3_8_case_ledger.json).

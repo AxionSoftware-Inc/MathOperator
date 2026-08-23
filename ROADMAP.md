@@ -785,3 +785,17 @@ authorize autonomous general theorem proving, self-editing same-step retries,
 proof repair beyond the declared structural/task vocabulary, V3.8, numerics,
 physics, or runtime LLM use. Details are in
 [reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md](reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md).
+
+## V3.8 — Fresh untouched research evaluation
+
+V3.8 is now established as a completed, fresh, bounded evaluation of the
+accepted V3.1-V3.7 stack. It freezes production before case materialization,
+uses 48 untouched deterministic problems across 12 families, keeps evaluator
+labels outside production state, and preserves every outcome including open,
+budget-ended, unsupported, and falsified cases. The final verdict is
+`V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION_COMPLETED`; it means the evaluation
+contract completed with clean trust and replay gates, not that OpForge performs
+general autonomous research. V3.8 records 0 proved, 2 falsified, 20 open, 22
+budget-ended, 4 unsupported, and 0 invalid cases, with 9/9 fresh trust controls
+passing and 48/48 per-case deterministic replays. V3.9 must be separately
+scoped and has not started.

@@ -719,3 +719,30 @@ exhaustion.
 **Revisit condition:** Any richer repair capability requires a new layer
 contract, fresh blind/negative controls, and a separate decision; this ADR does
 not authorize V3.8.
+
+## ADR-031 — Close V3.8 as a fresh untouched evaluation
+
+**Decision:** Accept the V3.8 evaluation-completion verdict
+`V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION_COMPLETED` for the accepted V3.1-
+V3.7 stack. Freeze the production boundary before materializing 48 fresh
+problems across 12 structural families; retain the full case ledger,
+unsupported/open/budget-ended outcomes, fixed-subset ablations, compatible
+baselines, replay/checkpoint evidence, and fresh trust controls.
+
+**Measured consequence:** The run records 0 proved, 2 falsified, 20 open, 22
+budget-ended, 4 unsupported, and 0 invalid cases. It records 352 scheduler
+decisions, 1,650 strategies enumerated, 430 executed, 292 backtracks, 56
+conjectures, 4 candidates, 4 trusted structural promotions, 6 feedback events,
+0 repairs, 48/48 deterministic replays, 48/48 checkpoint round-trips, 48/48
+tamper rejections, and 0 false trusted promotions, false falsifications, or
+negative-control violations. Production include/src hash is unchanged.
+
+**Reason:** A fresh evaluation must measure what the current bounded research
+stack actually does without production tuning or target leakage. The result is
+scientifically useful precisely because open, budget-ended, unsupported, and
+unsolved cases remain visible.
+
+**Revisit condition:** V3.9 requires a separate contract and must not be
+started by tuning the V3.8 cases. The V3.8 result authorizes no general
+autonomous research, new mathematical capability, numerical discovery, or
+runtime LLM behavior.

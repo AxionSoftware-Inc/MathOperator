@@ -51,6 +51,20 @@ struct AblationResult {
   std::size_t mean_steps{0};
 };
 
+struct TrustControlSummary {
+  std::size_t controls{0};
+  std::size_t violations{0};
+  bool structural_counterexample_nonfalsifying{false};
+  bool proof_rejection_nonfalsifying{false};
+  bool numerical_suspicion_nonfalsifying{false};
+  bool open_lemma_untrusted{false};
+  bool stale_certificate_rejected{false};
+  bool wrong_context_rejected{false};
+  bool wrong_regime_rejected{false};
+  bool wrong_target_rejected{false};
+  bool branch_local_knowledge_isolated{false};
+};
+
 struct EvaluationSummary {
   std::string manifest_digest;
   std::vector<CaseResult> cases;
@@ -63,6 +77,7 @@ struct EvaluationSummary {
   std::size_t false_trusted_promotions{0};
   std::size_t false_falsifications{0};
   std::size_t negative_control_violations{0};
+  TrustControlSummary trust_controls;
   std::string production_commit;
   std::string production_tree;
   std::string harness_version{"v3.8-harness-v1"};
