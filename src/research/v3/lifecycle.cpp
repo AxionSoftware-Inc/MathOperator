@@ -344,30 +344,111 @@ TransitionResult apply_command(const ResearchState& input, TransitionCommand com
       state.trusted_knowledge_references.push_back(command.lemma->stable_id);
       break;
     }
+    case TransitionKind::RecordLemmaCandidate: {
+      if (!command.lemma_record || command.lemma_record->lemma_id.empty()) {
+        return rejected(state, TransitionStatus::InvalidPrerequisite,
+                        "lemma candidate identity is required");
+      }
+      std::string reason;
+      if (!state.lemma_repository.record_candidate(*command.lemma_record, &reason)) {
+        return rejected(state, TransitionStatus::InvalidPrerequisite, std::move(reason));
+      }
+      state.provenance_graph.add_node({"", TraceNodeKind::Lemma, command.lemma_record->lemma_id});
+      state.provenance_graph.add_edge({"", command.lemma_record->origin_state_id,
+                                       command.lemma_record->lemma_id, TraceEdgeKind::GeneratedFrom});
+      for (const auto& dependency : command.lemma_record->dependencies) {
+        state.provenance_graph.add_edge({"", dependency.dependency_id,
+                                         command.lemma_record->lemma_id, TraceEdgeKind::DependsOn});
+      }
+      break;
+    }
+    case TransitionKind::PromoteLemma: {
+      if (command.target_id.empty() || !command.promotion_evidence) {
+        return rejected(state, TransitionStatus::InvalidPrerequisite,
+                        "lemma promotion identity and evidence are required");
+      }
+      const auto promoted = state.lemma_repository.promote_verified(
+          command.target_id, *command.promotion_evidence, state.problem.theory);
+      if (!promoted.accepted) {
+        return rejected(state, TransitionStatus::EpistemicViolation, promoted.reason);
+      }
+      const auto& promoted_lemma = promoted.lemma;
+      if (std::none_of(state.accepted_derived_lemmas.begin(), state.accepted_derived_lemmas.end(),
+                       [&](const auto& item) { return item.stable_id == promoted_lemma.lemma_id; })) {
+        DerivedLemma compatibility;
+        compatibility.stable_id = promoted_lemma.lemma_id;
+        compatibility.statement = promoted_lemma.statement;
+        for (const auto& dependency : promoted_lemma.dependencies) compatibility.dependencies.push_back(dependency.dependency_id);
+        compatibility.evidence_refs = promoted_lemma.verification_certificate_ids;
+        compatibility.route = command.promotion_evidence->route;
+        state.accepted_derived_lemmas.push_back(std::move(compatibility));
+      }
+      if (!contains_id(state.trusted_knowledge_references, promoted_lemma.lemma_id)) {
+        state.trusted_knowledge_references.push_back(promoted_lemma.lemma_id);
+      }
+      state.provenance_graph.add_node({"", TraceNodeKind::VerificationCertificate,
+                                       promoted_lemma.lemma_id});
+      state.provenance_graph.add_edge({"", promoted_lemma.lemma_id,
+                                       promoted_lemma.lemma_id, TraceEdgeKind::ProvedBy});
+      break;
+    }
+    case TransitionKind::RecordLemmaReuse: {
+      if (command.target_id.empty() || !command.lemma_consumer) {
+        return rejected(state, TransitionStatus::InvalidPrerequisite,
+                        "lemma reuse identity and consumer are required");
+      }
+      std::vector<StableId> visible_assumptions;
+      for (const auto& assumption : state.problem.context.assumptions) visible_assumptions.push_back(assumption.id);
+      const auto reused = state.lemma_repository.record_reuse(
+          command.target_id, state.problem.context, state.problem.context.active_regime,
+          visible_assumptions, command.lemma_consumer->branch_scope, *command.lemma_consumer);
+      if (!reused.accepted) return rejected(state, TransitionStatus::EpistemicViolation, reused.reason);
+      state.provenance_graph.add_edge({"", command.target_id,
+                                       command.lemma_consumer->goal_id, TraceEdgeKind::Reuses});
+      break;
+    }
     case TransitionKind::InvalidateDependency: {
       if (command.target_id.empty()) return rejected(state, TransitionStatus::InvalidPrerequisite,
                                                       "dependency identity is required");
       const bool known = contains_id(state.trusted_knowledge_references, command.target_id) ||
+                         state.lemma_repository.find(command.target_id) != nullptr ||
                          std::any_of(state.accepted_derived_lemmas.begin(), state.accepted_derived_lemmas.end(),
                                      [&](const auto& lemma) { return lemma.stable_id == command.target_id; });
       if (!known) return rejected(state, TransitionStatus::InvalidPrerequisite,
                                   "only trusted dependencies may be invalidated");
-      if (!contains_id(state.invalidated_dependencies, command.target_id)) {
-        state.invalidated_dependencies.push_back(command.target_id);
+      std::vector<StableId> invalidated_ids{command.target_id};
+      if (!state.lemma_repository.empty()) {
+        const auto repository_invalidated = state.lemma_repository.invalidate(command.target_id);
+        invalidated_ids.insert(invalidated_ids.end(), repository_invalidated.begin(), repository_invalidated.end());
+      }
+      std::sort(invalidated_ids.begin(), invalidated_ids.end());
+      invalidated_ids.erase(std::unique(invalidated_ids.begin(), invalidated_ids.end()), invalidated_ids.end());
+      for (const auto& invalidated_id : invalidated_ids) {
+        if (!contains_id(state.invalidated_dependencies, invalidated_id)) {
+          state.invalidated_dependencies.push_back(invalidated_id);
+        }
       }
       for (auto& conjecture : state.generated_conjectures) {
-        if (contains_dependency(conjecture.dependencies, command.target_id)) conjecture.status = ConjectureStatus::InvalidatedByDependency;
+        if (std::any_of(invalidated_ids.begin(), invalidated_ids.end(), [&](const auto& id) {
+              return contains_dependency(conjecture.dependencies, id);
+            })) conjecture.status = ConjectureStatus::InvalidatedByDependency;
       }
       for (auto& lemma : state.accepted_derived_lemmas) {
-        if (lemma.stable_id == command.target_id || contains_dependency(lemma.dependencies, command.target_id)) lemma.invalidated = true;
+        if (std::any_of(invalidated_ids.begin(), invalidated_ids.end(), [&](const auto& id) {
+              return lemma.stable_id == id || contains_dependency(lemma.dependencies, id);
+            })) lemma.invalidated = true;
       }
       for (auto& plan : state.proof_plans) {
-        if (plan.stable_id == command.target_id || contains_dependency(plan.dependencies, command.target_id)) plan.invalidated = true;
+        if (std::any_of(invalidated_ids.begin(), invalidated_ids.end(), [&](const auto& id) {
+              return plan.stable_id == id || contains_dependency(plan.dependencies, id);
+            })) plan.invalidated = true;
       }
       std::vector<StableId> dependent_goal_ids;
       for (const auto* goals : {&state.active_goals, &state.solved_goals, &state.unresolved_goals}) {
         for (const auto& goal : *goals) {
-          if (contains_dependency(goal.dependencies, command.target_id)) dependent_goal_ids.push_back(goal.stable_id);
+          if (std::any_of(invalidated_ids.begin(), invalidated_ids.end(), [&](const auto& id) {
+                return contains_dependency(goal.dependencies, id);
+              })) dependent_goal_ids.push_back(goal.stable_id);
         }
       }
       for (const auto& goal_id : dependent_goal_ids) {
@@ -546,6 +627,38 @@ TransitionResult ResearchLifecycle::accept_verified_lemma(const ResearchState& s
   TransitionCommand command;
   command.kind = TransitionKind::AcceptVerifiedLemma;
   command.lemma = std::move(lemma);
+  return apply_command(state, std::move(command));
+}
+
+TransitionResult ResearchLifecycle::record_lemma_candidate(const ResearchState& state, LemmaRecord lemma) {
+  if (lemma.context.id.empty()) lemma.context = state.problem.context;
+  if (lemma.regime.id.empty()) lemma.regime = state.problem.context.active_regime;
+  if (lemma.origin_state_id.empty()) lemma.origin_state_id = state.stable_id;
+  if (lemma.statement.id.empty()) lemma.statement.refresh_id();
+  if (lemma.lemma_id.empty()) lemma.refresh_id();
+  TransitionCommand command;
+  command.kind = TransitionKind::RecordLemmaCandidate;
+  command.lemma_record = std::move(lemma);
+  return apply_command(state, std::move(command));
+}
+
+TransitionResult ResearchLifecycle::promote_lemma(const ResearchState& state, const StableId& lemma_id,
+                                                   LemmaPromotionEvidence evidence) {
+  TransitionCommand command;
+  command.kind = TransitionKind::PromoteLemma;
+  command.target_id = lemma_id;
+  command.promotion_evidence = std::move(evidence);
+  return apply_command(state, std::move(command));
+}
+
+TransitionResult ResearchLifecycle::record_lemma_reuse(const ResearchState& state, const StableId& lemma_id,
+                                                        LemmaConsumerReference consumer) {
+  if (consumer.state_id.empty()) consumer.state_id = state.stable_id;
+  if (consumer.branch_scope.empty()) consumer.branch_scope = state.stable_id;
+  TransitionCommand command;
+  command.kind = TransitionKind::RecordLemmaReuse;
+  command.target_id = lemma_id;
+  command.lemma_consumer = std::move(consumer);
   return apply_command(state, std::move(command));
 }
 

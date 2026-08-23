@@ -132,6 +132,12 @@ std::vector<VisibleFact> collect_visible_facts(const ResearchState& state) {
   add(state.problem.knowledge.trusted_facts);
   add(state.problem.knowledge.derived_trusted_facts);
   add(state.problem.theory.facts);
+  std::vector<StableId> visible_assumptions;
+  for (const auto& assumption : state.problem.context.assumptions) visible_assumptions.push_back(assumption.id);
+  for (const auto* lemma : state.lemma_repository.available_trusted(
+           state.problem.context, state.problem.context.active_regime, visible_assumptions, state.stable_id)) {
+    if (lemma) result.push_back({&lemma->statement, lemma->lemma_id});
+  }
   std::sort(result.begin(), result.end(), [](const auto& left, const auto& right) {
     return left.id < right.id;
   });
@@ -153,6 +159,12 @@ std::vector<semantic::Judgment> known_statements(const ResearchState& state) {
   add(state.problem.knowledge.trusted_facts);
   add(state.problem.knowledge.derived_trusted_facts);
   add(state.problem.theory.facts);
+  std::vector<StableId> visible_assumptions;
+  for (const auto& assumption : state.problem.context.assumptions) visible_assumptions.push_back(assumption.id);
+  for (const auto* lemma : state.lemma_repository.available_trusted(
+           state.problem.context, state.problem.context.active_regime, visible_assumptions, state.stable_id)) {
+    if (lemma) result.push_back(lemma->statement);
+  }
   for (const auto& rule : state.problem.theory.rewrite_rules) result.push_back(rule.judgment);
   return result;
 }
@@ -621,6 +633,35 @@ ConjectureGenerationResult ConjectureGenerator::generate(
                            "prove index/grade successor compatibility");
           }
         }
+      }
+    }
+  }
+
+  // V3.5 reuses the existing composition/property rule for an already
+  // trusted intermediate expression.  Open candidates never enter
+  // visible_facts, so this is a genuine trusted lemma dependency rather than
+  // a candidate-to-trust shortcut.
+  if (!context.stopped && policy.allows(GenerationSchema::PropertyPropagation)) {
+    for (const auto& visible : context.visible_facts) {
+      if (!visible.judgment || visible.judgment->relation_name != "linear" ||
+          visible.judgment->operands.empty() || expression_is_operator_ref(visible.judgment->operands.front())) continue;
+      const auto outer_expression = visible.judgment->operands.front();
+      for (const auto& inner_id : operator_ids) {
+        if (context.stopped) break;
+        const auto inner_expression = ref(inner_id);
+        if (!inner_expression) continue;
+        StableId inner_fact;
+        if (!fact_has_property(context.visible_facts, inner_id, "linear", &inner_fact)) continue;
+        const auto composition = semantic::Expression::composition(outer_expression, inner_expression);
+        const auto typed = checked_type(context, composition);
+        if (typed.status != semantic::TypeCheckStatus::Valid) continue;
+        auto statement = make_judgment(state, semantic::JudgmentKind::GenericRelation,
+                                       {composition}, "linear");
+        emit_candidate(context, GenerationSchema::PropertyPropagation, std::move(statement),
+                       {visible.id, inner_id}, {visible.id, inner_fact}, {composition->canonical()},
+                       "trusted intermediate linearity and a trusted factor support composition-linearity propagation",
+                       UtilityStatus::DirectlyAdvancesTarget, false, false, "linearity-propagation-after-lemma",
+                       "verify the composition-linearity consequence from the trusted intermediate lemma");
       }
     }
   }

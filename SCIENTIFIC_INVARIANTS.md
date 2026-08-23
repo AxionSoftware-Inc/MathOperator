@@ -243,3 +243,30 @@ and [reports/opforge_v3_3_strategy_selection.json](reports/opforge_v3_3_strategy
 The fresh 40-logical-scenario/67-assertion suite and aggregate metrics are recorded in
 [reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md](reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md)
 and [reports/opforge_v3_4_research_backtracking.json](reports/opforge_v3_4_research_backtracking.json).
+
+## 13. V3.5 bounded lemma lifecycle and reuse invariants
+
+- generated, open, structurally supported, verified, trusted-derived,
+  invalidated, falsified, and unsupported lemma states remain distinct;
+- lemma identity is mathematical content plus Context, ValidityRegime,
+  assumption scope, and branch scope, never benchmark/scorer/provenance data;
+- only replay-valid Layer-19 exact certificates, replay-valid Layer-25 formal
+  certificates, or the existing explicit trusted structural route can promote;
+- numerical support, approximation, correspondence, analogy, unresolved/open
+  structural facts, rejected proof evidence, branch success, and rediscovery
+  never create trusted knowledge;
+- trusted visibility is scope-aware and is exposed to later planner/generator
+  steps only through the normal `available_trusted` boundary;
+- required dependencies must be trusted before promotion; invalidation walks the
+  dependency graph transitively and preserves stale consumer history;
+- branch-local lemmas do not leak to sibling scopes, while independent trusted
+  lemmas may remain branch-independent;
+- structural counterexample artifacts cannot falsify; exact falsification still
+  requires a matching replay-valid certificate;
+- V3.5 is finite and deterministic, with explicit budget and relative
+  exhaustion outcomes, no runtime LLM, no numeric discovery, no proof repair,
+  and no verifier-feedback strategy selection.
+
+The 30-label/82-assertion fresh suite and final gates are recorded in
+[reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md](reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md)
+and [reports/opforge_v3_5_multi_stage_lemma_reuse.json](reports/opforge_v3_5_multi_stage_lemma_reuse.json).

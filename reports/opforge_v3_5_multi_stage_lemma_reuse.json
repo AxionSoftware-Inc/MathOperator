@@ -1,0 +1,91 @@
+{
+  "schema": "opforge.v3.5.multi_stage_lemma_reuse.v1",
+  "verdict": "V3_5_LIMITED_MULTI_STAGE_LEMMA_REUSE_DEMONSTRATED",
+  "base": {
+    "branch": "development/math-core-v3",
+    "v3_4_repaired_production_commit": "ae142b09936e79fc53f54e6748eea08f7ff60186",
+    "v3_4_documentation_base_commit": "a08d8a64aa82ef93ab33773051b150cffb8f540b"
+  },
+  "capability": {
+    "bounded": true,
+    "multi_stage": true,
+    "candidate_is_distinct_from_trusted": true,
+    "l1_to_l2_dependency": true,
+    "later_target_progress_from_reuse": true,
+    "controller_rewrite": false,
+    "v3_6_started": false
+  },
+  "metrics": {
+    "logical_scenario_labels": 30,
+    "custom_assertions": 82,
+    "lemma_candidates_generated": 21,
+    "unique_lemma_candidates": 21,
+    "duplicates_equivalents_rejected": 1,
+    "verification_requests": 7,
+    "exact_verified_lemmas": 1,
+    "formal_verified_lemmas": 1,
+    "unsupported_open_lemmas": 1,
+    "trusted_promotions": 5,
+    "rejected_promotions": 9,
+    "reuse_events": 2,
+    "unique_reused_lemmas": 1,
+    "multi_consumer_lemmas": 1,
+    "dependency_edges": 4,
+    "invalidations": 3,
+    "stale_consumers": 2,
+    "ablation_failures": 1,
+    "target_progress_from_reuse": 1,
+    "false_trusted_promotions": 0,
+    "false_falsifications": 0,
+    "negative_control_violations": 0,
+    "budget_ended": 1,
+    "relative_exhausted": 1,
+    "scaling_full_theory_items": 21,
+    "scaling_relevance_slice_items": 5,
+    "scaling_branches_avoided": 352,
+    "failures": 0,
+    "deterministic_metrics_digest": "v3.5-lemma-metrics.d3f71c7cfd671fb7"
+  },
+  "trust_routes": {
+    "exact_layer19_replay": "PASS",
+    "formal_layer25_replay": "PASS",
+    "trusted_structural_derivation": "PASS",
+    "numeric_promotion": "REJECTED",
+    "partial_open_promotion": "REJECTED",
+    "analogy_promotion": "REJECTED",
+    "rejected_proof_promotion": "REJECTED",
+    "structural_counterexample_falsification": "REJECTED",
+    "exact_counterexample_falsification": "PASS",
+    "wrong_context_certificate": "REJECTED",
+    "wrong_regime_certificate": "REJECTED",
+    "wrong_target_certificate": "REJECTED"
+  },
+  "replay": {
+    "three_identical_runs": true,
+    "candidate_ids_deterministic": true,
+    "dependency_graph_deterministic": true,
+    "consumer_references_deterministic": true,
+    "tamper_detection": "PASS"
+  },
+  "gates": {
+    "debug_ctest": "20/20 PASS",
+    "release_ctest": "20/20 PASS",
+    "asan_ubsan_ctest": "20/20 PASS",
+    "lean": "Lean 4.33.0 PASS",
+    "v3_1_regression": "PASS",
+    "v3_2_regression": "PASS",
+    "v3_3_regression": "PASS; v3.3-strategy-metrics.3b47fc674395e97f",
+    "v3_4_regression": "PASS; FAILURES=0",
+    "git_diff_check": "PASS",
+    "numeric_discovery": 0,
+    "runtime_llm": 0
+  },
+  "known_limitations": [
+    "bounded fixture and bounded controller only",
+    "no unbounded autonomous research",
+    "no learned strategy ranking",
+    "no proof repair or verifier feedback loop",
+    "formal coverage remains narrow",
+    "no V3.6 work started"
+  ]
+}

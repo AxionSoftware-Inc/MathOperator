@@ -641,3 +641,33 @@ runtime LLM, verifier-guided switching, proof repair, and V3.5 are not part of
 this baseline. See
 [reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md](reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md)
 and [reports/opforge_v3_4_research_backtracking.json](reports/opforge_v3_4_research_backtracking.json).
+
+## V3.5 multi-stage lemma reuse baseline
+
+V3.5 is a bounded research-process baseline, not a general theorem-proving or
+autonomous-research claim. The fresh suite contains 30 logical scenario labels
+and 82 custom assertions. Its final metrics are:
+
+- 21 generated and 21 unique lemma candidates, with 1 duplicate/equivalent
+  candidate rejected;
+- 1 exact and 1 formal trusted lemma, plus 1 unsupported formal candidate left
+  open;
+- 5 trusted promotions and 9 rejected promotion controls;
+- 2 reuse events, 1 unique reused lemma, and 1 multi-consumer lemma;
+- 4 dependency edges, 3 transitive invalidations, 2 stale consumers, and 1
+  causal ablation failure;
+- 1 budget-ended and 1 relative-exhaustion control;
+- 0 false trusted promotions, 0 false falsifications, and 0 negative-control
+  violations;
+- 21 full-theory items, a 5-item relevance slice, and 352 avoided branches;
+- three identical metric runs with digest
+  `v3.5-lemma-metrics.d3f71c7cfd671fb7`.
+
+Only replay-valid Layer-19 exact, replay-valid Layer-25 formal, and the
+existing explicit structural trust routes promote. Numerical, partial/open,
+analogy, approximation, correspondence, rejected-proof, structural
+counterexample, branch-local leakage, and mismatched-certificate controls do
+not promote or falsify. Debug, Release, and ASan/UBSan full CTest pass 20/20;
+Lean 4.33.0 and V3.1-V3.4 regressions pass. See
+[reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md](reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md)
+and [reports/opforge_v3_5_multi_stage_lemma_reuse.json](reports/opforge_v3_5_multi_stage_lemma_reuse.json).

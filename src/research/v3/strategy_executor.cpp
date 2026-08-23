@@ -175,6 +175,31 @@ StrategyExecutionResult StrategyExecutor::execute_step(const ResearchState& stat
     return true;
   };
 
+  if (candidate.family == StrategyFamily::InvariantSearch && !candidate.required_fact_ids.empty() &&
+      current.lemma_repository.find(candidate.required_fact_ids.front()) != nullptr) {
+    for (const auto& goal_id : candidate.applicable_goal_ids) {
+      const auto solved = ResearchLifecycle::record_structural_solution(current, goal_id,
+                                                                         candidate.required_fact_ids);
+      if (!solved.applied()) {
+        record_failure(FailureReason::NoProgress, "trusted invariant lemma could not update the lifecycle");
+        return finalize(StrategyTermination::Failed);
+      }
+      current = solved.state;
+      LemmaConsumerReference consumer;
+      consumer.state_id = current.stable_id;
+      consumer.goal_id = goal_id;
+      consumer.strategy_id = candidate.stable_id;
+      const auto reused = ResearchLifecycle::record_lemma_reuse(
+          current, candidate.required_fact_ids.front(), std::move(consumer));
+      if (!reused.applied()) {
+        record_failure(FailureReason::NoProgress, "trusted invariant lemma reuse audit failed");
+        return finalize(StrategyTermination::Failed);
+      }
+      current = reused.state;
+    }
+    return finalize(StrategyTermination::Completed);
+  }
+
   if (candidate.family == StrategyFamily::DirectSynthesis ||
       candidate.family == StrategyFamily::AuxiliaryLemma ||
       candidate.family == StrategyFamily::InvariantSearch) {
@@ -251,6 +276,34 @@ StrategyExecutionResult StrategyExecutor::execute_step(const ResearchState& stat
   if (candidate.family == StrategyFamily::EquivalentReformulation) {
     result.construction_artifacts.push_back(artifact_for(candidate, "trusted_equivalent_reformulation",
                                                          candidate.required_fact_ids));
+    // V3.5's only new execution effect is a trusted lemma reuse.  Legacy
+    // equality facts retain their previous subgoal behavior; a repository
+    // lemma may close the matching goal structurally and records an explicit
+    // consumer edge for the later-stage audit.
+    if (!candidate.required_fact_ids.empty() &&
+        current.lemma_repository.find(candidate.required_fact_ids.front()) != nullptr) {
+      for (const auto& goal_id : candidate.applicable_goal_ids) {
+        const auto solved = ResearchLifecycle::record_structural_solution(
+            current, goal_id, candidate.required_fact_ids);
+        if (!solved.applied()) {
+          record_failure(FailureReason::NoProgress, "trusted lemma reuse could not update the lifecycle");
+          return finalize(StrategyTermination::Failed);
+        }
+        current = solved.state;
+        LemmaConsumerReference consumer;
+        consumer.state_id = current.stable_id;
+        consumer.goal_id = goal_id;
+        consumer.strategy_id = candidate.stable_id;
+        const auto reused = ResearchLifecycle::record_lemma_reuse(
+            current, candidate.required_fact_ids.front(), std::move(consumer));
+        if (!reused.applied()) {
+          record_failure(FailureReason::NoProgress, "trusted lemma reuse audit could not be recorded");
+          return finalize(StrategyTermination::Failed);
+        }
+        current = reused.state;
+      }
+      return finalize(StrategyTermination::Completed);
+    }
     if (!add_subgoals()) {
       record_failure(FailureReason::NoProgress, "equivalent reformulation produced no valid lifecycle update");
       return finalize(StrategyTermination::Failed);

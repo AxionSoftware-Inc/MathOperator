@@ -107,6 +107,9 @@ const char* to_string(TransitionKind value) {
     case TransitionKind::RecordStrategyAttempt: return "record_strategy_attempt";
     case TransitionKind::AcceptVerifiedLemma: return "accept_verified_lemma";
     case TransitionKind::InvalidateDependency: return "invalidate_dependency";
+    case TransitionKind::RecordLemmaCandidate: return "record_lemma_candidate";
+    case TransitionKind::PromoteLemma: return "promote_lemma";
+    case TransitionKind::RecordLemmaReuse: return "record_lemma_reuse";
     case TransitionKind::ConsumeResources: return "consume_resources";
   }
   return "unknown";
@@ -129,6 +132,9 @@ std::string TransitionCommand::canonical() const {
                                       optional_canonical(feedback), optional_canonical(failure),
                                       optional_canonical(strategy_attempt),
                                       optional_canonical(lemma),
+                                      optional_canonical(lemma_record),
+                                      optional_canonical(promotion_evidence),
+                                      optional_canonical(lemma_consumer),
                                       canonical_values("dependencies", dependencies,
                                                         [](const auto& value) { return value; }),
                                       resources.canonical()}, false);

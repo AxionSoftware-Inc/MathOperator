@@ -46,6 +46,12 @@ GenerationRelevanceSlice GenerationRelevanceAnalyzer::analyze(const ResearchStat
   visible_facts.insert(visible_facts.end(), problem.knowledge.derived_trusted_facts.begin(),
                        problem.knowledge.derived_trusted_facts.end());
   visible_facts.insert(visible_facts.end(), problem.theory.facts.begin(), problem.theory.facts.end());
+  std::vector<StableId> visible_assumptions;
+  for (const auto& assumption : problem.context.assumptions) visible_assumptions.push_back(assumption.id);
+  for (const auto* lemma : state.lemma_repository.available_trusted(
+           problem.context, problem.context.active_regime, visible_assumptions, state.stable_id)) {
+    if (lemma) visible_facts.push_back(lemma->statement);
+  }
 
   std::set<StableId> fact_ids;
   for (const auto& fact : visible_facts) {

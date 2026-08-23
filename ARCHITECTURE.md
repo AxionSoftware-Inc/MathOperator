@@ -608,3 +608,39 @@ resumes copied checkpoints and preserves the attempted trace. Canonical state
 context, not display names or transition sequence numbers, drives duplicate and
 cycle control. The module line counts and dependency contract are recorded in
 [reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md](reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md).
+
+## V3.5 lemma lifecycle and reuse architecture
+
+V3.5 keeps the V3.4 controller as the bounded orchestration layer and inserts
+one cohesive knowledge boundary rather than duplicating generator or strategy
+rules:
+
+```text
+ResearchState
+  -> LemmaRepository (candidate / dependency / scope / consumer records)
+  -> ConjectureGenerator (existing structural constructors)
+  -> Layer-19 exact replay or Layer-25 formal replay
+  -> trusted lemma view
+  -> later StrategyPlanner / StrategyExecutor / Generator step
+```
+
+`lemma.hpp/.cpp` owns lemma identity, lifecycle, promotion, trusted visibility,
+reuse accounting, and dependency invalidation. `ResearchState` owns the
+repository; typed lifecycle transitions are the only mutation boundary.
+Generator relevance and visible-fact collection consume only
+`available_trusted(...)`, so open candidates do not enter structural closure.
+Planner and executor reuse the accepted lemma through the normal production
+boundary. Evaluation/reporting remains downstream and is not a dependency of
+production reasoning.
+
+Identity uses statement, Context, ValidityRegime, assumption scope, and branch
+scope. Origin state, strategy ordering, display names, provenance text,
+benchmark identifiers, and scorer data are excluded. Required dependency edges
+are conjunctive; alternative edges are disjunctive. Invalidation is
+transitive, and consumer references are retained for stale-goal auditing.
+
+The V3.5 fresh suite demonstrates `D -> L1 -> L2 -> later target progress`,
+branch-local isolation, branch-independent reuse, assumption isolation,
+certificate replay/tamper rejection, and budget versus relative-exhaustion
+separation. See
+[reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md](reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md).

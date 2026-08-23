@@ -755,3 +755,13 @@ Its V3.3 report is
 
 V3.4 details are in
 [reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md](reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md).
+
+V3.5 is now established as a bounded multi-stage lemma lifecycle and reuse
+capability. Its accepted verdict is
+`V3_5_LIMITED_MULTI_STAGE_LEMMA_REUSE_DEMONSTRATED`. The fresh 30-label,
+82-assertion suite demonstrates candidate separation, exact/formal/structural
+trust routes, L1 -> L2 dependency reuse, invalidation, branch and assumption
+scope, replay, negative controls, and budget/exhaustion distinction. It does
+not authorize V3.6, unbounded research, proof repair, verifier feedback loops,
+or learned strategy policies. Details are in
+[reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md](reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md).

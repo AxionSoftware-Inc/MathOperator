@@ -49,6 +49,13 @@ std::vector<const semantic::Judgment*> trusted_facts(const ResearchState& state)
   for (const auto& rule : state.problem.theory.rewrite_rules) {
     if (!unsafe_fact(rule.judgment) && trusted_status(rule.judgment)) result.push_back(&rule.judgment);
   }
+  std::vector<StableId> visible_assumptions;
+  for (const auto& assumption : state.problem.context.assumptions) visible_assumptions.push_back(assumption.id);
+  for (const auto* lemma : state.lemma_repository.available_trusted(
+           state.problem.context, state.problem.context.active_regime, visible_assumptions, state.stable_id)) {
+    if (lemma && !unsafe_fact(lemma->statement) &&
+        (trusted_status(lemma->statement) || lemma->trusted)) result.push_back(&lemma->statement);
+  }
   return result;
 }
 
@@ -374,12 +381,27 @@ StrategyCandidate evaluate(const ResearchState& state, const StrategyPolicy& pol
                                                       "indexed_graded_compatible", "preserves"};
       std::vector<StableId> supporting;
       for (const auto& property : properties) {
+        if (target) {
+          for (const auto* fact : facts) {
+            if (!fact || fact->relation_name != property || fact->operands.empty()) continue;
+            if (fact->operands.front()->canonical() == target->canonical()) {
+              supporting.push_back(fact_id(*fact));
+              break;
+            }
+          }
+        }
+        if (!supporting.empty()) break;
         if (has_property(facts, operators, property, &supporting)) {
           candidate.required_fact_ids = supporting;
           candidate.trusted_semantic_applicability = true;
           candidate.dependency_reduction = 1;
           break;
         }
+      }
+      if (!supporting.empty() && !candidate.trusted_semantic_applicability) {
+        candidate.required_fact_ids = supporting;
+        candidate.trusted_semantic_applicability = true;
+        candidate.dependency_reduction = 1;
       }
       if (!candidate.trusted_semantic_applicability) {
         candidate.precondition = StrategyPreconditionStatus::Open;

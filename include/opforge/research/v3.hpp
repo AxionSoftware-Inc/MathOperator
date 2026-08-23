@@ -9,6 +9,7 @@
 #include "opforge/research/v3/failure.hpp"
 #include "opforge/research/v3/goal.hpp"
 #include "opforge/research/v3/lifecycle.hpp"
+#include "opforge/research/v3/lemma.hpp"
 #include "opforge/research/v3/problem.hpp"
 #include "opforge/research/v3/result.hpp"
 #include "opforge/research/v3/serialization.hpp"

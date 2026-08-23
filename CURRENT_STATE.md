@@ -503,4 +503,34 @@ and [reports/opforge_v3_4_research_backtracking.json](reports/opforge_v3_4_resea
 
 V3.4 remains strictly bounded: no learned strategy policy, proof repair,
 verifier-guided switching, numerical discovery, runtime LLM, physics, or
-general autonomous-research claim. V3.5 has not started.
+general autonomous-research claim. V3.5 is separately scoped below and does
+not relax these boundaries.
+
+## V3.5 bounded multi-stage lemma discovery and reuse
+
+V3.5 is accepted as
+`V3_5_LIMITED_MULTI_STAGE_LEMMA_REUSE_DEMONSTRATED`. It adds a deterministic
+`LemmaRepository` owned by `ResearchState`, explicit candidate/promotion/reuse
+transitions, mathematical lemma identity, dependency and consumer edges,
+scope-aware trusted visibility, and transitive invalidation. Candidates remain
+untrusted until the existing Layer-19 exact replay, Layer-25 formal replay, or
+explicitly accepted structural-derivation route succeeds. Numerical,
+approximation, correspondence, analogy, partial/open, rejected-proof, branch
+success, and repeated-rediscovery evidence remain unable to promote a lemma.
+
+The fresh V3.5 suite contains 30 logical labels and 82 assertions. It records
+21 generated candidates, 1 exact trusted lemma, 1 formal trusted lemma, 1
+unsupported-open control, a genuine L1 -> L2 dependency chain, 2 reuse events,
+1 multi-consumer lemma, 3 transitive invalidations, 1 causal ablation failure,
+1 relative-exhaustion control, and 1 separate budget-ended control. It reports
+0 false trusted promotions, 0 false falsifications, and 0 negative-control
+violations. The relevance control measures 21 full-theory items, a 5-item
+target slice, and 352 avoided out-of-slice branches. Three identical runs
+reproduce `v3.5-lemma-metrics.d3f71c7cfd671fb7`.
+
+Final Debug, Release, and ASan/UBSan CTest each pass 20/20; Lean 4.33.0 and
+V3.1-V3.4 regressions pass; and `git diff --check` passes. V3.5 still makes no
+general autonomous-research claim, starts no V3.6 work, and leaves formal
+coverage narrow. Full details are in
+[reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md](reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md)
+and [reports/opforge_v3_5_multi_stage_lemma_reuse.json](reports/opforge_v3_5_multi_stage_lemma_reuse.json).

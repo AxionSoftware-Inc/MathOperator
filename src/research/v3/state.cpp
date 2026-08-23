@@ -31,7 +31,7 @@ void ResearchState::refresh_id() {
 }
 
 std::string ResearchState::canonical() const {
-  return list("research_state", {
+  std::vector<std::string> fields = {
       problem.canonical(),
       canonical_values("active_goals", active_goals, [](const auto& value) { return value.canonical(); }),
       canonical_values("solved_goals", solved_goals, [](const auto& value) { return value.canonical(); }),
@@ -55,7 +55,9 @@ std::string ResearchState::canonical() const {
       canonical_values("invalidated_dependencies", invalidated_dependencies,
                        [](const auto& value) { return value; }),
       canonical_values("transitions", transition_log, [](const auto& value) { return value.canonical(); }, false),
-      provenance_graph.canonical(), resources.canonical(), to_string(termination)});
+      provenance_graph.canonical(), resources.canonical(), to_string(termination)};
+  if (!lemma_repository.empty()) fields.push_back(lemma_repository.canonical());
+  return list("research_state", std::move(fields));
 }
 
 StableId ResearchState::replay_identity() const {
@@ -70,9 +72,7 @@ StableId ResearchState::strategy_context_id() const {
   // Strategy failure memory, attempt history, transition audit records, and
   // resource counters are execution bookkeeping. They must not make a
   // genuinely unchanged mathematical state appear new to FailureMemory.
-  return semantic::deterministic_id(
-      "research-strategy-context",
-      problem.canonical() + canonical_values("active_goals", active_goals,
+  std::string context = problem.canonical() + canonical_values("active_goals", active_goals,
                                              [](const auto& value) { return value.canonical(); }) +
           canonical_values("solved_goals", solved_goals,
                            [](const auto& value) { return value.canonical(); }) +
@@ -85,7 +85,9 @@ StableId ResearchState::strategy_context_id() const {
           canonical_values("open_obligations", open_proof_obligations,
                            [](const auto& value) { return value.canonical(); }) +
           canonical_values("evidence", evidence,
-                           [](const auto& value) { return value.canonical(); }));
+                           [](const auto& value) { return value.canonical(); });
+  if (!lemma_repository.empty()) context += lemma_repository.canonical();
+  return semantic::deterministic_id("research-strategy-context", context);
 }
 
 bool ResearchState::exact_strategy_attempt_blocked(const StableId& strategy_id,

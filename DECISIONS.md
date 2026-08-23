@@ -644,3 +644,31 @@ search failure proves the research question false.
 evaluation. This decision does not authorize learned strategy policies,
 unbounded research, proof repair, verifier feedback loops, numerics, physics,
 or runtime LLM use.
+
+## ADR-028 — Establish bounded multi-stage lemma discovery and reuse
+
+**Decision:** Add a deterministic `LemmaRepository` and lifecycle transitions
+for candidate recording, accepted trust promotion, scoped reuse, and
+transitive dependency invalidation. Reuse existing V3.2 constructors,
+V3.3/V3.4 planner/executor/controller stages, Layer-19 exact replay, Layer-25
+formal replay, and the existing explicit structural trust route. Do not add new
+mathematical rules, autonomous research, proof repair, numerics, or runtime
+LLM behavior.
+
+**Measured consequence:** The fresh suite has 30 logical labels and 82
+assertions. It records 21 generated candidates, 1 exact and 1 formal trusted
+lemma, 1 unsupported-open control, 5 trusted promotions, 9 rejected
+promotions, 2 reuse events, 4 dependency edges, 3 invalidations, 2 stale
+consumers, 1 L1/L2 ablation failure, 0 false trusted promotions, 0 false
+falsifications, and 0 negative-control violations. Debug, Release, and
+ASan/UBSan CTest pass 20/20; Lean 4.33.0 passes; V3.1-V3.4 regressions pass;
+three identical V3.5 runs reproduce the metrics digest.
+
+**Reason:** A bounded research episode needs a first-class distinction between
+an interesting generated statement and a reusable trusted premise. A
+dependency-aware repository makes that distinction auditable and allows a
+later production planning step to consume only accepted knowledge.
+
+**Revisit condition:** V3.6 must add a separate capability contract and fresh
+evaluation. This decision does not authorize unbounded research, proof repair,
+verifier feedback loops, learned ranking, physics, numerics, or runtime LLM.
