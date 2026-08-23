@@ -1,0 +1,14 @@
+{
+  "schema": "opforge-v3.8-freeze-v1",
+  "production_commit": "214fd707e56172f19f33016ccd3eadf0ccc9c3b6",
+  "production_tree": "63a1825f5b164ffeb164afd2b5c363f2bbf2de93",
+  "production_include_src_manifest_sha256": "66f0b9e7cd7141bafc48c70cc54d7e38a387f840be58626a8759dedde20ef04a",
+  "control_policy_digest": "v3.8-control-policy.d433e3c00333b284",
+  "scheduling_policy_digest": "v3.8-scheduling-policy.2cc63b41fbf5e2e3",
+  "repair_policy_digest": "v3.8-repair-policy.54edd9b3b192e4cf",
+  "build_configurations": ["Debug CTest", "Release CTest", "ASan/UBSan CTest detect_leaks=0"],
+  "lean": "Lean (version 4.33.0, x86_64-apple-darwin24.6.0, commit d8b18978322de05a8f3dba51ef03cf5461676c17)",
+  "harness_version": "v3.8-harness-v1",
+  "generation_seed": "u38-deterministic-seed-20260823",
+  "manifest_digest": "v3.8-fresh-manifest.8fa7814ef7dab786"
+}
