@@ -28,6 +28,7 @@ struct VerificationProjectionInput {
   VerificationFeedbackKind kind{VerificationFeedbackKind::ProofRejected};
   StableId request_id;
   StableId obligation_id;
+  StableId goal_id;
   semantic::Context context;
   semantic::ValidityRegime regime;
   std::vector<StableId> assumption_scope;

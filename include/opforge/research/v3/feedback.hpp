@@ -31,6 +31,7 @@ struct VerificationFeedback {
   StableId stable_id;
   StableId request_id;
   StableId obligation_id;
+  StableId goal_id;
   VerificationFeedbackKind kind{VerificationFeedbackKind::TimeoutOrBackendUnavailable};
   std::string detail;
   std::vector<std::string> safe_diagnostics;

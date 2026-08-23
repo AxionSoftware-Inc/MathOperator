@@ -20,6 +20,7 @@ struct ResearchSchedulingPolicy {
   bool allow_goal_tasks{true};
   bool allow_lemma_tasks{true};
   bool allow_frontier_tasks{true};
+  bool allow_repair_tasks{true};
   bool allow_reuse_tasks{true};
   bool allow_counterexample_tasks{true};
   // Ordinary ProofObligation and generated-lemma verification are dispatched

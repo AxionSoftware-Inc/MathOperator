@@ -26,6 +26,17 @@ std::string values(std::string tag, const std::vector<T>& input, F function, boo
 }
 
 const GoalRecord* matching_goal(const ResearchState& state, const VerificationFeedback& feedback) {
+  if (!feedback.goal_id.empty()) {
+    const auto find = [&](const auto& goals) -> const GoalRecord* {
+      const auto found = std::find_if(goals.begin(), goals.end(), [&](const auto& goal) {
+        return goal.stable_id == feedback.goal_id;
+      });
+      return found == goals.end() ? nullptr : &*found;
+    };
+    if (const auto* goal = find(state.active_goals)) return goal;
+    if (const auto* goal = find(state.unresolved_goals)) return goal;
+    if (const auto* goal = find(state.solved_goals)) return goal;
+  }
   if (!feedback.affected_identity.empty()) {
     const auto found = std::find_if(state.active_goals.begin(), state.active_goals.end(),
                                     [&](const auto& goal) { return goal.stable_id == feedback.affected_identity; });
@@ -142,6 +153,7 @@ std::string ProofRepairAction::identity_canonical() const {
                                      values("dependencies", dependency_ids,
                                             [](const auto& value) { return value; })};
   if (!feedback_scope_id.empty()) fields.push_back(feedback_scope_id);
+  if (generated_obligation.has_value()) fields.push_back(generated_obligation->target.canonical());
   return list("proof_repair_identity", std::move(fields), false);
 }
 

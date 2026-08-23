@@ -5,6 +5,7 @@
 #include "opforge/research/v3/verification_feedback.hpp"
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -47,6 +48,20 @@ struct VerificationRepairStepRecord {
   std::string canonical() const;
 };
 
+struct VerificationRepairLineage {
+  StableId initial_verification_request_id;
+  StableId feedback_id;
+  StableId target_obligation_id;
+  StableId repair_plan_id;
+  StableId repair_action_id;
+  StableId premise_obligation_id;
+  StableId premise_evidence_id;
+  StableId reverification_request_id;
+  StableId final_discharge_id;
+
+  std::string canonical() const;
+};
+
 struct VerificationRepairEpisodeResult {
   StableId initial_state_id;
   StableId final_state_id;
@@ -62,6 +77,12 @@ struct VerificationRepairEpisodeResult {
   std::vector<ScheduleDecision> decisions;
   std::vector<AgendaReadinessTransition> readiness_transitions;
   std::vector<VerificationRepairStepRecord> steps;
+  std::optional<VerificationRepairLineage> lineage;
+  std::vector<std::string> causal_trace;
+  std::size_t premises_established{0};
+  std::size_t reverification_requests{0};
+  std::size_t obligations_discharged_after_repair{0};
+  std::size_t targets_proved_after_repair{0};
   std::string episode_digest;
 
   void refresh_digest();

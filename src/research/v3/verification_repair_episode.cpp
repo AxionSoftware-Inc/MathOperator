@@ -3,6 +3,7 @@
 #include "opforge/research/v3/lifecycle.hpp"
 #include "opforge/research/v3/validation.hpp"
 #include "opforge/research/v3/verification_dispatch.hpp"
+#include "opforge/research/v3/verification_repair_handoff.hpp"
 
 #include <algorithm>
 #include <sstream>
@@ -132,15 +133,34 @@ std::string VerificationRepairStepRecord::canonical() const {
                                             action, causal_change}, false);
 }
 
+std::string VerificationRepairLineage::canonical() const {
+  return list("verification_repair_lineage", {initial_verification_request_id, feedback_id,
+                                                target_obligation_id,
+                                                repair_plan_id, repair_action_id,
+                                                premise_obligation_id, premise_evidence_id,
+                                                reverification_request_id, final_discharge_id}, false);
+}
+
 std::string VerificationRepairEpisodeResult::canonical() const {
-  return list("verification_repair_episode", {
+  std::vector<std::string> fields = {
       initial_state_id, final_state_id, final_state.canonical(), final_agenda.canonical(),
       to_string(termination), termination_reason, scheduling_policy.canonical(), repair_policy.canonical(),
       resources.canonical(), values("feedback", feedback_events, [](const auto& value) { return value.canonical(); }, false),
       values("repairs", repair_actions, [](const auto& value) { return value.canonical(); }, false),
       values("decisions", decisions, [](const auto& value) { return value.canonical(); }, false),
       values("transitions", readiness_transitions, [](const auto& value) { return value.canonical(); }, false),
-      values("steps", steps, [](const auto& value) { return value.canonical(); }, false)}, false);
+      values("steps", steps, [](const auto& value) { return value.canonical(); }, false)};
+  if (lineage.has_value()) fields.push_back(lineage->canonical());
+  if (!causal_trace.empty()) fields.push_back(values("causal_trace", causal_trace,
+                                                      [](const auto& value) { return value; }, false));
+  if (premises_established != 0 || reverification_requests != 0 ||
+      obligations_discharged_after_repair != 0 || targets_proved_after_repair != 0) {
+    fields.push_back(list("repair_closure_metrics", {std::to_string(premises_established),
+                                                       std::to_string(reverification_requests),
+                                                       std::to_string(obligations_discharged_after_repair),
+                                                       std::to_string(targets_proved_after_repair)}, false));
+  }
+  return list("verification_repair_episode", std::move(fields), false);
 }
 
 void VerificationRepairEpisodeResult::refresh_digest() {
@@ -211,8 +231,17 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
     }
 
     // Feedback is planned only at the beginning of a later loop. This makes
-    // the temporal no-same-step-rewrite rule explicit in the trace.
-    for (const auto& feedback : projected_input.feedback_events) {
+    // the temporal no-same-step-rewrite rule explicit in the trace. In the
+    // autonomous path, the handoff first projects eligible feedback that the
+    // production verifier recorded in state.evidence into a fresh typed
+    // VerificationRepairInput.
+    const auto automatic_input = VerificationRepairHandoff::input_from_recorded_feedback(
+        state, repair_policy);
+    std::vector<VerificationFeedback> planning_feedback = projected_input.feedback_events;
+    planning_feedback.insert(planning_feedback.end(), automatic_input.feedback_events.begin(),
+                             automatic_input.feedback_events.end());
+    for (std::size_t feedback_index = 0; feedback_index < planning_feedback.size(); ++feedback_index) {
+      const auto& feedback = planning_feedback[feedback_index];
       // Positive evidence is consumed by the ordinary ProofObligation route
       // after that obligation is selected.  Planning a repair action for an
       // already discharged result would let bookkeeping starve the proof
@@ -221,6 +250,12 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
       const auto already_planned = std::any_of(state.repair_history.begin(), state.repair_history.end(),
                                                [&](const auto& action) { return action.feedback_id == feedback.stable_id; });
       if (already_planned || !repair_policy.repair_planning_enabled) continue;
+      // Explicit legacy input remains source-compatible. State-owned
+      // autonomous feedback must pass the strict typed eligibility contract.
+      if (feedback_index >= projected_input.feedback_events.size()) {
+        const auto eligibility = VerificationRepairHandoff::evaluate(state, feedback, repair_policy);
+        if (!eligibility.repairable) continue;
+      }
       const auto planned = ProofRepairPlanner{}.plan(state, feedback, repair_policy, iteration);
       if (planned.suppressed) {
         if (planned.suppression_kind == RepairPlanResult::SuppressionKind::Repeat) {
@@ -242,6 +277,21 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
       state = recorded.state;
       result.repair_actions.push_back(planned.action);
       ++result.resources.repair_plans_created;
+      result.causal_trace.push_back("repair_item_created:" + planned.action.stable_id);
+      if (feedback.kind == VerificationFeedbackKind::MissingPremise) {
+        if (!result.lineage.has_value()) {
+          VerificationRepairLineage lineage;
+          lineage.initial_verification_request_id = feedback.request_id;
+          lineage.feedback_id = feedback.stable_id;
+          result.lineage = std::move(lineage);
+        }
+        if (result.lineage->repair_plan_id.empty() &&
+            result.lineage->target_obligation_id == feedback.obligation_id) {
+          result.lineage->repair_plan_id = semantic::deterministic_id(
+              "v3.8c-r-repair-plan", planned.action.identity_canonical());
+          result.lineage->repair_action_id = planned.action.stable_id;
+        }
+      }
     }
 
     auto agenda = scheduler.build_agenda(state, frontier, state.lemma_repository, scheduling_policy);
@@ -304,7 +354,7 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
                                               });
         if (obligation != state.open_proof_obligations.end()) {
           const auto dispatched = dispatch_proof_obligation(state, *obligation);
-          if (dispatched.accepted_evidence || dispatched.exact_counterexample || dispatched.unsupported || dispatched.suspended) {
+          if (dispatched.request_created) {
             generated_feedback = dispatched.feedback;
             feedback = &*generated_feedback;
           }
@@ -319,9 +369,36 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
         if (feedback->kind == VerificationFeedbackKind::CounterexampleFound) ++result.resources.exact_counterexample_events;
         step.feedback_id = feedback->stable_id;
         step.feedback_applied_after_decision = true;
+        result.causal_trace.push_back("verification_feedback_recorded:" + feedback->stable_id);
+        if (generated_feedback.has_value() &&
+            feedback->kind == VerificationFeedbackKind::MissingPremise && !result.lineage.has_value()) {
+          VerificationRepairLineage lineage;
+          lineage.initial_verification_request_id = feedback->request_id;
+          lineage.feedback_id = feedback->stable_id;
+          lineage.target_obligation_id = feedback->obligation_id;
+          result.lineage = std::move(lineage);
+        }
         step.action = applied.applied() ? "verifier feedback recorded after prior scheduling decision"
                                         : "verifier feedback rejected by existing trust/certificate firewall";
-        if (applied.applied()) state = applied.state;
+        if (applied.applied()) {
+          state = applied.state;
+          if (feedback->kind == VerificationFeedbackKind::ObligationDischarged &&
+              result.lineage.has_value()) {
+            if (!result.lineage->premise_obligation_id.empty() &&
+                feedback->obligation_id == result.lineage->premise_obligation_id) {
+              ++result.premises_established;
+              result.lineage->premise_evidence_id = feedback->stable_id;
+              result.causal_trace.push_back("premise_verified:" + feedback->stable_id);
+            } else if (feedback->obligation_id == result.lineage->target_obligation_id) {
+              ++result.reverification_requests;
+              ++result.obligations_discharged_after_repair;
+              result.lineage->reverification_request_id = feedback->request_id;
+              result.lineage->final_discharge_id = feedback->stable_id;
+              result.causal_trace.push_back("reverification_created:" + feedback->request_id);
+              result.causal_trace.push_back("final_discharge:" + feedback->stable_id);
+            }
+          }
+        }
       } else {
         step.action = repair_policy.feedback_projection_enabled ? "verification obligation remains open" :
                                                                     "feedback projection disabled; obligation remains open";
@@ -366,11 +443,17 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
             generated.origin_id = obligation_goal_id;
             generated.refresh_id();
           }
+          const auto generated_obligation_id = generated.id;
           const auto opened = ResearchLifecycle::record_open_obligation(state, obligation_goal_id,
                                                                          std::move(generated));
           if (opened.applied()) {
             state = opened.state;
             ++result.resources.successful_repairs;
+            result.causal_trace.push_back("repair_action_applied:" + action_id);
+            result.causal_trace.push_back("premise_goal_created:" + obligation_goal_id);
+            if (result.lineage.has_value()) {
+              result.lineage->premise_obligation_id = generated_obligation_id;
+            }
           } else {
             ++result.resources.repair_noops;
           }
@@ -384,6 +467,7 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
                                   : action_copy.readiness;
         refresh_action_status(state, completed, completed.readiness);
         step.repair_action_id = action_id;
+        result.causal_trace.push_back("repair_item_selected:" + item->agenda_item_id);
         step.action = "bounded repair action executed after feedback in a later scheduler decision";
       } else {
         step.action = "repair task remains suspended or blocked; unrelated READY work is not reinterpreted";
@@ -398,6 +482,11 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
     previous_agenda = agenda;
     VerificationRepairTermination reached;
     if (terminal_target(state, &reached)) {
+      if (reached == VerificationRepairTermination::TargetProved && result.lineage.has_value() &&
+          !result.lineage->final_discharge_id.empty()) {
+        ++result.targets_proved_after_repair;
+        result.causal_trace.push_back("target_transition:TARGET_PROVED");
+      }
       result.termination = reached;
       result.termination_reason = "accepted evidence reached a terminal lifecycle target after the scheduled step";
       break;

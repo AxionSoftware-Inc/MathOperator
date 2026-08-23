@@ -206,6 +206,10 @@ std::string Judgment::canonical() const {
 
 void ProofObligation::refresh_id() { id = deterministic_id("proof_obligation", canonical()); }
 std::string ProofObligation::canonical() const {
+  if (missing_premise.has_value()) {
+    return list("proof_obligation", {label, target.canonical(), context.canonical(), regime.canonical(),
+                                      missing_premise->canonical()});
+  }
   return list("proof_obligation", {label, target.canonical(), context.canonical(), regime.canonical()});
 }
 

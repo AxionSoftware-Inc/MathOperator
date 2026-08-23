@@ -22,6 +22,7 @@ VerificationFeedback VerificationFeedbackProjector::project(const VerificationPr
   VerificationFeedback result;
   result.request_id = input.request_id;
   result.obligation_id = input.obligation_id;
+  result.goal_id = input.goal_id;
   result.kind = input.kind;
   result.context = input.context;
   result.regime = input.regime;

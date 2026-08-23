@@ -349,6 +349,11 @@ struct ProofObligation {
   // outside the semantic identity so changing the requested evidence level
   // does not create a different mathematical obligation.
   std::string required_evidence{"UNSPECIFIED"};
+  // A verifier may return this typed premise when the obligation cannot yet
+  // be discharged. It is optional so legacy obligations retain their
+  // historical identity and behavior. Declaring it never trusts it; the
+  // premise requires its own accepted evidence.
+  std::optional<Judgment> missing_premise;
 
   void refresh_id();
   std::string canonical() const;

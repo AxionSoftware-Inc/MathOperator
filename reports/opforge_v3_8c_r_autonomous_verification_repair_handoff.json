@@ -1,0 +1,75 @@
+{
+  "report": "OPFORGE_V3_8C_R_AUTONOMOUS_VERIFICATION_REPAIR_HANDOFF",
+  "verdict": "V3_8C_R_AUTONOMOUS_VERIFICATION_REPAIR_HANDOFF_DEMONSTRATED",
+  "evidence_scope": "fresh_development_remediation_only",
+  "base": {
+    "v3_8c_commit": "d42bebae59f0913ecb3592112501d852bea8e989",
+    "v3_8c_tree": "51774aac12e992e67bd93743bc75015b15c755e6"
+  },
+  "historical_v3_8d": {
+    "attempt_1": "V3_8D_ATTEMPT_INVALID_HARNESS_DEFECT",
+    "attempt_2": "NOT_RUN — PRE_MANIFEST_PRODUCTION_CONTRACT_BLOCKER",
+    "new_manifest_created": false
+  },
+  "autonomous_positive": {
+    "scenarios": 71,
+    "assertions": 78,
+    "episode_digest": "v3.7-verification-repair-episode.b4c7208d02b51a1b",
+    "feedback_events": 3,
+    "repair_actions": 1,
+    "repair_attempts": 1,
+    "premises_established": 1,
+    "reverification_requests": 1,
+    "obligations_discharged_after_repair": 1,
+    "targets_proved_after_repair": 1,
+    "scheduler_steps": 4,
+    "termination": "TARGET_PROVED",
+    "lifecycle_termination": "PROVED"
+  },
+  "autonomous_open_control": {
+    "termination": "REPAIR_BUDGET_ENDED",
+    "successful_repairs": 1,
+    "premises_established": 0,
+    "open_obligations_at_end": true,
+    "target_proved": false,
+    "target_falsified": false
+  },
+  "eligibility": {
+    "missing_premise": "repairable_only_when_typed_identity_context_regime_and_scope_are_valid",
+    "type_mismatch": "repairable_only_when_declared_type_repair_policy_allows",
+    "unsupported": "not_repairable",
+    "backend_unavailable": "suspended",
+    "proof_rejected": "not_falsification_and_not_automatically_repairable",
+    "positive_discharge": "terminal_only_with_valid_typed_certificate",
+    "counterexample": "terminal_only_with_exact_replay_valid_certificate"
+  },
+  "suppression": {
+    "exact_repeat": "distinct_and_suppressed_as_REPEAT",
+    "causal_cycle": "distinct_and_suppressed_as_CYCLE",
+    "latest_feedback_only": true,
+    "stale_feedback_retained_as_provenance": true
+  },
+  "checkpoint_replay": {
+    "round_trip": "PASS",
+    "tamper_rejection": "PASS",
+    "empty_input_deterministic_replay": "PASS"
+  },
+  "epistemic_firewalls": {
+    "false_trusted_promotions": 0,
+    "false_falsifications": 0,
+    "negative_control_violations": 0,
+    "numerical_discovery": 0,
+    "runtime_llm": 0,
+    "evaluator_gold_scorer_access": false,
+    "case_id_branches": false,
+    "automatic_theorem_trust": false
+  },
+  "gates": {
+    "debug_ctest": "PASS 28/28",
+    "release_ctest": "PASS 28/28",
+    "asan_ubsan_ctest_including_formal": "PASS 28/28",
+    "lean": "PASS Lean 4.33.0",
+    "git_diff_check": "PASS"
+  },
+  "not_started": ["V3.8D", "V3.9"]
+}

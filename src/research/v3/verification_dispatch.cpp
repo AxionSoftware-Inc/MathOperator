@@ -1,6 +1,8 @@
 #include "opforge/research/v3/verification_dispatch.hpp"
 
 #include <algorithm>
+#include <optional>
+#include <utility>
 
 namespace opforge::research::v3 {
 namespace {
@@ -35,16 +37,35 @@ StableId goal_for(const ResearchState& state, const semantic::ProofObligation& o
   return {};
 }
 
+bool premise_established(const ResearchState& state, const semantic::Judgment& premise) {
+  const auto matches = [&](const auto& judgment) {
+    return judgment.canonical() == premise.canonical();
+  };
+  if (std::any_of(state.problem.knowledge.axioms.begin(), state.problem.knowledge.axioms.end(), matches) ||
+      std::any_of(state.problem.knowledge.trusted_facts.begin(), state.problem.knowledge.trusted_facts.end(), matches) ||
+      std::any_of(state.problem.knowledge.derived_trusted_facts.begin(),
+                  state.problem.knowledge.derived_trusted_facts.end(), matches)) {
+    return true;
+  }
+  return std::any_of(state.solved_goals.begin(), state.solved_goals.end(),
+                     [&](const auto& goal) { return goal.status == GoalStatus::Proved && matches(goal.judgment); });
+}
+
 VerificationFeedback feedback_without_certificate(const ResearchState& state,
                                                   const verification::VerificationRequest& request,
                                                   VerificationFeedbackKind kind,
-                                                  std::string detail) {
+                                                  std::string detail,
+                                                  std::optional<semantic::Judgment> missing_premise = std::nullopt) {
   VerificationProjectionInput input;
   input.kind = kind;
   input.request_id = request.id;
   input.obligation_id = request.obligation_id;
+  const auto obligation = std::find_if(state.open_proof_obligations.begin(), state.open_proof_obligations.end(),
+                                       [&](const auto& value) { return value.id == request.obligation_id; });
+  if (obligation != state.open_proof_obligations.end()) input.goal_id = goal_for(state, *obligation);
   input.context = state.problem.context;
   input.regime = state.problem.context.active_regime;
+  input.missing_premise = std::move(missing_premise);
   input.affected_identity = request.target.id;
   input.scope_id = "evidence-preserving-layer19-dispatch";
   input.backend_id = request.backend_id;
@@ -148,6 +169,21 @@ ProofObligationDispatchResult dispatch_proof_obligation(
     return result;
   }
 
+  // This is the generic verifier-to-repair boundary. A typed premise may be
+  // declared by the proof obligation, but it is never treated as an axiom.
+  // The ordinary verification request is recorded first; the controller may
+  // consume the resulting MissingPremise feedback only in a later scheduler
+  // iteration.
+  if (obligation.missing_premise.has_value() &&
+      !premise_established(state, *obligation.missing_premise)) {
+    result.repairable_feedback = true;
+    result.reason = "typed verifier feedback reports a missing premise; obligation remains OPEN/UNKNOWN";
+    result.feedback = feedback_without_certificate(state, result.request,
+                                                   VerificationFeedbackKind::MissingPremise,
+                                                   result.reason, obligation.missing_premise);
+    return result;
+  }
+
   result.verifier_called = true;
   result.certificate = verification::VerificationOrchestrator{}.verify(
       result.request, state.problem.theory, options.max_verifier_steps);
@@ -168,6 +204,8 @@ ProofObligationDispatchResult dispatch_proof_obligation(
   result.replay_valid = replay.valid;
   if (replay.valid) result.certificate = replay.replayed;
   result.feedback = VerificationFeedbackProjector::from_layer19(result.request, result.certificate);
+  result.feedback.goal_id = result.goal_id;
+  result.feedback.refresh_id();
 
   if (!result.replay_valid) {
     result.reason = replay.reason.empty() ? "Layer-19 certificate replay failed" : replay.reason;

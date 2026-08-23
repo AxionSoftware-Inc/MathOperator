@@ -33,6 +33,7 @@
 #include "opforge/research/v3/scheduling_codec.hpp"
 #include "opforge/research/v3/proof_repair.hpp"
 #include "opforge/research/v3/verification_repair_episode.hpp"
+#include "opforge/research/v3/verification_repair_handoff.hpp"
 #include "opforge/research/v3/verification_repair_controller.hpp"
 #include "opforge/research/v3/verification_repair_codec.hpp"
 #include "opforge/research/v3/state.hpp"

@@ -408,7 +408,8 @@ bool allowed_kind(AgendaItemKind kind, const ResearchSchedulingPolicy& policy) {
     case AgendaItemKind::LemmaVerification: return policy.allow_lemma_tasks;
     case AgendaItemKind::LemmaReuse: return policy.allow_reuse_tasks;
     case AgendaItemKind::FrontierBranch:
-    case AgendaItemKind::SuspendedTask: return policy.allow_frontier_tasks;
+      return policy.allow_frontier_tasks;
+    case AgendaItemKind::SuspendedTask: return policy.allow_repair_tasks;
     case AgendaItemKind::CounterexampleCandidate: return policy.allow_counterexample_tasks;
   }
   return false;
@@ -493,6 +494,7 @@ std::string ResearchSchedulingPolicy::canonical() const {
       allow_counterexample_tasks ? "counterexample_tasks" : "no_counterexample_tasks", scope_id,
       std::to_string(deterministic_seed)};
   if (enable_evidence_preserving_closure) fields.push_back("evidence_preserving_closure_v1");
+  if (!allow_repair_tasks) fields.push_back("no_repair_tasks");
   return list("research_scheduling_policy", std::move(fields), false);
 }
 

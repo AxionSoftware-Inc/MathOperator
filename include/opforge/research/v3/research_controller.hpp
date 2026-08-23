@@ -33,6 +33,14 @@ public:
       const ProofRepairPolicy& repair_policy = {},
       const VerificationRepairInput& input = {}) const;
 
+  // Opt-in production controller path. It starts from ordinary scheduled
+  // proof obligations and consumes only feedback already recorded in the
+  // ResearchState; callers cannot inject a VerificationRepairInput here.
+  VerificationRepairEpisodeResult run_autonomous_verification_feedback_repair_bounded(
+      const ResearchState& initial_state,
+      const ResearchSchedulingPolicy& scheduling_policy = {},
+      const ProofRepairPolicy& repair_policy = {}) const;
+
   bool replay_verification_feedback_repair_matches(
       const ResearchState& initial_state,
       const ResearchSchedulingPolicy& scheduling_policy,

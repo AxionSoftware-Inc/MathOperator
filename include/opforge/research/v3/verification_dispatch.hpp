@@ -23,6 +23,7 @@ struct ProofObligationDispatchResult {
   bool replay_valid{false};
   bool accepted_evidence{false};
   bool exact_counterexample{false};
+  bool repairable_feedback{false};
   bool unsupported{false};
   bool suspended{false};
   StableId goal_id;

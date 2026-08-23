@@ -418,13 +418,14 @@ std::string VerificationFeedback::canonical() const {
   // Keep the V3.1-V3.6 canonical projection stable for legacy feedback while
   // making the V3.7 verifier scope explicit whenever it is supplied.
   if (!context.id.empty() || !regime.id.empty() || !assumption_scope.empty() ||
-      missing_premise.has_value() || !affected_identity.empty() || !scope_id.empty() || !repair_scope_id.empty() || !backend_id.empty() || verifier_iteration != 0 ||
+      missing_premise.has_value() || !goal_id.empty() || !affected_identity.empty() || !scope_id.empty() || !repair_scope_id.empty() || !backend_id.empty() || verifier_iteration != 0 ||
       allow_bounded_continuation) {
     fields.push_back(context.canonical());
     fields.push_back(regime.canonical());
     fields.push_back(canonical_values("assumptions", assumption_scope,
                                       [](const auto& value) { return value; }));
     fields.push_back(missing_premise ? missing_premise->canonical() : "");
+    fields.push_back(goal_id);
     fields.push_back(affected_identity);
     fields.push_back(scope_id);
     fields.push_back(repair_scope_id);
