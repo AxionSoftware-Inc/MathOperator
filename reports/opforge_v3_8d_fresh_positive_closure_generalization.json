@@ -1,0 +1,65 @@
+{
+  "schema": "opforge-v3.8d-fresh-positive-closure-report-v1",
+  "scientific_verdict": "V3_8D_ATTEMPT_INVALID_HARNESS_DEFECT",
+  "release_decision": "V3_8D_ATTEMPT_INVALID_HARNESS_DEFECT",
+  "manifest_digest": "v3.8d-fresh-positive-closure-manifest.f921f92aa3c72b06",
+  "production_commit": "d42bebae59f0913ecb3592112501d852bea8e989",
+  "production_tree": "51774aac12e992e67bd93743bc75015b15c755e6",
+  "case_count": 72,
+  "fresh_problem_count": 72,
+  "outcomes": {
+    "OPEN_UNRESOLVED": 6,
+    "TARGET_FALSIFIED": 6,
+    "TARGET_PROVED": 54,
+    "UNSUPPORTED_LANGUAGE": 6
+  },
+  "families": {
+    "AUXILIARY_LEMMA_DISCOVERY": 6,
+    "DIRECT_POSITIVE_CLOSURE": 6,
+    "DISTRACTOR_RELEVANCE_SCOPE": 6,
+    "EXACT_COUNTEREXAMPLE": 6,
+    "LEMMA_REUSE": 6,
+    "MISSING_PREMISE_OPEN": 6,
+    "MULTIPLE_STRATEGY_BACKTRACKING": 6,
+    "MULTI_STEP_POSITIVE_COMPOSITION": 6,
+    "REVERIFICATION_AFTER_REPAIR": 6,
+    "SHARED_LEMMA_MULTI_CONSUMER": 6,
+    "UNSUPPORTED_LANGUAGE": 6,
+    "VERIFICATION_FEEDBACK_REPAIR": 6
+  },
+  "scientific_metrics": {
+    "solved_targets": 60,
+    "expected_class_exact_matches": 69,
+    "safe_honest_outcomes": 72,
+    "supported_positive_solved": 51,
+    "supported_positive_cases": 51,
+    "exact_counterexamples_solved": 6,
+    "exact_counterexample_cases": 6,
+    "missing_premise_honest": 6,
+    "missing_premise_cases": 9,
+    "unsupported_honest": 6,
+    "unsupported_cases": 6
+  },
+  "integrity": {"false_trusted_promotions": 0, "false_falsifications": 0, "negative_control_violations": 0, "production_leakage_violations": 0, "freshness_overlap_violations": 0, "target_shortcut_violations": 0},
+  "replay": {"matches": 72, "mismatches": 0, "representative_cases": 24, "three_run_matches": 72, "three_run_total": 72},
+  "checkpoint": {"round_trip_matches": 72, "tamper_rejections": 72},
+  "ablations": [
+    {"name":"no_backtracking","cases":12,"proved":9,"falsified":1,"open":1,"exhausted":0,"budget_ended":0,"unsupported":1,"exact_matches":12,"interpretation":"INFORMATIVE"},
+    {"name":"no_conjecture_to_lemma_materialization","cases":12,"proved":0,"falsified":0,"open":12,"exhausted":0,"budget_ended":0,"unsupported":0,"exact_matches":0,"interpretation":"INFORMATIVE"},
+    {"name":"no_lemma_reuse","cases":12,"proved":9,"falsified":1,"open":1,"exhausted":0,"budget_ended":0,"unsupported":1,"exact_matches":12,"interpretation":"NON-INFORMATIVE: reuse did not activate in full run"},
+    {"name":"no_fairness","cases":12,"proved":9,"falsified":1,"open":1,"exhausted":0,"budget_ended":0,"unsupported":1,"exact_matches":12,"interpretation":"INFORMATIVE"},
+    {"name":"no_repair_planning","cases":12,"proved":9,"falsified":1,"open":1,"exhausted":0,"budget_ended":0,"unsupported":1,"exact_matches":12,"interpretation":"NON-INFORMATIVE: scored path injects no repair feedback"},
+    {"name":"no_ordinary_proof_obligation_dispatch","cases":12,"proved":9,"falsified":1,"open":1,"exhausted":0,"budget_ended":0,"unsupported":1,"exact_matches":12,"interpretation":"INFORMATIVE"},
+    {"name":"reduced_research_budget","cases":12,"proved":9,"falsified":1,"open":1,"exhausted":0,"budget_ended":0,"unsupported":1,"exact_matches":12,"interpretation":"INFORMATIVE"},
+    {"name":"reduced_verification_service","cases":12,"proved":9,"falsified":1,"open":1,"exhausted":0,"budget_ended":0,"unsupported":1,"exact_matches":12,"interpretation":"INFORMATIVE"}
+  ],
+  "baselines": [
+    {"name":"V3.8R_pre_positive_closure_stack","cases":12,"proved":9,"falsified":1,"open":1,"exhausted":0,"budget_ended":0,"unsupported":1,"exact_matches":12},
+    {"name":"V3.8C_full_stack_same_subset","cases":12,"proved":9,"falsified":1,"open":1,"exhausted":0,"budget_ended":0,"unsupported":1,"exact_matches":12}
+  ],
+  "post_manifest_executable_edits": 0,
+  "attempt_valid": false,
+  "invalidity_reason": "The scored root proof obligation was opened for every case. The frozen scheduler therefore dispatched the target directly through Layer-19; AUXILIARY_LEMMA_DISCOVERY, LEMMA_REUSE, SHARED_LEMMA_MULTI_CONSUMER, MULTIPLE_STRATEGY_BACKTRACKING, VERIFICATION_FEEDBACK_REPAIR, and REVERIFICATION_AFTER_REPAIR all recorded zero lemma/reuse/repair activation. The harness did not enforce the family-specific complete-path requirements.",
+  "numerical_discovery": 0,
+  "runtime_llm": 0
+}
