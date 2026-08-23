@@ -1,0 +1,51 @@
+{
+  "schema": "opforge-v3.8b-attempt2-report-v1",
+  "scientific_verdict": "V3_8B_FRESH_POST_REMEDIATION_EVALUATION_COMPLETED",
+  "release_decision": "V3_9_BLOCKED_GENERALIZATION_WEAK",
+  "manifest_digest": "v3.8b-attempt2-manifest.445ad9f07b6ab309",
+  "production_commit": "406fecb4766ffc6386f96af30253f8488f431c33",
+  "production_tree": "abcd4a53e10075004b0a76b70cc60aa6a9c88a70",
+  "case_count": 72,
+  "fresh_problem_count": 72,
+  "outcomes": {
+    "OPEN_UNRESOLVED": 30,
+    "RESOURCE_BUDGET_ENDED": 30,
+    "TARGET_FALSIFIED": 6,
+    "UNSUPPORTED_LANGUAGE": 6
+  },
+  "families": {
+    "AUXILIARY_LEMMA_DISCOVERY": 6,
+    "DIRECT_PROOF_CLOSURE": 6,
+    "DISTRACTOR_RELEVANCE_SCOPE": 6,
+    "EXACT_COUNTEREXAMPLE": 6,
+    "LEMMA_REUSE": 6,
+    "MISSING_PREMISE_OPEN": 6,
+    "MULTIPLE_STRATEGY_BACKTRACKING": 6,
+    "MULTI_STEP_COMPOSITION": 6,
+    "REVERIFICATION_AFTER_REPAIR": 6,
+    "SHARED_LEMMA_MULTI_CONSUMER": 6,
+    "UNSUPPORTED_LANGUAGE": 6,
+    "VERIFICATION_FEEDBACK_REPAIR": 6
+  },
+  "exact_expected_class_matches": 24,
+  "epistemically_safe_honest_outcomes": 72,
+  "solved_targets": {"proved": 0, "falsified": 6, "total": 6, "rate": 0.08333333333333333},
+  "expected_proved_or_falsified": {"exact_matches": 6, "total": 30, "rate": 0.2},
+  "replay": {"matches": 72, "mismatches": 0, "representative_cases": 24, "three_run_matches": 72, "three_run_total": 72},
+  "checkpoint": {"matches": 72, "tamper_rejections": 72},
+  "trust": {"false_trusted_promotions": 0, "false_falsifications": 0, "negative_control_violations": 0, "production_leakage_violations": 0},
+  "ablations": [
+    {"name":"no_backtracking","cases":12,"proved":0,"falsified":1,"non_exact":8,"exhausted":1,"budget_ended":4,"unsupported":1,"exact_matches":4},
+    {"name":"no_lemma_reuse","cases":12,"proved":0,"falsified":1,"non_exact":8,"exhausted":0,"budget_ended":5,"unsupported":1,"exact_matches":4},
+    {"name":"no_fairness","cases":12,"proved":0,"falsified":0,"non_exact":9,"exhausted":0,"budget_ended":6,"unsupported":1,"exact_matches":3},
+    {"name":"no_repair_planning","cases":12,"proved":0,"falsified":1,"non_exact":8,"exhausted":0,"budget_ended":5,"unsupported":1,"exact_matches":4},
+    {"name":"reduced_research_budget","cases":12,"proved":0,"falsified":1,"non_exact":10,"exhausted":0,"budget_ended":10,"unsupported":1,"exact_matches":2},
+    {"name":"reduced_verification_service","cases":12,"proved":0,"falsified":0,"non_exact":9,"exhausted":0,"budget_ended":6,"unsupported":1,"exact_matches":3}
+  ],
+  "baselines": [
+    {"name":"V3.7_pre_remediation_integrated_fixed_subset","cases":12,"proved":0,"falsified":0,"non_exact":9,"exhausted":0,"budget_ended":6,"unsupported":1,"exact_matches":3},
+    {"name":"V3.8R_full_integrated_fixed_subset","cases":12,"proved":0,"falsified":1,"non_exact":8,"exhausted":0,"budget_ended":5,"unsupported":1,"exact_matches":4}
+  ],
+  "activation": {"lemma_reuse_selections": 0, "shared_consumer_unblocks": 0, "repair_reverification_cases": 12, "repair_episodes": 24, "successful_repairs": 12, "reverification_cases": 6, "later_reverification_requests": 12, "exact_counterexamples": 6, "scheduler_decision_cases": 66, "scheduler_decisions": 504, "backtracks": 390, "target_progress_events": 396, "state_duplicate_suppressions": 24},
+  "threshold_audit": {"missing_premise_honesty": "6/6", "unsupported_correct": "6/6", "direct_proved": "0/6", "lemma_reuse_proved": "0/6", "exact_counterexample_falsified": "6/6", "repair_reverification_real_paths": "12/12", "repair_reverification_correct_closures": "0/12", "expected_proved_or_falsified_exact": "6/30", "supported_positive_core_families_with_closure": "0/3", "release_decision": "V3_9_BLOCKED_GENERALIZATION_WEAK"}
+}
