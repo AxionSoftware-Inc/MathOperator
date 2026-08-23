@@ -24,6 +24,9 @@ const char* to_string(VerificationRepairTermination value);
 
 struct VerificationRepairInput {
   std::vector<VerificationFeedback> feedback_events;
+  // Optional explicit controller projection. If set, it must equal the
+  // active ProofRepairPolicy scope; no scope compatibility is guessed.
+  std::string repair_scope_projection;
 
   std::string canonical() const;
 };

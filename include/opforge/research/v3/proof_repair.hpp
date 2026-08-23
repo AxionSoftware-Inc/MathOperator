@@ -40,6 +40,8 @@ struct RepairResourceUsage {
   std::size_t repair_attempts{0};
   std::size_t successful_repairs{0};
   std::size_t repair_noops{0};
+  std::size_t repair_repeat_suppressions{0};
+  std::size_t repair_cycle_suppressions{0};
   std::size_t repair_suspensions{0};
   std::size_t backend_retry_events{0};
   std::size_t exact_counterexample_events{0};
@@ -76,6 +78,7 @@ struct ProofRepairAction {
   semantic::Context context;
   semantic::ValidityRegime regime;
   std::string scope_id;
+  std::string feedback_scope_id;
   std::vector<StableId> assumption_scope;
   std::vector<StableId> dependency_ids;
   std::optional<semantic::ProofObligation> generated_obligation;
@@ -91,6 +94,7 @@ struct ProofRepairAction {
 struct RepairPlanResult {
   bool planned{false};
   bool suppressed{false};
+  enum class SuppressionKind { None, Repeat, Cycle } suppression_kind{SuppressionKind::None};
   std::string reason;
   ProofRepairAction action;
 };
@@ -103,6 +107,7 @@ public:
                         std::size_t scheduler_iteration = 0) const;
 
   static bool is_repeat(const ResearchState& state, const ProofRepairAction& action);
+  static bool is_cycle(const ResearchState& state, const ProofRepairAction& action);
 };
 
 }  // namespace opforge::research::v3

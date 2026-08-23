@@ -1,5 +1,7 @@
 #include "opforge/research/v3/generator.hpp"
 
+#include "opforge/research/v3/relation_contract.hpp"
+
 #include "opforge/research/v3/generation_relevance.hpp"
 #include "opforge/research/v3/validation.hpp"
 
@@ -302,12 +304,12 @@ void rejected_attempt(GeneratorContext& context, GenerationSchema schema, Failur
 
 bool candidate_is_target_restatement(const GeneratorContext& context, const semantic::Judgment& statement) {
   if (context.state.problem.question.target_judgment &&
-      statement.canonical() == context.state.problem.question.target_judgment->canonical()) return true;
-  auto copy = context.state;
-  for (const auto& goal : copy.active_goals)
-    if (statement.canonical() == goal.judgment.canonical()) return true;
-  for (const auto& goal : copy.unresolved_goals)
-    if (statement.canonical() == goal.judgment.canonical()) return true;
+      judgments_equivalent_under_contract(context.state.problem, statement,
+                                          *context.state.problem.question.target_judgment)) return true;
+  for (const auto& goal : context.state.active_goals)
+    if (judgments_equivalent_under_contract(context.state.problem, statement, goal.judgment)) return true;
+  for (const auto& goal : context.state.unresolved_goals)
+    if (judgments_equivalent_under_contract(context.state.problem, statement, goal.judgment)) return true;
   return false;
 }
 
@@ -362,6 +364,21 @@ bool emit_candidate(GeneratorContext& context, GenerationSchema schema, semantic
   }
 
   const bool target_restatement = candidate_is_target_restatement(context, statement);
+  // Legacy V3.2 fixtures intentionally exercise direct target-restatement
+  // rejection. The new target boundary is opt-in through a declared
+  // ResearchProblem relation contract, so those historical identities remain
+  // byte-for-byte stable while contracted targets can be retained as proof
+  // obligations.
+  const bool contracted_target = std::any_of(
+      context.state.problem.relation_contracts.begin(), context.state.problem.relation_contracts.end(),
+      [&](const auto& contract) {
+        if (contract.relation_name == statement.relation_name) return true;
+        if (context.state.problem.question.target_judgment &&
+            contract.relation_name == context.state.problem.question.target_judgment->relation_name) return true;
+        return std::any_of(context.state.active_goals.begin(), context.state.active_goals.end(),
+                           [&](const auto& goal) { return contract.relation_name == goal.judgment.relation_name; });
+      });
+  const bool structural_target = target_restatement && contracted_target && !dependencies.empty();
   const auto operator_ids = statement_operator_ids(statement);
   const bool relevant = contains_any(operator_ids, context.goal_operators) ||
                         contains_any(operator_ids, context.relevant_operators) ||
@@ -373,7 +390,7 @@ bool emit_candidate(GeneratorContext& context, GenerationSchema schema, semantic
                             std::move(visible_facts), std::move(expressions));
     return false;
   }
-  if (target_restatement) {
+  if (target_restatement && !structural_target) {
     ++context.result.metrics.target_restatements_rejected;
     GenerationAttempt attempt;
     attempt.schema = schema;
@@ -391,6 +408,12 @@ bool emit_candidate(GeneratorContext& context, GenerationSchema schema, semantic
     return false;
   }
 
+  // A target-shaped construction with visible dependencies is retained as a
+  // structural result, but it always receives a proof obligation below. This
+  // is the explicit structural-to-target boundary: structure never closes a
+  // target by itself.
+  const bool effective_open = structural_target ? false : open;
+
   Conjecture conjecture;
   conjecture.statement = std::move(statement);
   conjecture.required_context = context.state.problem.context;
@@ -399,14 +422,14 @@ bool emit_candidate(GeneratorContext& context, GenerationSchema schema, semantic
   conjecture.generation_schema = to_string(schema);
   conjecture.visible_fact_ids = visible_facts;
   conjecture.constructed_expressions = expressions;
-  conjecture.target_restatement = false;
-  conjecture.intermediate_claim = true;
+  conjecture.target_restatement = structural_target;
+  conjecture.intermediate_claim = !structural_target;
   conjecture.dependencies = dependencies;
   conjecture.provenance = generation_provenance(context, schema, visible_facts);
   conjecture.novelty = classify_novelty(context, conjecture.statement);
   conjecture.utility = utility;
-  conjecture.status = open ? ConjectureStatus::Open : ConjectureStatus::StructurallySupported;
-  conjecture.evidence = open ? EvidenceStatus::None : EvidenceStatus::Structural;
+  conjecture.status = effective_open ? ConjectureStatus::Open : ConjectureStatus::StructurallySupported;
+  conjecture.evidence = effective_open ? EvidenceStatus::None : EvidenceStatus::Structural;
   conjecture.statement.status = semantic::EpistemicStatus::StructuralCandidate;
   conjecture.statement.refresh_id();
   conjecture.refresh_id();
@@ -448,7 +471,7 @@ bool emit_candidate(GeneratorContext& context, GenerationSchema schema, semantic
     return false;
   }
 
-  if (open && !context.policy.retain_open_candidates) {
+  if (effective_open && !context.policy.retain_open_candidates) {
     ++context.result.metrics.pre_generation_branches_avoided;
     append_rejected_attempt(context, schema, FailureReason::MissingPremise,
                             "open candidate is disabled by policy", visible_facts, expressions);
@@ -457,24 +480,24 @@ bool emit_candidate(GeneratorContext& context, GenerationSchema schema, semantic
   if (conjecture.novelty == NoveltyStatus::GenuineStructuralCandidate) ++context.result.metrics.novelty_candidates;
   ++context.result.metrics.generated_candidates;
   ++context.result.metrics.unique_conjectures;
-  if (open) ++context.result.metrics.open_candidates;
+  if (effective_open) ++context.result.metrics.open_candidates;
   GenerationAttempt attempt;
   attempt.schema = schema;
-  attempt.status = open ? GenerationAttemptStatus::Open : GenerationAttemptStatus::Generated;
+  attempt.status = effective_open ? GenerationAttemptStatus::Open : GenerationAttemptStatus::Generated;
   attempt.candidate_id = conjecture.stable_id;
   attempt.statement_canonical = conjecture.statement.canonical();
   attempt.reason = conjecture.generation_reason;
   attempt.visible_fact_ids = visible_facts;
   attempt.constructed_expressions = expressions;
-  attempt.intermediate_claim = true;
-  if (open) ++context.result.metrics.unknown_decisions;
-  if (open && !context.policy.retain_unknown_candidates) {
+  attempt.intermediate_claim = !structural_target;
+  if (effective_open) ++context.result.metrics.unknown_decisions;
+  if (effective_open && !context.policy.retain_unknown_candidates) {
     ++context.result.metrics.pre_generation_branches_avoided;
     append_rejected_attempt(context, schema, FailureReason::UnsupportedLanguage,
                             "unknown/open candidate disabled by policy", visible_facts, expressions);
     return false;
   }
-  if (open) context.result.rejected_generation_attempts.push_back(attempt);
+  if (effective_open) context.result.rejected_generation_attempts.push_back(attempt);
 
   const auto obligation = make_obligation(context, conjecture, std::move(obligation_label),
                                            std::move(obligation_reason));

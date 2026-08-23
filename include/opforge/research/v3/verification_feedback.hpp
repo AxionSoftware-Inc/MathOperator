@@ -33,6 +33,7 @@ struct VerificationProjectionInput {
   std::vector<StableId> assumption_scope;
   StableId affected_identity;
   std::string scope_id;
+  std::string repair_scope_id;
   std::string backend_id;
   std::vector<VerificationDiagnosticCode> diagnostics;
   std::optional<verification::VerificationRequest> request;
@@ -44,6 +45,8 @@ struct VerificationProjectionInput {
 class VerificationFeedbackProjector {
 public:
   static VerificationFeedback project(const VerificationProjectionInput& input);
+  static VerificationFeedback project_to_repair_scope(const VerificationFeedback& feedback,
+                                                      const std::string& active_scope_id);
   static VerificationFeedback from_layer19(const verification::VerificationRequest& request,
                                            const verification::VerificationCertificate& certificate,
                                            std::size_t verifier_iteration = 0);

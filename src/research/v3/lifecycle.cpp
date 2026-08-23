@@ -291,10 +291,38 @@ TransitionResult apply_command(const ResearchState& input, TransitionCommand com
         return rejected(state, TransitionStatus::InvalidPrerequisite, "feedback target goal does not exist");
       }
       if (command.feedback->kind == VerificationFeedbackKind::ObligationDischarged) {
+        const auto obligation = std::find_if(state.open_proof_obligations.begin(),
+                                             state.open_proof_obligations.end(),
+                                             [&](const auto& item) {
+                                               return item.id == command.feedback->obligation_id;
+                                             });
         const bool has_plan = std::any_of(state.proof_plans.begin(), state.proof_plans.end(),
-                                          [&](const auto& plan) { return !plan.invalidated; });
-        if (!has_plan) return rejected(state, TransitionStatus::EpistemicViolation,
-                                      "a discharged obligation requires a non-invalidated proof plan");
+                                          [&](const auto& plan) {
+                                            return !plan.invalidated &&
+                                                   std::find(plan.obligation_ids.begin(), plan.obligation_ids.end(),
+                                                             command.feedback->obligation_id) != plan.obligation_ids.end();
+                                          });
+        if (obligation == state.open_proof_obligations.end() || !has_plan) {
+          return rejected(state, TransitionStatus::EpistemicViolation,
+                          "a discharged obligation requires its matching open obligation and proof plan");
+        }
+        if ((!command.feedback->context.id.empty() &&
+             command.feedback->context.canonical() != state.problem.context.canonical()) ||
+            (!command.feedback->regime.id.empty() &&
+             command.feedback->regime.canonical() != state.problem.context.active_regime.canonical())) {
+          return rejected(state, TransitionStatus::EpistemicViolation,
+                          "discharged verification context or regime does not match the active goal");
+        }
+        if (target_goal && obligation->target.canonical() != target_goal->judgment.canonical()) {
+          return rejected(state, TransitionStatus::EpistemicViolation,
+                          "discharged obligation target does not match the active goal");
+        }
+        if (command.feedback->verification_request.has_value() &&
+            (!target_goal || command.feedback->verification_request->target.canonical() !=
+                                  target_goal->judgment.canonical())) {
+          return rejected(state, TransitionStatus::EpistemicViolation,
+                          "discharged verification request target does not match the active goal");
+        }
         if (!command.target_id.empty()) set_goal_status(state, command.target_id, GoalStatus::Proved,
                                                          {command.feedback->stable_id}, "verification discharged");
       } else if (command.feedback->kind == VerificationFeedbackKind::CounterexampleFound) {
@@ -413,6 +441,21 @@ TransitionResult apply_command(const ResearchState& input, TransitionCommand com
           command.target_id, state.problem.context, state.problem.context.active_regime,
           visible_assumptions, command.lemma_consumer->branch_scope, *command.lemma_consumer);
       if (!reused.accepted) return rejected(state, TransitionStatus::EpistemicViolation, reused.reason);
+      // Reuse is a causal transition, not merely an audit log entry. Remove
+      // the consumed trusted premise from matching consumer goals so the
+      // scheduler can observe that those goals are unblocked. This never
+      // marks a goal proved; proof closure still requires verification.
+      if (!command.lemma_consumer->goal_id.empty()) {
+        if (auto* consumer_goal = find_goal(state, command.lemma_consumer->goal_id)) {
+          consumer_goal->dependencies.erase(
+              std::remove(consumer_goal->dependencies.begin(), consumer_goal->dependencies.end(),
+                          command.target_id),
+              consumer_goal->dependencies.end());
+          if (consumer_goal->status == GoalStatus::Active && consumer_goal->dependencies.empty()) {
+            consumer_goal->reason = "trusted lemma reuse removed one required premise; verification remains open";
+          }
+        }
+      }
       state.provenance_graph.add_edge({"", command.target_id,
                                        command.lemma_consumer->goal_id, TraceEdgeKind::Reuses});
       break;

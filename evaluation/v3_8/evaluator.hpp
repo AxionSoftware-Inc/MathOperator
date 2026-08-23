@@ -29,6 +29,14 @@ struct CaseResult {
   std::size_t feedback_events{0};
   std::size_t repair_attempts{0};
   std::size_t successful_repairs{0};
+  std::size_t repair_noops{0};
+  std::size_t repair_repeat_suppressions{0};
+  std::size_t repair_cycle_suppressions{0};
+  std::size_t agenda_duplicate_suppressions{0};
+  std::size_t state_duplicate_suppressions{0};
+  // Legacy aggregate retained only as an explicitly named compatibility
+  // projection: it excludes repair no-ops and counts only duplicate states
+  // and agenda items.
   std::size_t duplicate_suppressions{0};
   std::size_t cycle_suppressions{0};
   std::size_t structural_budget{0};

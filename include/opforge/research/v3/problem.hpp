@@ -1,6 +1,7 @@
 #pragma once
 
 #include "opforge/research/v3/model.hpp"
+#include "opforge/research/v3/relation_contract.hpp"
 
 #include <optional>
 #include <string>
@@ -59,6 +60,7 @@ struct ResearchProblem {
   ResearchQuestion question;
   ResearchScope scope;
   ResearchPolicy policy;
+  std::vector<RelationContract> relation_contracts;
   ResearchKnowledge knowledge;
   ResearchMetadata metadata;
 

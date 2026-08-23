@@ -31,6 +31,7 @@ struct ResearchSchedulingPolicy {
 
 struct ScheduleDecisionKey {
   int runnable_rank{1};
+  int bounded_service_rank{1};
   int target_critical_rank{1};
   int newly_unblocked_rank{1};
   std::size_t downstream_impact{0};

@@ -12,6 +12,7 @@
 #include "opforge/research/v3/lifecycle.hpp"
 #include "opforge/research/v3/lemma.hpp"
 #include "opforge/research/v3/problem.hpp"
+#include "opforge/research/v3/relation_contract.hpp"
 #include "opforge/research/v3/result.hpp"
 #include "opforge/research/v3/serialization.hpp"
 #include "opforge/research/v3/generation.hpp"

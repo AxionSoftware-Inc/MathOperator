@@ -159,23 +159,25 @@ void add_lemma_items(ResearchAgenda& agenda, const ResearchState& state,
     candidate.refresh_id();
     agenda.add(std::move(candidate));
 
-    if (lemma.trusted || lemma.lifecycle == LemmaLifecycleState::Invalidated) continue;
-    AgendaItem verification;
-    verification.item_kind = AgendaItemKind::LemmaVerification;
-    verification.related_lemma_ids = {lemma.lemma_id};
-    verification.dependency_ids = lemma.proof_obligations.empty()
-                                      ? std::vector<StableId>{}
-                                      : std::vector<StableId>{lemma.proof_obligations.front().id};
-    verification.consumer_ids.reserve(lemma.consumers.size());
-    for (const auto& consumer : lemma.consumers) verification.consumer_ids.push_back(consumer.goal_id);
-    verification.relevance.blocked_consumers = lemma.consumers.size();
-    verification.relevance.downstream_fanout = lemma.consumers.size();
-    verification.resource_estimate.verification_requests = 1;
-    fill_common(verification, state, repository, verification.dependency_ids, lemma.branch_scope);
-    if (!lemma.proof_obligations.empty()) verification.readiness = AgendaReadiness::Ready;
-    if (!policy.schedule_verification_tasks) verification.readiness = AgendaReadiness::Suspended;
-    verification.refresh_id();
-    agenda.add(std::move(verification));
+    if (lemma.lifecycle == LemmaLifecycleState::Invalidated) continue;
+    if (!lemma.trusted) {
+      AgendaItem verification;
+      verification.item_kind = AgendaItemKind::LemmaVerification;
+      verification.related_lemma_ids = {lemma.lemma_id};
+      verification.dependency_ids = lemma.proof_obligations.empty()
+                                        ? std::vector<StableId>{}
+                                        : std::vector<StableId>{lemma.proof_obligations.front().id};
+      verification.consumer_ids.reserve(lemma.consumers.size());
+      for (const auto& consumer : lemma.consumers) verification.consumer_ids.push_back(consumer.goal_id);
+      verification.relevance.blocked_consumers = lemma.consumers.size();
+      verification.relevance.downstream_fanout = lemma.consumers.size();
+      verification.resource_estimate.verification_requests = 1;
+      fill_common(verification, state, repository, verification.dependency_ids, lemma.branch_scope);
+      if (!lemma.proof_obligations.empty()) verification.readiness = AgendaReadiness::Ready;
+      if (!policy.schedule_verification_tasks) verification.readiness = AgendaReadiness::Suspended;
+      verification.refresh_id();
+      agenda.add(std::move(verification));
+    }
 
     if (lemma.trusted && policy.allow_reuse_tasks) {
       AgendaItem reuse;
@@ -347,9 +349,16 @@ bool allowed_kind(AgendaItemKind kind, const ResearchSchedulingPolicy& policy) {
 
 bool better(const AgendaItem& left, const AgendaItem& right,
             const ResearchSchedulingPolicy& policy) {
+  const auto service_due = [&](const AgendaItem& item) {
+    const bool verification_item = item.item_kind == AgendaItemKind::LemmaVerification ||
+                                   item.item_kind == AgendaItemKind::ProofObligation;
+    return policy.enable_fairness && policy.max_deferrals != 0 && verification_item &&
+           item.deferral_count >= policy.max_deferrals;
+  };
   const auto make_key = [&](const AgendaItem& item) {
     ScheduleDecisionKey key;
     key.runnable_rank = item.readiness == AgendaReadiness::Ready ? 0 : 1;
+    key.bounded_service_rank = service_due(item) ? 0 : 1;
     key.target_critical_rank = item.relevance.target_critical ? 0 : 1;
     key.newly_unblocked_rank = item.relevance.newly_unblocked ? 0 : 1;
     key.downstream_impact = item.relevance.downstream_fanout + item.relevance.blocked_consumers;
@@ -363,6 +372,7 @@ bool better(const AgendaItem& left, const AgendaItem& right,
   const auto a = make_key(left);
   const auto b = make_key(right);
   if (a.runnable_rank != b.runnable_rank) return a.runnable_rank < b.runnable_rank;
+  if (a.bounded_service_rank != b.bounded_service_rank) return a.bounded_service_rank < b.bounded_service_rank;
   if (a.fairness_rank != b.fairness_rank) return a.fairness_rank < b.fairness_rank;
   if (a.target_critical_rank != b.target_critical_rank) return a.target_critical_rank < b.target_critical_rank;
   if (a.newly_unblocked_rank != b.newly_unblocked_rank) return a.newly_unblocked_rank < b.newly_unblocked_rank;
@@ -376,6 +386,10 @@ bool better(const AgendaItem& left, const AgendaItem& right,
 ScheduleDecisionKey decision_key(const AgendaItem& item, const ResearchSchedulingPolicy& policy) {
   ScheduleDecisionKey key;
   key.runnable_rank = item.readiness == AgendaReadiness::Ready ? 0 : 1;
+  const bool verification_item = item.item_kind == AgendaItemKind::LemmaVerification ||
+                                 item.item_kind == AgendaItemKind::ProofObligation;
+  key.bounded_service_rank = policy.enable_fairness && policy.max_deferrals != 0 && verification_item &&
+                             item.deferral_count >= policy.max_deferrals ? 0 : 1;
   key.target_critical_rank = item.relevance.target_critical ? 0 : 1;
   key.newly_unblocked_rank = item.relevance.newly_unblocked ? 0 : 1;
   key.downstream_impact = item.relevance.downstream_fanout + item.relevance.blocked_consumers;
@@ -415,7 +429,8 @@ std::string ResearchSchedulingPolicy::canonical() const {
 
 std::string ScheduleDecisionKey::canonical() const {
   return list("schedule_decision_key", {
-      std::to_string(runnable_rank), std::to_string(target_critical_rank),
+      std::to_string(runnable_rank), std::to_string(bounded_service_rank),
+      std::to_string(target_critical_rank),
       std::to_string(newly_unblocked_rank), std::to_string(downstream_impact),
       std::to_string(trusted_coverage), std::to_string(structural_cost),
       std::to_string(fairness_rank), std::to_string(age), canonical_item_id}, false);
@@ -468,7 +483,7 @@ ResearchAgenda ResearchScheduler::update_agenda(const ResearchAgenda& previous,
     const auto* old = previous.find_identity(item.canonical_identity);
     if (!old) continue;
     item.age = old->age + 1;
-    item.deferral_count = old->deferral_count;
+    item.deferral_count = std::min(policy.max_deferrals, old->deferral_count + 1);
     if (old->readiness != item.readiness) {
       if (old->readiness == AgendaReadiness::Suspended && item.readiness == AgendaReadiness::Ready) {
         item.relevance.newly_unblocked = true;

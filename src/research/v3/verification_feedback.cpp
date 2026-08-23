@@ -28,6 +28,7 @@ VerificationFeedback VerificationFeedbackProjector::project(const VerificationPr
   result.assumption_scope = input.assumption_scope;
   result.affected_identity = input.affected_identity;
   result.scope_id = input.scope_id;
+  result.repair_scope_id = input.repair_scope_id;
   result.backend_id = input.backend_id;
   result.verifier_iteration = input.verifier_iteration;
   result.allow_bounded_continuation = true;
@@ -39,6 +40,16 @@ VerificationFeedback VerificationFeedbackProjector::project(const VerificationPr
   std::sort(result.safe_diagnostics.begin(), result.safe_diagnostics.end());
   result.safe_diagnostics.erase(std::unique(result.safe_diagnostics.begin(), result.safe_diagnostics.end()),
                                 result.safe_diagnostics.end());
+  result.refresh_id();
+  return result;
+}
+
+VerificationFeedback VerificationFeedbackProjector::project_to_repair_scope(
+    const VerificationFeedback& feedback, const std::string& active_scope_id) {
+  VerificationFeedback result = feedback;
+  // The originating verifier scope remains in scope_id. This field records
+  // an explicit controller decision and is never inferred from a name.
+  result.repair_scope_id = active_scope_id;
   result.refresh_id();
   return result;
 }

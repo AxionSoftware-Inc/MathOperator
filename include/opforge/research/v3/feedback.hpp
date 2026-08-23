@@ -38,7 +38,11 @@ struct VerificationFeedback {
   semantic::ValidityRegime regime;
   std::vector<StableId> assumption_scope;
   StableId affected_identity;
+  // scope_id is the verifier's originating scope. repair_scope_id is present
+  // only after an explicit controller projection into the active repair
+  // scope; the two are never inferred by string similarity.
   std::string scope_id;
+  std::string repair_scope_id;
   std::string backend_id;
   std::size_t verifier_iteration{0};
   bool allow_bounded_continuation{false};

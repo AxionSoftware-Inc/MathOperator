@@ -97,6 +97,8 @@ std::string RepairResourceUsage::canonical() const {
   return list("repair_resources", {std::to_string(verification_feedback_events),
                                     std::to_string(repair_plans_created), std::to_string(repair_attempts),
                                     std::to_string(successful_repairs), std::to_string(repair_noops),
+                                    std::to_string(repair_repeat_suppressions),
+                                    std::to_string(repair_cycle_suppressions),
                                     std::to_string(repair_suspensions), std::to_string(backend_retry_events),
                                     std::to_string(exact_counterexample_events),
                                     std::to_string(repair_budget_exhausted)}, false);
@@ -104,7 +106,8 @@ std::string RepairResourceUsage::canonical() const {
 
 bool RepairResourceUsage::empty() const {
   return verification_feedback_events == 0 && repair_plans_created == 0 && repair_attempts == 0 &&
-         successful_repairs == 0 && repair_noops == 0 && repair_suspensions == 0 && backend_retry_events == 0 &&
+         successful_repairs == 0 && repair_noops == 0 && repair_repeat_suppressions == 0 &&
+         repair_cycle_suppressions == 0 && repair_suspensions == 0 && backend_retry_events == 0 &&
          exact_counterexample_events == 0 && repair_budget_exhausted == 0;
 }
 
@@ -132,13 +135,14 @@ std::string ProofRepairPolicy::canonical() const {
 }
 
 std::string ProofRepairAction::identity_canonical() const {
-  return list("proof_repair_identity", {feedback_id, goal_id, obligation_id, to_string(kind),
-                                         context.canonical(), regime.canonical(),
-                                         scope_id,
-                                         values("assumptions", assumption_scope,
-                                                [](const auto& value) { return value; }),
-                                         values("dependencies", dependency_ids,
-                                                [](const auto& value) { return value; })}, false);
+  std::vector<std::string> fields = {feedback_id, goal_id, obligation_id, to_string(kind),
+                                     context.canonical(), regime.canonical(), scope_id,
+                                     values("assumptions", assumption_scope,
+                                            [](const auto& value) { return value; }),
+                                     values("dependencies", dependency_ids,
+                                            [](const auto& value) { return value; })};
+  if (!feedback_scope_id.empty()) fields.push_back(feedback_scope_id);
+  return list("proof_repair_identity", std::move(fields), false);
 }
 
 void ProofRepairAction::refresh_id() {
@@ -156,6 +160,19 @@ bool ProofRepairPlanner::is_repeat(const ResearchState& state, const ProofRepair
                      [&](const auto& existing) { return existing.identity_canonical() == action.identity_canonical(); });
 }
 
+bool ProofRepairPlanner::is_cycle(const ResearchState& state, const ProofRepairAction& action) {
+  // Legacy same-scope repair episodes retain their historical lifecycle
+  // duplicate/no-op behavior. Cycle classification is enabled only after an
+  // explicit cross-scope controller projection, where provenance makes the
+  // cycle boundary observable.
+  if (action.feedback_scope_id.empty() || action.feedback_scope_id == action.scope_id) return false;
+  return std::any_of(state.repair_history.begin(), state.repair_history.end(), [&](const auto& existing) {
+    return existing.identity_canonical() != action.identity_canonical() &&
+           existing.goal_id == action.goal_id && existing.kind == action.kind &&
+           existing.scope_id == action.scope_id && existing.dependency_ids == action.dependency_ids;
+  });
+}
+
 RepairPlanResult ProofRepairPlanner::plan(const ResearchState& state,
                                           const VerificationFeedback& feedback,
                                           const ProofRepairPolicy& policy,
@@ -170,7 +187,8 @@ RepairPlanResult ProofRepairPlanner::plan(const ResearchState& state,
     result.reason = "repair action family disabled by policy";
     return result;
   }
-  if (!feedback.scope_id.empty() && feedback.scope_id != policy.scope_id) {
+  const auto effective_scope = feedback.repair_scope_id.empty() ? feedback.scope_id : feedback.repair_scope_id;
+  if (!effective_scope.empty() && effective_scope != policy.scope_id) {
     result.reason = "feedback scope is incompatible with the active repair policy";
     return result;
   }
@@ -195,7 +213,8 @@ RepairPlanResult ProofRepairPlanner::plan(const ResearchState& state,
                          : ProofRepairReadiness::Ready;
   action.context = feedback.context.id.empty() ? state.problem.context : feedback.context;
   action.regime = feedback.regime.id.empty() ? state.problem.context.active_regime : feedback.regime;
-  action.scope_id = feedback.scope_id.empty() ? policy.scope_id : feedback.scope_id;
+  action.scope_id = effective_scope.empty() ? policy.scope_id : effective_scope;
+  action.feedback_scope_id = feedback.scope_id;
   action.assumption_scope = feedback.assumption_scope;
   action.scheduler_iteration = scheduler_iteration;
   action.rationale = "typed verifier feedback consumed by a later bounded repair planning step";
@@ -218,8 +237,17 @@ RepairPlanResult ProofRepairPlanner::plan(const ResearchState& state,
   if (is_repeat(state, action)) {
     action.readiness = ProofRepairReadiness::Suppressed;
     result.suppressed = true;
+    result.suppression_kind = RepairPlanResult::SuppressionKind::Repeat;
     result.action = std::move(action);
     result.reason = "exact feedback/repair identity already exists in FailureMemory-like repair history";
+    return result;
+  }
+  if (is_cycle(state, action)) {
+    action.readiness = ProofRepairReadiness::Suppressed;
+    result.suppressed = true;
+    result.suppression_kind = RepairPlanResult::SuppressionKind::Cycle;
+    result.action = std::move(action);
+    result.reason = "repair cycle suppressed by goal/action-family memory";
     return result;
   }
   result.planned = true;

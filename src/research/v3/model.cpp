@@ -159,8 +159,16 @@ std::string ResearchKnowledge::canonical() const {
 void ResearchProblem::refresh_id() { stable_id = semantic::deterministic_id("research-problem", canonical()); }
 
 std::string ResearchProblem::canonical() const {
-  return list("research_problem", {theory.canonical(), context.canonical(), question.canonical(), scope.canonical(),
-                                   policy.canonical(), knowledge.canonical(), metadata.canonical()}, false);
+  std::vector<std::string> fields = {theory.canonical(), context.canonical(), question.canonical(), scope.canonical(),
+                                     policy.canonical(), knowledge.canonical(), metadata.canonical()};
+  // Empty contracts preserve the V3.1-V3.7 semantic identity. Once a
+  // contract is supplied it becomes part of the problem identity.
+  if (!relation_contracts.empty()) {
+    fields.insert(fields.begin() + 5,
+                  canonical_values("relation_contracts", relation_contracts,
+                                   [](const auto& value) { return value.canonical(); }));
+  }
+  return list("research_problem", std::move(fields), false);
 }
 
 bool ResearchProblem::valid(std::string* reason) const {
@@ -184,6 +192,7 @@ bool ResearchProblem::valid(std::string* reason) const {
     if (reason) *reason = "proposed artifacts require explicit versioned acceptance";
     return false;
   }
+  if (!relation_contracts_valid(*this, reason)) return false;
   if (reason) reason->clear();
   return true;
 }
@@ -404,7 +413,7 @@ std::string VerificationFeedback::canonical() const {
   // Keep the V3.1-V3.6 canonical projection stable for legacy feedback while
   // making the V3.7 verifier scope explicit whenever it is supplied.
   if (!context.id.empty() || !regime.id.empty() || !assumption_scope.empty() ||
-      !affected_identity.empty() || !scope_id.empty() || !backend_id.empty() || verifier_iteration != 0 ||
+      !affected_identity.empty() || !scope_id.empty() || !repair_scope_id.empty() || !backend_id.empty() || verifier_iteration != 0 ||
       allow_bounded_continuation) {
     fields.push_back(context.canonical());
     fields.push_back(regime.canonical());
@@ -412,6 +421,7 @@ std::string VerificationFeedback::canonical() const {
                                       [](const auto& value) { return value; }));
     fields.push_back(affected_identity);
     fields.push_back(scope_id);
+    fields.push_back(repair_scope_id);
     fields.push_back(backend_id);
     fields.push_back(std::to_string(verifier_iteration));
     fields.push_back(allow_bounded_continuation ? "bounded_continuation" : "terminal_unsupported_default");

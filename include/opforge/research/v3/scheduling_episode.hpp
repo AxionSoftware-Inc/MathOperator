@@ -96,10 +96,18 @@ struct ScheduledEpisodeMetrics {
 struct ScheduledStepRecord {
   std::size_t sequence{0};
   StableId agenda_item_id;
+  StableId strategy_id;
   AgendaItemKind item_kind{AgendaItemKind::ActiveGoal};
   AgendaReadiness readiness{AgendaReadiness::Ready};
+  ResearchBacktrackReason backtrack_reason{ResearchBacktrackReason::RecoverableDeadEnd};
   StableId before_state_id;
   StableId after_state_id;
+  std::string canonical_progress_before;
+  std::string canonical_progress_after;
+  std::vector<StableId> trusted_ids;
+  bool target_progress{false};
+  std::size_t scheduler_iteration{0};
+  ResourceUsage budget_snapshot;
   bool canonical_state_changed{false};
   std::string action;
   std::string causal_change;

@@ -85,12 +85,40 @@ void write_strings(Writer& writer, const std::vector<std::string>& values, bool 
   for (const auto& value : copy) writer.value(value);
 }
 
+void write_relation_contracts(Writer& writer, const std::vector<RelationContract>& contracts) {
+  auto ordered_contracts = ordered(contracts, [](const auto& value) { return value.canonical(); });
+  writer.number(ordered_contracts.size());
+  for (const auto& contract : ordered_contracts) {
+    writer.value(contract.relation_name);
+    writer.value(contract.canonical_name);
+    writer.number(static_cast<std::size_t>(contract.kind));
+    write_strings(writer, contract.usable_rule_ids);
+    writer.value(contract.provenance);
+  }
+}
+
 std::vector<std::string> read_strings(Reader& reader) {
   std::vector<std::string> values;
   const auto count = reader.number();
   values.reserve(count);
   for (std::size_t index = 0; index < count && reader.good(); ++index) values.push_back(reader.value());
   return values;
+}
+
+std::vector<RelationContract> read_relation_contracts(Reader& reader) {
+  std::vector<RelationContract> contracts;
+  const auto count = reader.number();
+  contracts.reserve(count);
+  for (std::size_t index = 0; index < count && reader.good(); ++index) {
+    RelationContract contract;
+    contract.relation_name = reader.value();
+    contract.canonical_name = reader.value();
+    contract.kind = static_cast<RelationContractKind>(reader.number());
+    contract.usable_rule_ids = read_strings(reader);
+    contract.provenance = reader.value();
+    contracts.push_back(std::move(contract));
+  }
+  return contracts;
 }
 
 void write_type_ref(Writer& writer, const semantic::TypeRef& type) {
@@ -511,7 +539,7 @@ ResearchQuestion read_question(Reader& reader) {
 
 std::string ResearchProblemCodec::serialize(const ResearchProblem& problem) {
   Writer writer;
-  writer.value("OPFORGE_V3_1_PROBLEM|1|");
+  writer.value(problem.relation_contracts.empty() ? "OPFORGE_V3_1_PROBLEM|1|" : "OPFORGE_V3_8R_PROBLEM|1|");
   write_theory(writer, problem.theory);
   write_context(writer, problem.context);
   write_question(writer, problem.question);
@@ -532,14 +560,18 @@ std::string ResearchProblemCodec::serialize(const ResearchProblem& problem) {
   write_strings(writer, problem.metadata.allowed_constructor_families);
   write_strings(writer, problem.metadata.bounds);
   write_budget(writer, problem.metadata.resources);
+  if (!problem.relation_contracts.empty()) write_relation_contracts(writer, problem.relation_contracts);
   return writer.data;
 }
 
 ProblemDeserializationResult ResearchProblemCodec::deserialize(const std::string& payload) {
   ProblemDeserializationResult result;
   Reader reader{payload, 0, {}};
-  if (reader.value() != "OPFORGE_V3_1_PROBLEM|1|") {
-    result.error = "unsupported V3.1 problem wire-format version";
+  const auto header = reader.value();
+  const bool legacy = header == "OPFORGE_V3_1_PROBLEM|1|";
+  const bool with_contracts = header == "OPFORGE_V3_8R_PROBLEM|1|";
+  if (!legacy && !with_contracts) {
+    result.error = "unsupported research problem wire-format version";
     return result;
   }
   ResearchProblem problem;
@@ -563,6 +595,7 @@ ProblemDeserializationResult ResearchProblemCodec::deserialize(const std::string
   problem.metadata.allowed_constructor_families = read_strings(reader);
   problem.metadata.bounds = read_strings(reader);
   problem.metadata.resources = read_budget(reader);
+  if (with_contracts) problem.relation_contracts = read_relation_contracts(reader);
   if (!reader.good() || reader.position != payload.size()) {
     result.error = reader.good() ? "trailing bytes in problem payload" : reader.error;
     return result;

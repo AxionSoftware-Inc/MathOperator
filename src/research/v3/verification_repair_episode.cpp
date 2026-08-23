@@ -79,8 +79,9 @@ const char* to_string(VerificationRepairTermination value) {
 }
 
 std::string VerificationRepairInput::canonical() const {
-  return values("verification_repair_input", feedback_events,
-                [](const auto& value) { return value.canonical(); }, false);
+  return list("verification_repair_input", {
+      values("feedback", feedback_events, [](const auto& value) { return value.canonical(); }, false),
+      repair_scope_projection}, false);
 }
 
 std::string VerificationRepairStepRecord::canonical() const {
@@ -117,6 +118,19 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
   result.repair_policy = repair_policy;
   ResearchState state = initial_state;
   state.refresh_id();
+  VerificationRepairInput projected_input = input;
+  if (!projected_input.repair_scope_projection.empty()) {
+    if (projected_input.repair_scope_projection != repair_policy.scope_id) {
+      result.termination = VerificationRepairTermination::InvalidProblem;
+      result.termination_reason = "explicit feedback projection scope does not match repair policy";
+      result.refresh_digest();
+      return result;
+    }
+    for (auto& feedback : projected_input.feedback_events) {
+      feedback = VerificationFeedbackProjector::project_to_repair_scope(
+          feedback, projected_input.repair_scope_projection);
+    }
+  }
   result.initial_state_id = state.stable_id;
   result.final_state = state;
   result.final_state_id = state.stable_id;
@@ -159,12 +173,20 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
 
     // Feedback is planned only at the beginning of a later loop. This makes
     // the temporal no-same-step-rewrite rule explicit in the trace.
-    for (const auto& feedback : result.feedback_events) {
+    for (const auto& feedback : projected_input.feedback_events) {
       const auto already_planned = std::any_of(state.repair_history.begin(), state.repair_history.end(),
                                                [&](const auto& action) { return action.feedback_id == feedback.stable_id; });
       if (already_planned || !repair_policy.repair_planning_enabled) continue;
       const auto planned = ProofRepairPlanner{}.plan(state, feedback, repair_policy, iteration);
-      if (planned.suppressed || !planned.planned) {
+      if (planned.suppressed) {
+        if (planned.suppression_kind == RepairPlanResult::SuppressionKind::Repeat) {
+          ++result.resources.repair_repeat_suppressions;
+        } else if (planned.suppression_kind == RepairPlanResult::SuppressionKind::Cycle) {
+          ++result.resources.repair_cycle_suppressions;
+        }
+        continue;
+      }
+      if (!planned.planned) {
         ++result.resources.repair_noops;
         continue;
       }
@@ -209,7 +231,7 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
     step.causal_change = item->causal_trigger;
 
     if (item->item_kind == AgendaItemKind::ProofObligation) {
-      const auto* feedback = next_feedback(input, consumed_feedback,
+      const auto* feedback = next_feedback(projected_input, consumed_feedback,
                                            item->related_state_ids.empty() ? StableId{} :
                                                                                item->related_state_ids.front());
       if (!feedback) {
@@ -218,7 +240,7 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
                                                                                (item->related_goal_ids.empty() ? StableId{} :
                                                                                                                 item->related_goal_ids.front()); });
         if (obligation != state.open_proof_obligations.end()) {
-          feedback = next_feedback(input, consumed_feedback, obligation->id);
+          feedback = next_feedback(projected_input, consumed_feedback, obligation->id);
         }
       }
       if (feedback && repair_policy.feedback_projection_enabled) {

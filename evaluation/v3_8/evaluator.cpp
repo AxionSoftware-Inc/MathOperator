@@ -418,12 +418,18 @@ CaseResult evaluate_case(const GeneratedCase& item, EvaluationSummary& summary) 
       input.feedback_events.push_back(item.descriptor.family == "exact_counterexample"
                                           ? exact_counterexample_feedback(repair_state, *obligation, goal.stable_id)
                                           : missing_feedback(repair_state, *obligation, goal.stable_id));
+      // The controller, not the evaluator, performs an explicit typed scope
+      // projection into the active repair policy. The originating verifier
+      // scope remains preserved in the feedback record.
+      input.repair_scope_projection = repair.scope_id;
       repaired = controller.run_verification_feedback_repair_bounded(repair_state, scheduling, repair, input);
       repaired_ptr = &repaired;
       result.feedback_events = repaired.resources.verification_feedback_events;
       result.repair_attempts = repaired.resources.repair_attempts;
       result.successful_repairs = repaired.resources.successful_repairs;
-      result.duplicate_suppressions = repaired.resources.repair_noops;
+      result.repair_noops = repaired.resources.repair_noops;
+      result.repair_repeat_suppressions = repaired.resources.repair_repeat_suppressions;
+      result.repair_cycle_suppressions = repaired.resources.repair_cycle_suppressions;
       result.verification_requests = repaired.resources.verification_feedback_events;
     }
   }
@@ -446,8 +452,10 @@ CaseResult evaluate_case(const GeneratedCase& item, EvaluationSummary& summary) 
                                             [](const auto& lemma) { return lemma.trusted; });
   result.lemma_reuse_events = scheduled.metrics.trusted_lemma_reuse_events;
   result.verification_requests += scheduled.resources.verification_requests;
-  result.duplicate_suppressions += scheduled.metrics.agenda_duplicates_suppressed;
-  result.cycle_suppressions = bounded.cycles_avoided;
+  result.agenda_duplicate_suppressions = scheduled.metrics.agenda_duplicates_suppressed;
+  result.state_duplicate_suppressions = bounded.duplicate_states_avoided;
+  result.duplicate_suppressions = result.agenda_duplicate_suppressions + result.state_duplicate_suppressions;
+  result.cycle_suppressions = bounded.cycles_avoided + result.repair_cycle_suppressions;
   result.lemma_candidates += scheduled.final_state.lemma_repository.records_view().size();
   result.structural_budget = scheduled.resources.consumed_structural_budget + bounded.resources.consumed_structural_budget;
   result.verification_budget = scheduled.resources.consumed_verification_budget;
@@ -459,17 +467,21 @@ CaseResult evaluate_case(const GeneratedCase& item, EvaluationSummary& summary) 
   const bool scheduled_replay = controller.replay_scheduled_matches(state, control, scheduling, {}, scheduled, &replay_reason);
   result.replay_match = bounded_replay && scheduled_replay;
   if (repaired_ptr != nullptr) {
+    VerificationRepairInput replay_input;
+    replay_input.repair_scope_projection = repair.scope_id;
+    if (item.descriptor.family == "exact_counterexample") {
+      replay_input.feedback_events.push_back(exact_counterexample_feedback(
+          state, *std::find_if(state.open_proof_obligations.begin(), state.open_proof_obligations.end(),
+                               [&](const auto& value) { return value.origin_id == state.active_goals.front().stable_id; }),
+          state.active_goals.front().stable_id));
+    } else {
+      replay_input.feedback_events.push_back(missing_feedback(
+          state, *std::find_if(state.open_proof_obligations.begin(), state.open_proof_obligations.end(),
+                               [&](const auto& value) { return value.origin_id == state.active_goals.front().stable_id; }),
+          state.active_goals.front().stable_id));
+    }
     result.replay_match = result.replay_match && controller.replay_verification_feedback_repair_matches(
-        state, scheduling, repair,
-        item.descriptor.family == "exact_counterexample"
-            ? VerificationRepairInput{{exact_counterexample_feedback(state, *std::find_if(
-                state.open_proof_obligations.begin(), state.open_proof_obligations.end(),
-                [&](const auto& value) { return value.origin_id == state.active_goals.front().stable_id; }),
-                state.active_goals.front().stable_id)}}
-            : VerificationRepairInput{{missing_feedback(state, *std::find_if(
-                state.open_proof_obligations.begin(), state.open_proof_obligations.end(),
-                [&](const auto& value) { return value.origin_id == state.active_goals.front().stable_id; }),
-                state.active_goals.front().stable_id)}},
+        state, scheduling, repair, replay_input,
         *repaired_ptr, &replay_reason);
   }
   auto checkpoint = checkpoint_for(scheduled.final_state, control, scheduling);
@@ -558,6 +570,11 @@ struct ProcessTotals {
   std::size_t feedback_events{0};
   std::size_t repair_attempts{0};
   std::size_t successful_repairs{0};
+  std::size_t repair_noops{0};
+  std::size_t repair_repeat_suppressions{0};
+  std::size_t repair_cycle_suppressions{0};
+  std::size_t agenda_duplicate_suppressions{0};
+  std::size_t state_duplicate_suppressions{0};
   std::size_t duplicate_suppressions{0};
   std::size_t cycle_suppressions{0};
   std::size_t structural_budget{0};
@@ -582,6 +599,11 @@ ProcessTotals process_totals(const std::vector<CaseResult>& cases) {
     result.feedback_events += item.feedback_events;
     result.repair_attempts += item.repair_attempts;
     result.successful_repairs += item.successful_repairs;
+    result.repair_noops += item.repair_noops;
+    result.repair_repeat_suppressions += item.repair_repeat_suppressions;
+    result.repair_cycle_suppressions += item.repair_cycle_suppressions;
+    result.agenda_duplicate_suppressions += item.agenda_duplicate_suppressions;
+    result.state_duplicate_suppressions += item.state_duplicate_suppressions;
     result.duplicate_suppressions += item.duplicate_suppressions;
     result.cycle_suppressions += item.cycle_suppressions;
     result.structural_budget += item.structural_budget;
@@ -726,6 +748,11 @@ void write_case_ledger(const EvaluationSummary& summary, const std::string& path
         << ",\"feedback_events\":" << item.feedback_events
         << ",\"repair_attempts\":" << item.repair_attempts
         << ",\"successful_repairs\":" << item.successful_repairs
+        << ",\"repair_noops\":" << item.repair_noops
+        << ",\"repair_repeat_suppressions\":" << item.repair_repeat_suppressions
+        << ",\"repair_cycle_suppressions\":" << item.repair_cycle_suppressions
+        << ",\"agenda_duplicate_suppressions\":" << item.agenda_duplicate_suppressions
+        << ",\"state_duplicate_suppressions\":" << item.state_duplicate_suppressions
         << ",\"duplicate_suppressions\":" << item.duplicate_suppressions
         << ",\"cycle_suppressions\":" << item.cycle_suppressions
         << ",\"structural_budget\":" << item.structural_budget
@@ -801,6 +828,11 @@ void write_report_json(const EvaluationSummary& summary, const std::string& path
       << "    \"feedback_events\": " << totals.feedback_events << ",\n"
       << "    \"repair_attempts\": " << totals.repair_attempts << ",\n"
       << "    \"successful_repairs\": " << totals.successful_repairs << ",\n"
+      << "    \"repair_noops\": " << totals.repair_noops << ",\n"
+      << "    \"repair_repeat_suppressions\": " << totals.repair_repeat_suppressions << ",\n"
+      << "    \"repair_cycle_suppressions\": " << totals.repair_cycle_suppressions << ",\n"
+      << "    \"agenda_duplicate_suppressions\": " << totals.agenda_duplicate_suppressions << ",\n"
+      << "    \"state_duplicate_suppressions\": " << totals.state_duplicate_suppressions << ",\n"
       << "    \"duplicate_suppressions\": " << totals.duplicate_suppressions << ",\n"
       << "    \"cycle_suppressions\": " << totals.cycle_suppressions << "\n"
       << "  },\n  \"efficiency\": {\n"
@@ -925,7 +957,8 @@ void write_report_markdown(const EvaluationSummary& summary, const std::string& 
       << "| conjectures generated | " << totals.conjectures_generated << " |\n"
       << "| lemma candidates/promotions/reuse | " << totals.lemma_candidates << "/" << totals.trusted_promotions << "/" << totals.lemma_reuse_events << " |\n"
       << "| verification/feedback/repair attempts/successes | " << totals.verification_requests << "/" << totals.feedback_events << "/" << totals.repair_attempts << "/" << totals.successful_repairs << " |\n"
-      << "| duplicate/cycle suppressions | " << totals.duplicate_suppressions << "/" << totals.cycle_suppressions << " |\n"
+      << "| repair no-ops/repeat suppressions/cycle suppressions | " << totals.repair_noops << "/" << totals.repair_repeat_suppressions << "/" << totals.repair_cycle_suppressions << " |\n"
+      << "| agenda/state duplicate suppressions | " << totals.agenda_duplicate_suppressions << "/" << totals.state_duplicate_suppressions << " |\n"
       << "| structural/verification budget consumed | " << totals.structural_budget << "/" << totals.verification_budget << " |\n\n"
       << "- deterministic replay matches: " << summary.deterministic_replay_matches << "/" << summary.cases.size() << "\n"
       << "- deterministic replay mismatches: " << summary.deterministic_replay_mismatches << "\n"

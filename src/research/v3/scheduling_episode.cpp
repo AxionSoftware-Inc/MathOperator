@@ -61,6 +61,8 @@ const ScheduledVerificationInput* verification_for(const ScheduledResearchInput&
 struct StepExecution {
   ResearchState state;
   std::string action;
+  StableId strategy_id;
+  std::vector<StableId> trusted_ids;
   bool scheduled_verification{false};
   bool scheduled_reuse{false};
   bool strategy_executed{false};
@@ -79,6 +81,7 @@ StepExecution execute_item(const ResearchState& input, const AgendaItem& item,
   result.state.refresh_id();
 
   if (item.item_kind == AgendaItemKind::LemmaVerification) {
+    result.strategy_id = "scheduled-lemma-verification";
     result.scheduled_verification = true;
     ++result.verification_requests;
     if (item.related_lemma_ids.empty()) {
@@ -104,6 +107,7 @@ StepExecution execute_item(const ResearchState& input, const AgendaItem& item,
   }
 
   if (item.item_kind == AgendaItemKind::LemmaReuse) {
+    result.strategy_id = "scheduled-lemma-reuse";
     if (item.related_lemma_ids.empty()) {
       result.action = "reuse item missing lemma identity";
       return result;
@@ -113,6 +117,7 @@ StepExecution execute_item(const ResearchState& input, const AgendaItem& item,
       result.action = "open or invalidated lemma cannot be reused";
       return result;
     }
+    result.trusted_ids = {item.related_lemma_ids.front()};
     LemmaConsumerReference consumer;
     consumer.state_id = result.state.stable_id;
     consumer.goal_id = item.related_goal_ids.empty() ?
@@ -132,6 +137,7 @@ StepExecution execute_item(const ResearchState& input, const AgendaItem& item,
   }
 
   if (item.item_kind == AgendaItemKind::LemmaCandidate) {
+    result.strategy_id = "scheduled-lemma-candidate";
     result.action = "lemma candidate retained; candidate is not auto-trusted";
     return result;
   }
@@ -156,6 +162,8 @@ StepExecution execute_item(const ResearchState& input, const AgendaItem& item,
                                                     control_policy.max_structural_budget);
   execution_policy.scope_id = control_policy.strategy_policy.scope_id;
   const auto execution = StrategyExecutor{}.execute_step(result.state, selection.selected.front(), execution_policy);
+  result.strategy_id = selection.selected.front().stable_id;
+  result.trusted_ids = selection.selected.front().required_fact_ids;
   result.state = execution.after_state;
   result.action = "one production strategy step executed: " +
                   std::string(to_string(selection.selected.front().family));
@@ -234,8 +242,12 @@ std::string ScheduledEpisodeMetrics::canonical() const {
 }
 
 std::string ScheduledStepRecord::canonical() const {
-  return list("scheduled_step", {std::to_string(sequence), agenda_item_id, to_string(item_kind),
-                                  to_string(readiness), before_state_id, after_state_id,
+  return list("scheduled_step", {std::to_string(sequence), agenda_item_id, strategy_id, to_string(item_kind),
+                                  to_string(readiness), to_string(backtrack_reason), before_state_id, after_state_id,
+                                  canonical_progress_before, canonical_progress_after,
+                                  values("trusted_ids", trusted_ids, [](const auto& value) { return value; }),
+                                  target_progress ? "target_progress" : "no_target_progress",
+                                  std::to_string(scheduler_iteration), budget_snapshot.canonical(),
                                   canonical_state_changed ? "state_changed" : "state_unchanged",
                                   action, causal_change}, false);
 }
@@ -371,6 +383,7 @@ ScheduledResearchEpisodeResult ResearchController::run_scheduled_bounded(
     }
 
     const auto before_id = state.stable_id;
+    const auto before_progress = state.canonical();
     if (item->item_kind == AgendaItemKind::FrontierBranch && !frontier.empty()) {
       // Consuming the selected pending entry makes branch exhaustion local.
       // Other READY goals/lemmas remain in the agenda and can continue.
@@ -409,10 +422,19 @@ ScheduledResearchEpisodeResult ResearchController::run_scheduled_bounded(
     ScheduledStepRecord step;
     step.sequence = result.steps.size();
     step.agenda_item_id = item->agenda_item_id;
+    step.strategy_id = execution.strategy_id;
     step.item_kind = item->item_kind;
     step.readiness = item->readiness;
+    step.backtrack_reason = execution.backtracked ? ResearchBacktrackReason::NoProgress
+                                                  : ResearchBacktrackReason::RecoverableDeadEnd;
     step.before_state_id = before_id;
     step.after_state_id = state.stable_id;
+    step.canonical_progress_before = semantic::deterministic_id("v3.8-canonical-progress", before_progress);
+    step.canonical_progress_after = semantic::deterministic_id("v3.8-canonical-progress", execution.state.canonical());
+    step.trusted_ids = execution.trusted_ids;
+    step.target_progress = execution.strategy_executed && item->relevance.target_critical;
+    step.scheduler_iteration = iteration;
+    step.budget_snapshot = state.resources;
     step.canonical_state_changed = before_id != state.stable_id;
     step.action = execution.action;
     step.causal_change = item->causal_trigger;

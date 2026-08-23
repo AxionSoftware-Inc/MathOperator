@@ -2,6 +2,7 @@
 
 #include "opforge/research/v3/generator.hpp"
 #include "opforge/research/v3/lifecycle.hpp"
+#include "opforge/research/v3/relation_contract.hpp"
 
 #include <algorithm>
 
@@ -231,6 +232,26 @@ StrategyExecutionResult StrategyExecutor::execute_step(const ResearchState& stat
                                     generated.proof_obligations.end());
     const auto materialized = ConjectureGenerator{}.materialize(current, generated);
     if (materialized.applied) current = materialized.state;
+    // A target-shaped structural construction changes the lifecycle to
+    // SolvedStructurally, while its generated proof obligation remains open.
+    // No generated status or string match can close the target here.
+    const auto target_conjecture = std::find_if(
+        result.generated_conjectures.begin(), result.generated_conjectures.end(),
+        [](const auto& conjecture) { return conjecture.target_restatement; });
+    if (target_conjecture != result.generated_conjectures.end()) {
+      for (const auto& goal_id : candidate.applicable_goal_ids) {
+        const auto goal = std::find_if(current.active_goals.begin(), current.active_goals.end(),
+                                       [&](const auto& item) { return item.stable_id == goal_id; });
+        if (goal == current.active_goals.end() ||
+            !judgments_equivalent_under_contract(current.problem, target_conjecture->statement,
+                                                 goal->judgment)) {
+          continue;
+        }
+        const auto solved = ResearchLifecycle::record_structural_solution(
+            current, goal_id, target_conjecture->dependencies);
+        if (solved.applied()) current = solved.state;
+      }
+    }
     if (generated.termination == GenerationTermination::BudgetEnded) {
       record_failure(FailureReason::ResourceBudgetEnded, "V3.2 bounded generation budget ended");
       return finalize(StrategyTermination::BudgetEnded);
