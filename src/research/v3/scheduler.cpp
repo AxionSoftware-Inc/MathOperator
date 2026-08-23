@@ -228,6 +228,61 @@ void add_obligation_items(ResearchAgenda& agenda, const ResearchState& state) {
   }
 }
 
+void add_repair_items(ResearchAgenda& agenda, const ResearchState& state) {
+  for (const auto& action : state.pending_repairs) {
+    AgendaItem item;
+    // Repair actions are kept distinct from ordinary proof obligations. A
+    // generated obligation becomes a normal ProofObligation only after the
+    // repair action is executed and committed through the lifecycle.
+    item.item_kind = AgendaItemKind::SuspendedTask;
+    item.related_goal_ids = action.goal_id.empty() ? std::vector<StableId>{}
+                                                    : std::vector<StableId>{action.goal_id};
+    // The first id is agenda provenance; the second is the typed repair
+    // handle consumed by the controller.
+    item.related_state_ids = {state.stable_id, action.stable_id};
+    item.dependency_ids = action.dependency_ids;
+    item.relevance.target_critical = !action.goal_id.empty() &&
+                                     std::any_of(state.active_goals.begin(), state.active_goals.end(),
+                                                 [&](const auto& goal) { return goal.stable_id == action.goal_id &&
+                                                                               goal_is_target(state, goal); });
+    item.relevance.proof_obligation_reduction = action.generated_obligation.has_value() ? 1 : 0;
+    // V3.6's comparator intentionally uses downstream impact rather than the
+    // newer proof-reduction field. Give a generated repair its one explicit
+    // downstream consumer so it is selected before repeatedly re-reading the
+    // unchanged source obligation.
+    item.relevance.downstream_fanout = action.generated_obligation.has_value() ? 1 : 0;
+    item.provenance.entries.push_back({action.feedback_id, "verification_feedback",
+                                       state.problem.theory.version, "v3.7-proof-repair"});
+    fill_common(item, state, state.lemma_repository, action.dependency_ids, state.stable_id);
+    item.readiness = action.readiness == ProofRepairReadiness::Ready ||
+                             action.readiness == ProofRepairReadiness::Planned
+                         ? AgendaReadiness::Ready
+                         : action.readiness == ProofRepairReadiness::Suspended
+                               ? AgendaReadiness::Suspended
+                               : action.readiness == ProofRepairReadiness::Blocked
+                                     ? AgendaReadiness::BlockedVerification
+                                     : action.readiness == ProofRepairReadiness::Invalidated
+                                           ? AgendaReadiness::Invalidated
+                                           : AgendaReadiness::Completed;
+    if (action.readiness == ProofRepairReadiness::Suspended &&
+        item.readiness == AgendaReadiness::Suspended && !action.dependency_ids.empty()) {
+      // A suspended backend task resumes only after an explicit, visible
+      // dependency/state change; it is never retried merely because it aged.
+      item.readiness = dependency_readiness(state, state.lemma_repository,
+                                            action.dependency_ids, state.stable_id,
+                                            &item.blocked_by_ids);
+      if (item.readiness == AgendaReadiness::Ready) {
+        item.causal_trigger = "suspended repair resumed after visible dependency/state change";
+      }
+    }
+    if (item.causal_trigger.empty()) {
+      item.causal_trigger = "typed verifier feedback produced a later bounded repair task";
+    }
+    item.refresh_id();
+    agenda.add(std::move(item));
+  }
+}
+
 void add_frontier_items(ResearchAgenda& agenda, const ResearchState& state,
                         const ResearchFrontier& frontier, const ResearchSchedulingPolicy& policy) {
   if (!policy.allow_frontier_tasks) return;
@@ -387,6 +442,7 @@ ResearchAgenda ResearchScheduler::build_agenda(const ResearchState& state,
   add_goal_items(agenda, state, policy);
   add_lemma_items(agenda, state, repository, policy);
   add_obligation_items(agenda, state);
+  add_repair_items(agenda, state);
   add_frontier_items(agenda, state, frontier, policy);
 
   if (agenda.items().size() > policy.max_agenda_items) {

@@ -3,6 +3,7 @@
 #include "opforge/research/v3/model.hpp"
 #include "opforge/verification/layer19.hpp"
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
@@ -15,14 +16,17 @@ enum class VerificationFeedbackKind {
   MissingPremise,
   UnsupportedFormalFragment,
   TypeMismatch,
+  BackendTimeout,
+  BackendUnavailable,
   TimeoutOrBackendUnavailable,
   ProofRejected
 };
 
 const char* to_string(VerificationFeedbackKind value);
 
-// Deliberately no target, gold, scorer, case, expected-proof, or answer field
-// exists here. This is the only feedback shape a future controller may see.
+// Deliberately exposes only verifier-route data; evaluator metadata has no
+// representation here. This is the only feedback shape a future controller
+// may see.
 struct VerificationFeedback {
   StableId stable_id;
   StableId request_id;
@@ -30,6 +34,14 @@ struct VerificationFeedback {
   VerificationFeedbackKind kind{VerificationFeedbackKind::TimeoutOrBackendUnavailable};
   std::string detail;
   std::vector<std::string> safe_diagnostics;
+  semantic::Context context;
+  semantic::ValidityRegime regime;
+  std::vector<StableId> assumption_scope;
+  StableId affected_identity;
+  std::string scope_id;
+  std::string backend_id;
+  std::size_t verifier_iteration{0};
+  bool allow_bounded_continuation{false};
   semantic::Provenance provenance;
   // CounterexampleFound is accepted only with a replay-valid Layer-19
   // certificate and its originating request. Structural artifacts and string
@@ -39,7 +51,7 @@ struct VerificationFeedback {
 
   void refresh_id();
   std::string canonical() const;
-  bool safe_for_discovery() const { return true; }
+  bool safe_for_discovery() const;
 };
 
 }  // namespace opforge::research::v3

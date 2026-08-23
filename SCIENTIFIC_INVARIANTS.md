@@ -298,3 +298,25 @@ and [reports/opforge_v3_5_multi_stage_lemma_reuse.json](reports/opforge_v3_5_mul
 The 32-label/44-assertion fresh suite and full gates are recorded in
 [reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md](reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md)
 and [reports/opforge_v3_6_research_scheduling.json](reports/opforge_v3_6_research_scheduling.json).
+
+## 15. V3.7 safe verification feedback invariants
+
+- verifier output is projected into typed, intentionally lossy feedback; free-
+  form evaluator/scorer/expected-answer fields cannot enter production feedback;
+- feedback is recorded after the scheduling decision that produced the work;
+  only a later agenda rebuild may plan or select repair;
+- missing premises and generated repair obligations remain untrusted;
+- proof rejection, type mismatch, unsupported fragment, timeout, and backend
+  unavailability are not exact falsification;
+- exact falsification requires the existing context/regime/request/certificate
+  replay compatibility route;
+- finite repair budgets, repeat suppression, explicit suspension, visible
+  dependency resume, and checkpoint integrity are mandatory;
+- unrelated READY work remains schedulable while repair work is blocked or
+  suspended; and
+- V3.7 repair state remains deterministic, target-blind, numerical-free, and
+  runtime-LLM-free.
+
+The 35-scenario/39-assertion V3.7 suite and gates are recorded in
+[reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md](reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md)
+and [reports/opforge_v3_7_verification_feedback_proof_repair.json](reports/opforge_v3_7_verification_feedback_proof_repair.json).

@@ -6,6 +6,7 @@
 #include "opforge/research/v3/trace.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <initializer_list>
 #include <sstream>
 #include <utility>
@@ -32,6 +33,18 @@ std::string canonical_values(std::string tag, const std::vector<T>& values, F fu
 
 std::string optional_judgment(const std::optional<semantic::Judgment>& judgment) {
   return judgment ? judgment->canonical() : "none";
+}
+
+bool contains_evaluator_token(const std::string& value) {
+  std::string lowered;
+  lowered.reserve(value.size());
+  for (const auto character : value) {
+    lowered.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(character))));
+  }
+  for (const auto* token : {"gold", "scorer", "expected", "benchmark", "case_id", "case-id"}) {
+    if (lowered.find(token) != std::string::npos) return true;
+  }
+  return false;
 }
 
 }  // namespace
@@ -363,6 +376,8 @@ const char* to_string(VerificationFeedbackKind value) {
     case VerificationFeedbackKind::MissingPremise: return "missing_premise";
     case VerificationFeedbackKind::UnsupportedFormalFragment: return "unsupported_formal_fragment";
     case VerificationFeedbackKind::TypeMismatch: return "type_mismatch";
+    case VerificationFeedbackKind::BackendTimeout: return "backend_timeout";
+    case VerificationFeedbackKind::BackendUnavailable: return "backend_unavailable";
     case VerificationFeedbackKind::TimeoutOrBackendUnavailable: return "timeout_or_backend_unavailable";
     case VerificationFeedbackKind::ProofRejected: return "proof_rejected";
   }
@@ -373,13 +388,35 @@ void VerificationFeedback::refresh_id() {
   stable_id = semantic::deterministic_id("verification-feedback", canonical());
 }
 
+bool VerificationFeedback::safe_for_discovery() const {
+  if (contains_evaluator_token(detail)) return false;
+  return std::none_of(safe_diagnostics.begin(), safe_diagnostics.end(),
+                      [](const auto& value) { return contains_evaluator_token(value); });
+}
+
 std::string VerificationFeedback::canonical() const {
-  return list("verification_feedback", {request_id, obligation_id, to_string(kind), detail,
-                                         canonical_values("diagnostics", safe_diagnostics,
-                                                           [](const auto& value) { return value; }),
-                                         provenance.canonical(),
-                                         verification_request.has_value() ? verification_request->canonical() : "",
-                                         verification_certificate.has_value() ? verification_certificate->canonical() : ""}, false);
+  std::vector<std::string> fields = {
+      request_id, obligation_id, to_string(kind), detail,
+      canonical_values("diagnostics", safe_diagnostics, [](const auto& value) { return value; }),
+      provenance.canonical(),
+      verification_request.has_value() ? verification_request->canonical() : "",
+      verification_certificate.has_value() ? verification_certificate->canonical() : ""};
+  // Keep the V3.1-V3.6 canonical projection stable for legacy feedback while
+  // making the V3.7 verifier scope explicit whenever it is supplied.
+  if (!context.id.empty() || !regime.id.empty() || !assumption_scope.empty() ||
+      !affected_identity.empty() || !scope_id.empty() || !backend_id.empty() || verifier_iteration != 0 ||
+      allow_bounded_continuation) {
+    fields.push_back(context.canonical());
+    fields.push_back(regime.canonical());
+    fields.push_back(canonical_values("assumptions", assumption_scope,
+                                      [](const auto& value) { return value; }));
+    fields.push_back(affected_identity);
+    fields.push_back(scope_id);
+    fields.push_back(backend_id);
+    fields.push_back(std::to_string(verifier_iteration));
+    fields.push_back(allow_bounded_continuation ? "bounded_continuation" : "terminal_unsupported_default");
+  }
+  return list("verification_feedback", std::move(fields), false);
 }
 
 const char* to_string(TraceNodeKind value) {

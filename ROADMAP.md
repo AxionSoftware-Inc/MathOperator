@@ -774,3 +774,14 @@ and the preserved V3.4/V3.5 trust firewalls. It does not authorize autonomous
 general research, proof repair, learned ranking, verifier-feedback loops, or
 V3.7. Details are in
 [reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md](reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md).
+
+## V3.7 — Safe verification feedback and bounded proof repair
+
+V3.7 is now established as a bounded typed feedback/repair capability. It
+projects verifier results into target-independent machine-readable outcomes,
+plans only finite typed repair actions, preserves the existing trust/certificate
+firewall, and feeds repair work to later V3.6 agenda decisions. It does not
+authorize autonomous general theorem proving, self-editing same-step retries,
+proof repair beyond the declared structural/task vocabulary, V3.8, numerics,
+physics, or runtime LLM use. Details are in
+[reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md](reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md).

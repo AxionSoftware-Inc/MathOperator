@@ -6,6 +6,7 @@
 #include "opforge/research/v3/goal.hpp"
 #include "opforge/research/v3/lemma.hpp"
 #include "opforge/research/v3/problem.hpp"
+#include "opforge/research/v3/proof_repair.hpp"
 #include "opforge/research/v3/strategy.hpp"
 #include "opforge/research/v3/trace.hpp"
 #include "opforge/research/v3/transition.hpp"
@@ -29,6 +30,9 @@ struct ResearchState {
   FailureMemory failure_memory;
   std::vector<semantic::ProofObligation> open_proof_obligations;
   std::vector<VerificationFeedback> evidence;
+  std::vector<ProofRepairAction> pending_repairs;
+  std::vector<ProofRepairAction> repair_history;
+  RepairResourceUsage repair_resources;
   std::vector<ProofPlanRecord> proof_plans;
   std::vector<semantic::Judgment> forbidden_assumptions;
   std::vector<StableId> trusted_knowledge_references;

@@ -1,0 +1,321 @@
+#include "opforge/research/v3/verification_repair_episode.hpp"
+
+#include "opforge/research/v3/lifecycle.hpp"
+#include "opforge/research/v3/validation.hpp"
+
+#include <algorithm>
+#include <sstream>
+#include <utility>
+
+namespace opforge::research::v3 {
+namespace {
+
+std::string list(std::string tag, std::vector<std::string> values, bool sort_values = true) {
+  if (sort_values) std::sort(values.begin(), values.end());
+  std::ostringstream out;
+  out << tag << '[';
+  for (const auto& value : values) out << value.size() << ':' << value << ';';
+  out << ']';
+  return out.str();
+}
+
+template <typename T, typename F>
+std::string values(std::string tag, const std::vector<T>& input, F function, bool sort_values = true) {
+  std::vector<std::string> result;
+  result.reserve(input.size());
+  for (const auto& item : input) result.push_back(function(item));
+  return list(std::move(tag), std::move(result), sort_values);
+}
+
+const VerificationFeedback* next_feedback(const VerificationRepairInput& input,
+                                           const std::vector<StableId>& consumed,
+                                           const StableId& obligation_id) {
+  for (const auto& feedback : input.feedback_events) {
+    if (std::find(consumed.begin(), consumed.end(), feedback.stable_id) != consumed.end()) continue;
+    if (feedback.obligation_id == obligation_id || feedback.affected_identity == obligation_id) return &feedback;
+  }
+  return nullptr;
+}
+
+const ProofRepairAction* find_pending_action(const ResearchState& state, const StableId& id) {
+  const auto found = std::find_if(state.pending_repairs.begin(), state.pending_repairs.end(),
+                                  [&](const auto& action) { return action.stable_id == id; });
+  return found == state.pending_repairs.end() ? nullptr : &*found;
+}
+
+bool terminal_target(const ResearchState& state, VerificationRepairTermination* termination) {
+  if (state.termination == ResearchTermination::Proved) {
+    if (termination) *termination = VerificationRepairTermination::TargetProved;
+    return true;
+  }
+  if (state.termination == ResearchTermination::Falsified) {
+    if (termination) *termination = VerificationRepairTermination::TargetFalsified;
+    return true;
+  }
+  return false;
+}
+
+void refresh_action_status(ResearchState& state, const ProofRepairAction& source,
+                           ProofRepairReadiness status) {
+  auto action = source;
+  action.readiness = status;
+  const auto updated = ResearchLifecycle::record_repair_action(state, std::move(action));
+  if (updated.applied()) state = updated.state;
+}
+
+}  // namespace
+
+const char* to_string(VerificationRepairTermination value) {
+  switch (value) {
+    case VerificationRepairTermination::TargetProved: return "TARGET_PROVED";
+    case VerificationRepairTermination::TargetFalsified: return "TARGET_FALSIFIED";
+    case VerificationRepairTermination::RelativeExhaustedOpen: return "RELATIVE_EXHAUSTED_OPEN";
+    case VerificationRepairTermination::RepairBudgetEnded: return "REPAIR_BUDGET_ENDED";
+    case VerificationRepairTermination::ResourceBudgetEnded: return "RESOURCE_BUDGET_ENDED";
+    case VerificationRepairTermination::Unsupported: return "UNSUPPORTED_OPEN";
+    case VerificationRepairTermination::InvalidProblem: return "INVALID_PROBLEM";
+  }
+  return "UNKNOWN";
+}
+
+std::string VerificationRepairInput::canonical() const {
+  return values("verification_repair_input", feedback_events,
+                [](const auto& value) { return value.canonical(); }, false);
+}
+
+std::string VerificationRepairStepRecord::canonical() const {
+  return list("verification_repair_step", {std::to_string(sequence), selected_agenda_item_id,
+                                            to_string(item_kind), feedback_id, repair_action_id,
+                                            before_state_id, after_state_id,
+                                            feedback_applied_after_decision ? "feedback_after_decision" : "no_feedback",
+                                            strategy_rewritten_same_step ? "rewritten" : "not_rewritten",
+                                            action, causal_change}, false);
+}
+
+std::string VerificationRepairEpisodeResult::canonical() const {
+  return list("verification_repair_episode", {
+      initial_state_id, final_state_id, final_state.canonical(), final_agenda.canonical(),
+      to_string(termination), termination_reason, scheduling_policy.canonical(), repair_policy.canonical(),
+      resources.canonical(), values("feedback", feedback_events, [](const auto& value) { return value.canonical(); }, false),
+      values("repairs", repair_actions, [](const auto& value) { return value.canonical(); }, false),
+      values("decisions", decisions, [](const auto& value) { return value.canonical(); }, false),
+      values("transitions", readiness_transitions, [](const auto& value) { return value.canonical(); }, false),
+      values("steps", steps, [](const auto& value) { return value.canonical(); }, false)}, false);
+}
+
+void VerificationRepairEpisodeResult::refresh_digest() {
+  episode_digest = semantic::deterministic_id("v3.7-verification-repair-episode", canonical());
+}
+
+VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
+    const ResearchState& initial_state,
+    const ResearchSchedulingPolicy& scheduling_policy,
+    const ProofRepairPolicy& repair_policy,
+    const VerificationRepairInput& input) {
+  VerificationRepairEpisodeResult result;
+  result.scheduling_policy = scheduling_policy;
+  result.repair_policy = repair_policy;
+  ResearchState state = initial_state;
+  state.refresh_id();
+  result.initial_state_id = state.stable_id;
+  result.final_state = state;
+  result.final_state_id = state.stable_id;
+
+  std::string reason;
+  if (!scheduling_policy.valid(&reason) || !repair_policy.valid(&reason)) {
+    result.termination = VerificationRepairTermination::InvalidProblem;
+    result.termination_reason = reason;
+    result.refresh_digest();
+    return result;
+  }
+  const auto validation = ResearchProblemValidator{}.validate(state.problem);
+  if (validation.status == ValidationStatus::Invalid) {
+    result.termination = VerificationRepairTermination::InvalidProblem;
+    result.termination_reason = "ResearchProblem validation is INVALID";
+    result.refresh_digest();
+    return result;
+  }
+
+  ResearchScheduler scheduler;
+  ResearchFrontier frontier;
+  ResearchAgenda previous_agenda;
+  std::vector<StableId> consumed_feedback;
+
+  for (std::size_t iteration = 0; iteration < repair_policy.max_scheduler_iterations; ++iteration) {
+    VerificationRepairTermination terminal;
+    if (terminal_target(state, &terminal)) {
+      result.termination = terminal;
+      result.termination_reason = "existing lifecycle target status reached";
+      break;
+    }
+    if (result.resources.verification_feedback_events >= repair_policy.max_feedback_events ||
+        result.resources.repair_plans_created >= repair_policy.max_repair_plans ||
+        result.resources.repair_attempts >= repair_policy.max_repair_attempts) {
+      result.resources.repair_budget_exhausted++;
+      result.termination = VerificationRepairTermination::RepairBudgetEnded;
+      result.termination_reason = "V3.7 feedback or repair budget ended";
+      break;
+    }
+
+    // Feedback is planned only at the beginning of a later loop. This makes
+    // the temporal no-same-step-rewrite rule explicit in the trace.
+    for (const auto& feedback : result.feedback_events) {
+      const auto already_planned = std::any_of(state.repair_history.begin(), state.repair_history.end(),
+                                               [&](const auto& action) { return action.feedback_id == feedback.stable_id; });
+      if (already_planned || !repair_policy.repair_planning_enabled) continue;
+      const auto planned = ProofRepairPlanner{}.plan(state, feedback, repair_policy, iteration);
+      if (planned.suppressed || !planned.planned) {
+        ++result.resources.repair_noops;
+        continue;
+      }
+      const auto recorded = ResearchLifecycle::record_repair_action(state, planned.action);
+      if (!recorded.applied()) {
+        ++result.resources.repair_noops;
+        continue;
+      }
+      state = recorded.state;
+      result.repair_actions.push_back(planned.action);
+      ++result.resources.repair_plans_created;
+    }
+
+    auto agenda = scheduler.build_agenda(state, frontier, state.lemma_repository, scheduling_policy);
+    if (!previous_agenda.items().empty()) {
+      agenda = scheduler.update_agenda(previous_agenda, state, frontier, state.lemma_repository, scheduling_policy);
+      const auto transitions = scheduler.readiness_transitions(previous_agenda, agenda);
+      result.readiness_transitions.insert(result.readiness_transitions.end(), transitions.begin(), transitions.end());
+    }
+    const auto selection = scheduler.select_next(agenda, scheduling_policy);
+    if (!selection.selected) {
+      result.termination = VerificationRepairTermination::RelativeExhaustedOpen;
+      result.termination_reason = selection.reason;
+      result.final_agenda = agenda;
+      break;
+    }
+    auto decision = selection.decision;
+    decision.sequence = result.decisions.size();
+    result.decisions.push_back(decision);
+    const auto* item = agenda.find(decision.selected_item_id);
+    if (!item) {
+      result.termination = VerificationRepairTermination::InvalidProblem;
+      result.termination_reason = "selected repair agenda item disappeared";
+      break;
+    }
+
+    VerificationRepairStepRecord step;
+    step.sequence = result.steps.size();
+    step.selected_agenda_item_id = item->agenda_item_id;
+    step.item_kind = item->item_kind;
+    step.before_state_id = state.stable_id;
+    step.causal_change = item->causal_trigger;
+
+    if (item->item_kind == AgendaItemKind::ProofObligation) {
+      const auto* feedback = next_feedback(input, consumed_feedback,
+                                           item->related_state_ids.empty() ? StableId{} :
+                                                                               item->related_state_ids.front());
+      if (!feedback) {
+        const auto obligation = std::find_if(state.open_proof_obligations.begin(), state.open_proof_obligations.end(),
+                                              [&](const auto& value) { return value.origin_id ==
+                                                                               (item->related_goal_ids.empty() ? StableId{} :
+                                                                                                                item->related_goal_ids.front()); });
+        if (obligation != state.open_proof_obligations.end()) {
+          feedback = next_feedback(input, consumed_feedback, obligation->id);
+        }
+      }
+      if (feedback && repair_policy.feedback_projection_enabled) {
+        const auto target_id = item->related_goal_ids.empty() ? StableId{} : item->related_goal_ids.front();
+        const auto applied = ResearchLifecycle::record_verification_feedback(state, target_id, *feedback);
+        consumed_feedback.push_back(feedback->stable_id);
+        result.feedback_events.push_back(*feedback);
+        ++result.resources.verification_feedback_events;
+        if (feedback->kind == VerificationFeedbackKind::CounterexampleFound) ++result.resources.exact_counterexample_events;
+        step.feedback_id = feedback->stable_id;
+        step.feedback_applied_after_decision = true;
+        step.action = applied.applied() ? "verifier feedback recorded after prior scheduling decision"
+                                        : "verifier feedback rejected by existing trust/certificate firewall";
+        if (applied.applied()) state = applied.state;
+      } else {
+        step.action = repair_policy.feedback_projection_enabled ? "verification obligation remains open" :
+                                                                    "feedback projection disabled; obligation remains open";
+      }
+    } else if (item->item_kind == AgendaItemKind::SuspendedTask) {
+      const auto* action_handle = item->related_state_ids.size() > 1
+                                      ? find_pending_action(state, item->related_state_ids[1])
+                                      : nullptr;
+      const auto* action = action_handle;
+      if (action && (action->readiness == ProofRepairReadiness::Ready || action->readiness == ProofRepairReadiness::Planned)) {
+        // Copy before any lifecycle call replaces the state and invalidates
+        // pointers into pending_repairs.
+        const auto action_copy = *action;
+        const auto action_id = action_copy.stable_id;
+        ++result.resources.repair_attempts;
+        if (action_copy.generated_obligation.has_value()) {
+          const auto opened = ResearchLifecycle::record_open_obligation(state, action_copy.goal_id,
+                                                                         *action_copy.generated_obligation);
+          if (opened.applied()) {
+            state = opened.state;
+            ++result.resources.successful_repairs;
+          } else {
+            ++result.resources.repair_noops;
+          }
+        } else if (action_copy.kind == ProofRepairActionKind::SuspendBackendVerification ||
+                   action_copy.kind == ProofRepairActionKind::IsolateUnsupportedObligation) {
+          ++result.resources.repair_suspensions;
+        }
+        auto completed = action_copy;
+        completed.readiness = action_copy.generated_obligation.has_value()
+                                  ? ProofRepairReadiness::Completed
+                                  : action_copy.readiness;
+        refresh_action_status(state, completed, completed.readiness);
+        step.repair_action_id = action_id;
+        step.action = "bounded repair action executed after feedback in a later scheduler decision";
+      } else {
+        step.action = "repair task remains suspended or blocked; unrelated READY work is not reinterpreted";
+      }
+    } else {
+      step.action = "unrelated READY research work continues while repair state is preserved";
+    }
+
+    state.refresh_id();
+    step.after_state_id = state.stable_id;
+    result.steps.push_back(std::move(step));
+    previous_agenda = agenda;
+    if (result.resources.verification_feedback_events >= repair_policy.max_feedback_events ||
+        result.resources.repair_attempts >= repair_policy.max_repair_attempts) {
+      result.resources.repair_budget_exhausted++;
+      result.termination = VerificationRepairTermination::RepairBudgetEnded;
+      result.termination_reason = "V3.7 repair bound reached after a complete scheduled step";
+      break;
+    }
+  }
+
+  if (result.termination == VerificationRepairTermination::RelativeExhaustedOpen &&
+      result.steps.size() >= repair_policy.max_scheduler_iterations) {
+    result.termination = VerificationRepairTermination::ResourceBudgetEnded;
+    result.termination_reason = "scheduler iteration bound ended";
+  }
+  result.final_state = state;
+  result.final_state.refresh_id();
+  result.final_state_id = result.final_state.stable_id;
+  if (result.final_agenda.items().empty()) {
+    result.final_agenda = scheduler.build_agenda(state, frontier, state.lemma_repository, scheduling_policy);
+  }
+  result.refresh_digest();
+  return result;
+}
+
+bool replay_verification_feedback_repair_matches(
+    const ResearchState& initial_state,
+    const ResearchSchedulingPolicy& scheduling_policy,
+    const ProofRepairPolicy& repair_policy,
+    const VerificationRepairInput& input,
+    const VerificationRepairEpisodeResult& expected,
+    std::string* reason) {
+  const auto replayed = run_verification_feedback_repair_bounded(initial_state, scheduling_policy, repair_policy, input);
+  if (replayed.episode_digest != expected.episode_digest || replayed.canonical() != expected.canonical()) {
+    if (reason) *reason = "V3.7 decisions, feedback timing, repairs, state, or digest differs";
+    return false;
+  }
+  return true;
+}
+
+}  // namespace opforge::research::v3

@@ -5,6 +5,7 @@
 #include "opforge/research/v3/failure.hpp"
 #include "opforge/research/v3/goal.hpp"
 #include "opforge/research/v3/lemma.hpp"
+#include "opforge/research/v3/proof_repair.hpp"
 #include "opforge/research/v3/strategy.hpp"
 
 #include <optional>
@@ -26,6 +27,7 @@ enum class TransitionKind {
   RecordLemmaCandidate,
   PromoteLemma,
   RecordLemmaReuse,
+  RecordRepairAction,
   ConsumeResources
 };
 
@@ -55,6 +57,7 @@ struct TransitionCommand {
   std::optional<LemmaRecord> lemma_record;
   std::optional<LemmaPromotionEvidence> promotion_evidence;
   std::optional<LemmaConsumerReference> lemma_consumer;
+  std::optional<ProofRepairAction> repair_action;
   std::vector<StableId> dependencies;
   ResourceUsage resources;
 

@@ -282,6 +282,10 @@ TransitionResult apply_command(const ResearchState& input, TransitionCommand com
     case TransitionKind::RecordVerificationFeedback: {
       if (!command.feedback || command.feedback->stable_id.empty()) return rejected(state, TransitionStatus::InvalidPrerequisite,
                                                                                       "verification feedback identity is required");
+      if (!command.feedback->safe_for_discovery()) {
+        return rejected(state, TransitionStatus::EpistemicViolation,
+                        "verification feedback contains evaluator-only metadata");
+      }
       auto* target_goal = command.target_id.empty() ? nullptr : find_goal(state, command.target_id);
       if (!command.target_id.empty() && !target_goal) {
         return rejected(state, TransitionStatus::InvalidPrerequisite, "feedback target goal does not exist");
@@ -301,9 +305,15 @@ TransitionResult apply_command(const ResearchState& input, TransitionCommand com
         set_goal_status(state, command.target_id, GoalStatus::Falsified,
                         {command.feedback->stable_id}, "replay-valid exact counterexample certificate recorded");
       } else if (command.feedback->kind == VerificationFeedbackKind::UnsupportedFormalFragment) {
-        if (!command.target_id.empty()) set_goal_status(state, command.target_id, GoalStatus::Unsupported,
-                                                         {command.feedback->stable_id}, "verification fragment unsupported");
-        state.termination = ResearchTermination::UnsupportedLanguage;
+        if (command.feedback->allow_bounded_continuation) {
+          if (!command.target_id.empty()) set_goal_status(state, command.target_id, GoalStatus::Unresolved,
+                                                           {command.feedback->stable_id},
+                                                           "unsupported fragment isolated for bounded continuation");
+        } else {
+          if (!command.target_id.empty()) set_goal_status(state, command.target_id, GoalStatus::Unsupported,
+                                                           {command.feedback->stable_id}, "verification fragment unsupported");
+          state.termination = ResearchTermination::UnsupportedLanguage;
+        }
       }
       state.evidence.push_back(*command.feedback);
       break;
@@ -405,6 +415,41 @@ TransitionResult apply_command(const ResearchState& input, TransitionCommand com
       if (!reused.accepted) return rejected(state, TransitionStatus::EpistemicViolation, reused.reason);
       state.provenance_graph.add_edge({"", command.target_id,
                                        command.lemma_consumer->goal_id, TraceEdgeKind::Reuses});
+      break;
+    }
+    case TransitionKind::RecordRepairAction: {
+      if (!command.repair_action || command.repair_action->stable_id.empty()) {
+        return rejected(state, TransitionStatus::InvalidPrerequisite, "repair action identity is required");
+      }
+      const auto& action = *command.repair_action;
+      const auto existing = std::find_if(state.repair_history.begin(), state.repair_history.end(),
+                                         [&](const auto& item) {
+                                           return item.identity_canonical() == action.identity_canonical();
+                                         });
+      if (existing != state.repair_history.end()) {
+        auto pending = std::find_if(state.pending_repairs.begin(), state.pending_repairs.end(),
+                                    [&](const auto& item) {
+                                      return item.identity_canonical() == action.identity_canonical();
+                                    });
+        if (pending != state.pending_repairs.end() && action.readiness != ProofRepairReadiness::Planned &&
+            action.readiness != ProofRepairReadiness::Ready) {
+          if (action.readiness == ProofRepairReadiness::Completed ||
+              action.readiness == ProofRepairReadiness::Suppressed ||
+              action.readiness == ProofRepairReadiness::Invalidated) {
+            state.pending_repairs.erase(pending);
+          } else {
+            *pending = action;
+          }
+        }
+        break;
+      }
+      state.repair_history.push_back(action);
+      if (action.readiness != ProofRepairReadiness::Completed &&
+          action.readiness != ProofRepairReadiness::Suppressed &&
+          action.readiness != ProofRepairReadiness::Invalidated) {
+        state.pending_repairs.push_back(action);
+      }
+      ++state.repair_resources.repair_plans_created;
       break;
     }
     case TransitionKind::InvalidateDependency: {
@@ -659,6 +704,14 @@ TransitionResult ResearchLifecycle::record_lemma_reuse(const ResearchState& stat
   command.kind = TransitionKind::RecordLemmaReuse;
   command.target_id = lemma_id;
   command.lemma_consumer = std::move(consumer);
+  return apply_command(state, std::move(command));
+}
+
+TransitionResult ResearchLifecycle::record_repair_action(const ResearchState& state, ProofRepairAction action) {
+  if (action.stable_id.empty()) action.refresh_id();
+  TransitionCommand command;
+  command.kind = TransitionKind::RecordRepairAction;
+  command.repair_action = std::move(action);
   return apply_command(state, std::move(command));
 }
 

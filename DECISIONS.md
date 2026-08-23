@@ -696,3 +696,26 @@ and expose why a task was selected without hiding the choice in a scalar score.
 This decision does not authorize autonomous general research, learned or
 probabilistic ranking, proof repair, verifier-feedback rewriting, numerics,
 physics, or runtime LLM use.
+
+## ADR-030 — Keep verifier feedback typed, lossy, and temporally delayed
+
+**Decision:** Project verifier results into a typed `VerificationFeedback`
+vocabulary, plan finite `ProofRepairAction` values, and expose repair tasks to
+the existing V3.6 agenda/scheduler only after the current decision has been
+recorded. Use existing lifecycle/certificate routes for trust and exact
+falsification.
+
+**Reason:** Verification rejection, unsupported fragments, missing premises,
+timeouts, and infrastructure failures are not interchangeable with
+mathematical falsification. A later decision boundary makes feedback influence
+auditable and prevents same-step self-rewrite.
+
+**Measured consequence:** V3.7 has 35 logical scenarios and 47 assertions;
+generated premises remain untrusted, invalid exact counterexamples are
+rejected, suspend/resume and repeat suppression are deterministic, and the
+bounded episode ends `RESOURCE_BUDGET_ENDED` rather than claiming proof or
+exhaustion.
+
+**Revisit condition:** Any richer repair capability requires a new layer
+contract, fresh blind/negative controls, and a separate decision; this ADR does
+not authorize V3.8.

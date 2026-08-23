@@ -676,3 +676,26 @@ production modules. Open/generated lemmas remain outside trusted visibility.
 
 The V3.6 contract and fresh gates are recorded in
 [reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md](reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md).
+
+## V3.7 verification feedback and bounded proof repair
+
+V3.7 adds a typed verifier-to-research boundary without replacing the V3.6
+scheduler:
+
+```text
+Verifier route -> VerificationFeedbackProjector -> ProofRepairPlanner
+       -> ResearchState repair action -> ResearchAgenda rebuild
+       -> ResearchScheduler -> ResearchLifecycle / ResearchController
+```
+
+`verification_feedback.*` owns the lossy typed projection;
+`proof_repair.*` owns action vocabulary, finite budgets, and repeat suppression;
+`verification_repair_episode.*` owns temporal trace and replay;
+`verification_repair_controller.*` exposes the `ResearchController` boundary;
+and `verification_repair_codec.*` owns canonical checkpoint integrity. These
+modules have no evaluator/scorer dependency and accept no target/gold/
+expected-proof metadata. V3.7 feedback can affect only a later scheduler
+decision. Generated premises remain untrusted, rejection is not falsification,
+and timeout/unavailable/unsupported states remain suspendable. The accepted
+bounded result is recorded in
+[reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md](reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md).

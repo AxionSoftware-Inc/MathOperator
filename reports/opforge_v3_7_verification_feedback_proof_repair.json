@@ -1,0 +1,80 @@
+{
+  "layer": "V3.7",
+  "verdict": "V3_7_SAFE_BOUNDED_VERIFICATION_FEEDBACK_AND_PROOF_REPAIR_DEMONSTRATED",
+  "base_commit": "a285629240d308314a04e6e26561e13bbb1cbd0f",
+  "base_tree": "4c338d4c66b02068791749878f32c5d0bf690fe6",
+  "final_commit": "reported by post-commit closure handoff (non-self-referential)",
+  "final_tree": "reported by post-commit closure handoff (non-self-referential)",
+  "v3_8_started": false,
+  "logical_scenarios": 35,
+  "assertions": 47,
+  "episode": {
+    "feedback_events": 1,
+    "repair_plans": 1,
+    "repair_attempts": 1,
+    "successful_repairs": 1,
+    "termination": "RESOURCE_BUDGET_ENDED",
+    "episode_digest": "v3.7-verification-repair-episode.b03448badfc21f24",
+    "checkpoint_digest": "v3.7-checkpoint-integrity.60667f18eb2c079b"
+  },
+  "feedback_outcomes": [
+    "DISCHARGED_OBLIGATION",
+    "EXACT_COUNTEREXAMPLE",
+    "MISSING_PREMISE",
+    "UNSUPPORTED_FORMAL_FRAGMENT",
+    "TYPE_MISMATCH",
+    "BACKEND_TIMEOUT",
+    "BACKEND_UNAVAILABLE",
+    "PROOF_REJECTED"
+  ],
+  "controls": {
+    "target_gold_scorer_expected_fields": "absent",
+    "exact_counterexample_without_certificate": "rejected",
+    "valid_exact_counterexample_certificate_route": "accepted only after Layer-19 replay",
+    "stale_changed_candidate": "rejected",
+    "incompatible_branch_scope_or_context": "rejected",
+    "generated_premise_trusted": false,
+    "timeout_without_resume": "SUSPENDED",
+    "missing_dependency": "BLOCKED_DEPENDENCY",
+    "unrelated_ready_work_continues": true,
+    "same_step_strategy_rewrite": false,
+    "deterministic_replay": true,
+    "checkpoint_round_trip": true,
+    "checkpoint_tamper_rejection": true,
+    "opaque_ids": true,
+    "numerical_discovery": 0,
+    "runtime_llm": 0,
+    "unrestricted_linear_combinations": 0
+  },
+  "gates": {
+    "debug_ctest": "22/22 PASS",
+    "release_ctest": "22/22 PASS",
+    "asan_ubsan_ctest": "22/22 PASS; LeakSanitizer unsupported on macOS AppleClang; detect_leaks=0",
+    "lean": "Lean 4.33.0 PASS",
+    "dedicated_v3_7_replay_runs": "3/3 identical",
+    "git_diff_check": "PASS",
+    "historical_regressions": {
+      "v3_1": "PASS",
+      "v3_2": "PASS",
+      "v3_3": "PASS",
+      "v3_4": "PASS",
+      "v3_5": "PASS",
+      "v3_6": "PASS"
+    }
+  },
+  "architecture": {
+    "feedback_projection": "include/opforge/research/v3/verification_feedback.hpp",
+    "repair_planner": "include/opforge/research/v3/proof_repair.hpp",
+    "episode": "include/opforge/research/v3/verification_repair_episode.hpp",
+    "controller": "include/opforge/research/v3/verification_repair_controller.hpp",
+    "checkpoint": "include/opforge/research/v3/verification_repair_codec.hpp",
+    "scheduler_reused": true,
+    "evaluator_dependency": false
+  },
+  "limitations": [
+    "bounded repair only",
+    "no autonomous general theorem proving",
+    "no proof repair beyond typed structural/task changes",
+    "no V3.8 implementation"
+  ]
+}

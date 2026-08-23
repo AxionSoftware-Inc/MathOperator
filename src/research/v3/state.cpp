@@ -57,6 +57,15 @@ std::string ResearchState::canonical() const {
       canonical_values("transitions", transition_log, [](const auto& value) { return value.canonical(); }, false),
       provenance_graph.canonical(), resources.canonical(), to_string(termination)};
   if (!lemma_repository.empty()) fields.push_back(lemma_repository.canonical());
+  if (!pending_repairs.empty()) {
+    fields.push_back(canonical_values("pending_repairs", pending_repairs,
+                                      [](const auto& value) { return value.canonical(); }));
+  }
+  if (!repair_history.empty()) {
+    fields.push_back(canonical_values("repair_history", repair_history,
+                                      [](const auto& value) { return value.canonical(); }));
+  }
+  if (!repair_resources.empty()) fields.push_back(repair_resources.canonical());
   return list("research_state", std::move(fields));
 }
 

@@ -110,6 +110,7 @@ const char* to_string(TransitionKind value) {
     case TransitionKind::RecordLemmaCandidate: return "record_lemma_candidate";
     case TransitionKind::PromoteLemma: return "promote_lemma";
     case TransitionKind::RecordLemmaReuse: return "record_lemma_reuse";
+    case TransitionKind::RecordRepairAction: return "record_repair_action";
     case TransitionKind::ConsumeResources: return "consume_resources";
   }
   return "unknown";
@@ -127,17 +128,21 @@ const char* to_string(TransitionStatus value) {
 }
 
 std::string TransitionCommand::canonical() const {
-  return list("transition_command", {to_string(kind), target_id, optional_canonical(goal),
-                                      optional_canonical(obligation), optional_canonical(proof_plan),
-                                      optional_canonical(feedback), optional_canonical(failure),
-                                      optional_canonical(strategy_attempt),
-                                      optional_canonical(lemma),
-                                      optional_canonical(lemma_record),
-                                      optional_canonical(promotion_evidence),
-                                      optional_canonical(lemma_consumer),
-                                      canonical_values("dependencies", dependencies,
-                                                        [](const auto& value) { return value; }),
-                                      resources.canonical()}, false);
+  std::vector<std::string> fields = {to_string(kind), target_id, optional_canonical(goal),
+                                     optional_canonical(obligation), optional_canonical(proof_plan),
+                                     optional_canonical(feedback), optional_canonical(failure),
+                                     optional_canonical(strategy_attempt),
+                                     optional_canonical(lemma),
+                                     optional_canonical(lemma_record),
+                                     optional_canonical(promotion_evidence),
+                                     optional_canonical(lemma_consumer)};
+  // Keep the V3.1-V3.6 identity stable when no V3.7 repair command is
+  // present. Repair commands explicitly opt into the extended projection.
+  if (repair_action.has_value()) fields.push_back(optional_canonical(repair_action));
+  fields.push_back(canonical_values("dependencies", dependencies,
+                                    [](const auto& value) { return value; }));
+  fields.push_back(resources.canonical());
+  return list("transition_command", std::move(fields), false);
 }
 
 std::string TransitionRecord::canonical() const {

@@ -2,6 +2,7 @@
 
 #include "opforge/research/v3/research_frontier.hpp"
 #include "opforge/research/v3/scheduling_episode.hpp"
+#include "opforge/research/v3/verification_repair_episode.hpp"
 #include "opforge/research/v3/strategy_executor.hpp"
 #include "opforge/research/v3/strategy_planner.hpp"
 #include "opforge/research/v3/strategy_selector.hpp"
@@ -25,6 +26,20 @@ public:
                                 const ScheduledResearchInput& input,
                                 const ScheduledResearchEpisodeResult& expected,
                                 std::string* reason = nullptr) const;
+
+  VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
+      const ResearchState& initial_state,
+      const ResearchSchedulingPolicy& scheduling_policy = {},
+      const ProofRepairPolicy& repair_policy = {},
+      const VerificationRepairInput& input = {}) const;
+
+  bool replay_verification_feedback_repair_matches(
+      const ResearchState& initial_state,
+      const ResearchSchedulingPolicy& scheduling_policy,
+      const ProofRepairPolicy& repair_policy,
+      const VerificationRepairInput& input,
+      const VerificationRepairEpisodeResult& expected,
+      std::string* reason = nullptr) const;
 
   bool replay_matches(const ResearchState& initial_state, const ResearchControlPolicy& policy,
                       const ResearchEpisodeResult& expected, std::string* reason = nullptr) const;

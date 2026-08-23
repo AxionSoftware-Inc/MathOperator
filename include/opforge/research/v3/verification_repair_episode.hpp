@@ -1,0 +1,68 @@
+#pragma once
+
+#include "opforge/research/v3/proof_repair.hpp"
+#include "opforge/research/v3/scheduler.hpp"
+#include "opforge/research/v3/verification_feedback.hpp"
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace opforge::research::v3 {
+
+enum class VerificationRepairTermination {
+  TargetProved,
+  TargetFalsified,
+  RelativeExhaustedOpen,
+  RepairBudgetEnded,
+  ResourceBudgetEnded,
+  Unsupported,
+  InvalidProblem
+};
+
+const char* to_string(VerificationRepairTermination value);
+
+struct VerificationRepairInput {
+  std::vector<VerificationFeedback> feedback_events;
+
+  std::string canonical() const;
+};
+
+struct VerificationRepairStepRecord {
+  std::size_t sequence{0};
+  StableId selected_agenda_item_id;
+  AgendaItemKind item_kind{AgendaItemKind::ProofObligation};
+  StableId feedback_id;
+  StableId repair_action_id;
+  StableId before_state_id;
+  StableId after_state_id;
+  bool feedback_applied_after_decision{false};
+  bool strategy_rewritten_same_step{false};
+  std::string action;
+  std::string causal_change;
+
+  std::string canonical() const;
+};
+
+struct VerificationRepairEpisodeResult {
+  StableId initial_state_id;
+  StableId final_state_id;
+  ResearchState final_state;
+  ResearchAgenda final_agenda;
+  VerificationRepairTermination termination{VerificationRepairTermination::RelativeExhaustedOpen};
+  std::string termination_reason;
+  ResearchSchedulingPolicy scheduling_policy;
+  ProofRepairPolicy repair_policy;
+  RepairResourceUsage resources;
+  std::vector<VerificationFeedback> feedback_events;
+  std::vector<ProofRepairAction> repair_actions;
+  std::vector<ScheduleDecision> decisions;
+  std::vector<AgendaReadinessTransition> readiness_transitions;
+  std::vector<VerificationRepairStepRecord> steps;
+  std::string episode_digest;
+
+  void refresh_digest();
+  std::string canonical() const;
+};
+
+}  // namespace opforge::research::v3

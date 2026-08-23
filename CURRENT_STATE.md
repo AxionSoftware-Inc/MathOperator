@@ -555,3 +555,25 @@ deterministic: it does not claim autonomous general research and does not
 start V3.7. Full details are in
 [reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md](reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md)
 and [reports/opforge_v3_6_research_scheduling.json](reports/opforge_v3_6_research_scheduling.json).
+
+## V3.7 safe verification feedback and bounded proof repair
+
+V3.7 is demonstrated as
+`V3_7_SAFE_BOUNDED_VERIFICATION_FEEDBACK_AND_PROOF_REPAIR_DEMONSTRATED`.
+It adds a typed, intentionally lossy verifier-feedback projection, bounded
+repair planning, lifecycle-recorded repair actions, later agenda consumption,
+real suspend/resume, repeat suppression, and an integrity-checked checkpoint
+extension. The fresh suite has 35 logical scenarios and 47 assertions. Its
+bounded missing-premise episode records 1 feedback event, 1 repair plan, 1
+repair attempt, and 1 successful untrusted repair, ending
+`RESOURCE_BUDGET_ENDED`; it is not reported as proof or exhaustion.
+
+The temporal firewall records feedback only after the scheduling decision that
+produced the obligation, and later agenda rebuilds consume it. Timeout,
+backend-unavailable, and unsupported feedback remain suspended/unknown; proof
+rejection is not falsification; and only the existing exact certificate/replay
+route can falsify. Generated premises never auto-trust. Scorer, gold, expected
+route/proof, benchmark-case, evaluator fields, numerical discovery, and runtime
+LLM are absent/zero. Full details are in
+[reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md](reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md)
+and [reports/opforge_v3_7_verification_feedback_proof_repair.json](reports/opforge_v3_7_verification_feedback_proof_repair.json).

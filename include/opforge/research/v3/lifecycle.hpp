@@ -55,6 +55,7 @@ public:
                                         LemmaPromotionEvidence evidence);
   static TransitionResult record_lemma_reuse(const ResearchState& state, const StableId& lemma_id,
                                              LemmaConsumerReference consumer);
+  static TransitionResult record_repair_action(const ResearchState& state, ProofRepairAction action);
   static TransitionResult invalidate_dependency(const ResearchState& state, const StableId& dependency_id);
   static TransitionResult consume_resources(const ResearchState& state, ResourceUsage usage);
 
