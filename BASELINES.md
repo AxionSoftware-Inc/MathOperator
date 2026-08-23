@@ -691,13 +691,19 @@ and [reports/opforge_v3_6_research_scheduling.json](reports/opforge_v3_6_researc
 
 ## V3.7 safe verification feedback baseline
 
-V3.7 is a bounded process baseline with 35 logical scenarios and 40
+V3.7 is a bounded process baseline with 40 logical scenarios and 89
 assertions. Its deterministic missing-premise episode records 1 feedback, 1
 repair plan, 1 repair attempt, and 1 successful repair, ending
-`RESOURCE_BUDGET_ENDED` with the generated premise still untrusted. Projection
-and repair ablations, exact-counterexample certificate rejection, timeout
-suspension, visible-dependency resume, unrelated READY fairness, repeat
-suppression, temporal no-same-step rewrite, checkpoint tamper rejection, and
-opaque-ID controls pass. Numerics and runtime LLM are zero. See
+`RESOURCE_BUDGET_ENDED` with the generated premise still untrusted. The fresh
+closure controls record 1 exact repeat suppression separately from 2 causal
+repair-cycle attempts with 1 canonical duplicate suppression; 1 initial and 1
+later re-verification; 1 shared missing premise with 2 consumers blocked and
+2 READY after legitimate promotion; a 2-consumer no-promotion ablation; and 1
+typed invalidation with 2 stale consumers and 1 unrelated consumer preserved.
+Projection and repair ablations, exact-counterexample certificate rejection,
+timeout suspension, visible-dependency resume, unrelated READY fairness,
+temporal no-same-step rewrite, checkpoint tamper rejection, and opaque-ID
+controls pass. False trusted promotions, false falsifications, and negative
+control violations are all zero; numerics and runtime LLM are zero. See
 [reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md](reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md)
 and [reports/opforge_v3_7_verification_feedback_proof_repair.json](reports/opforge_v3_7_verification_feedback_proof_repair.json).

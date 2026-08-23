@@ -93,16 +93,46 @@ candidate.
 ## Fresh V3.7 scenario suite
 
 The executable `opforge_v3_7_verification_feedback_proof_repair_tests` contains
-35 logical scenario labels and 47 assertions. It covers typed projection,
+40 logical scenario labels and 89 assertions. It covers typed projection,
 opaque IDs, evaluator-field absence, all required feedback outcomes, missing
 premise/rejected/type repair, unsupported and backend suspension, exact
 counterexample firewall through a valid Layer-19 certificate route, stale
 candidate rejection, branch-scope/context isolation, discharged lifecycle,
 temporal ordering, unrelated READY work, visible-dependency resume, repeat
-suppression, ablations, bounded resource termination, checkpoint
-round-trip/tamper rejection, deterministic replay, and the
+suppression, causal repair-cycle bounding, later re-verification, shared
+missing-premise fan-out and ablation, V3.7 invalidation propagation,
+unrelated-consumer preservation, ablations, bounded resource termination,
+checkpoint round-trip/tamper rejection, deterministic replay, and the
 `ResearchController` API boundary. V3.4, V3.5, and V3.6 regression scenarios
 are also executed by the full CTest suite.
+
+The four acceptance-coverage cases are fresh V3.7 cases, not inherited
+regression labels. The assertion message is the executable test name; source
+line references below are from the committed closure test file.
+
+| Required case | Production API path and executable assertions | Observed result |
+|---|---|---|
+| Repair-cycle suppression | `ProofRepairPlanner::plan`; `run_verification_feedback_repair_bounded`; `ResearchLifecycle::record_repair_action`/duplicate obligation guard. Assertions: `distinct feedback events drive a real later repair cycle attempt`, `repair cycle is bounded by the declared repair/scheduler budget`, `canonical duplicate repair obligation suppresses the cyclic re-open attempt`, and `repair-cycle suppression does not become proof, falsification, or unsupported` (test lines 317–342). | 2 causal repair attempts, 1 suppressed duplicate/no-op, finite termination `RESOURCE_BUDGET_ENDED`; no proved, falsified, or unsupported result. |
+| Successful repair → later re-verification | `ResearchLifecycle::add_subgoal`, `record_verification_feedback`, `record_repair_action`, `record_open_obligation`, `attach_proof_plan`; `ResearchScheduler::build_agenda`/`select_next`; Layer-19 `VerificationOrchestrator::verify`/`replay_certificate`; `VerificationFeedbackProjector::from_layer19`. Assertions cover decision N, post-decision feedback, distinct repaired obligation, replay-valid second verifier request, decision N+1, and final lifecycle result (test lines 348–487). | 1 initial request, 1 later request, 1 successful re-verification. Decision N remains frozen; the distinct repaired obligation is selected only after state/agenda rebuild and is recorded as `Proved` through the existing route. |
+| Shared missing premise → multiple consumers | `ResearchLifecycle::record_lemma_candidate`, `add_subgoal`, `record_open_obligation`, `record_repair_action`, `promote_lemma`; `ProofRepairPlanner::plan`; `ResearchScheduler::build_agenda`. Assertions cover P as open/untrusted, C1/C2 blocked, repair dependency exposure, legitimate promotion, both consumers READY, and the no-promotion ablation (test lines 642–738). | 1 shared premise; 2 consumers blocked before promotion, 2 unblocked after promotion; ablation leaves 2 blocked. |
+| V3.7 invalidation → stale consumers | `ResearchLifecycle::record_lemma_candidate`, `promote_lemma`, `add_subgoal`, `record_lemma_reuse`, `invalidate_dependency`; `LemmaRepository::stale_consumers`/`available_trusted`; `ResearchScheduler::build_agenda`. Assertions cover D → repaired R → C1/C2, transitive invalidation, stale trusted-visibility removal, and unrelated consumer survival (test lines 740–822). | 1 invalidation event; R is invalidated, 2 downstream consumers are stale, R is absent from admissible trusted visibility, and 1 unrelated consumer remains valid. |
+
+The cycle test is deliberately distinct from exact repeat suppression. The
+existing exact-repeat control reuses the same feedback and repair identity and
+records `repair_repeat_suppressions=1`. The fresh cycle case uses two distinct
+feedback identities/iterations and a later canonical-duplicate generated
+obligation; its bounded episode records `repair_cycle_attempts=2` and
+`repair_cycles_suppressed=1`. Thus the latter is a causal re-open attempt
+bounded by the existing lifecycle duplicate guard and finite controller
+resources, not merely a second call to the exact-repeat API.
+
+The re-verification test does not fake a counter: it invokes the Layer-19
+orchestrator and replay path for the new obligation, then projects the result
+back through the V3.7 feedback type and records it through lifecycle. The
+shared-premise test uses a V3.7 `MissingPremise` repair action before trust
+promotion; the ablation rebuilds the agenda from the pre-promotion state. The
+invalidation test uses the existing typed V3.5 lifecycle machinery and checks
+that stale repaired output cannot remain in trusted visibility.
 
 Observed deterministic episode metrics from the bounded missing-premise case:
 
@@ -111,6 +141,23 @@ feedback_events       1
 repair_plans          1
 repair_attempts       1
 successful_repairs    1
+repair_repeat_suppressions             1
+repair_cycle_attempts                  2
+repair_cycles_suppressed               1
+repair_cycles_bounded                  1
+initial_verification_requests          1
+reverification_requests                1
+successful_reverification_events       1
+shared_missing_premises                1
+consumers_blocked_before_promotion     2
+consumers_unblocked_after_promotion    2
+shared_premise_ablation_blocked        2
+invalidation_events                    1
+stale_consumers                        2
+unrelated_consumers_preserved          1
+false_trusted_promotions               0
+false_falsifications                   0
+negative_control_violations            0
 termination           RESOURCE_BUDGET_ENDED
 episode_digest        v3.7-verification-repair-episode.b03448badfc21f24
 checkpoint_digest     v3.7-checkpoint-integrity.60667f18eb2c079b
@@ -138,6 +185,12 @@ relative exhaustion.
 - generated repair premise is not trusted; and
 - opaque production identifiers are used throughout the fixture.
 
+The new fan-out and invalidation controls add no scorer, gold, evaluator, or
+target-answer input. All counts above are derived from production state and
+production API return values; no counter is used as a substitute for a causal
+assertion. The four new cases have 0 false trusted promotions, 0 false
+falsifications, and 0 negative-control violations.
+
 No scorer/gold/expected route/proof data enters the production objects or
 checkpoint. Discovery numerics and runtime LLM calls are zero; unrestricted
 linear-combination search is untouched and remains disabled.
@@ -155,10 +208,10 @@ The final bytes passed Debug CTest `22/22`, Release CTest `22/22`, and
 ASan/UBSan CTest `22/22` with the exact Lean 4.33.0 executable available in
 the isolated test environment. The V3.1–V3.6 regressions are included in
 those 22 tests; the Layer-19 formal backend test passed. On macOS AppleClang,
-LeakSanitizer is unsupported, so the ASan/UBSan gate was run with
-`ASAN_OPTIONS=detect_leaks=0` and `UBSAN_OPTIONS=halt_on_error=1`; this is a
-platform limitation, not a claimed leak-clean result. The dedicated V3.7
-executable passed three identical replay runs, and `git diff --check` passed.
+the gate is reported exactly as: **ASan/UBSan PASS with detect_leaks=0;
+LeakSanitizer unsupported / not tested**. The dedicated V3.7 executable
+passed three identical replay runs, including the new coverage metrics, and
+`git diff --check` passed.
 Historical V3.1–V3.6 behavior is preserved: legacy feedback/state/transition
 canonical projections remain unchanged when the V3.7-only fields are absent.
 

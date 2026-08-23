@@ -563,10 +563,15 @@ V3.7 is demonstrated as
 It adds a typed, intentionally lossy verifier-feedback projection, bounded
 repair planning, lifecycle-recorded repair actions, later agenda consumption,
 real suspend/resume, repeat suppression, and an integrity-checked checkpoint
-extension. The fresh suite has 35 logical scenarios and 47 assertions. Its
+extension. The fresh suite has 40 logical scenarios and 89 assertions. Its
 bounded missing-premise episode records 1 feedback event, 1 repair plan, 1
 repair attempt, and 1 successful untrusted repair, ending
-`RESOURCE_BUDGET_ENDED`; it is not reported as proof or exhaustion.
+`RESOURCE_BUDGET_ENDED`; it is not reported as proof or exhaustion. The
+acceptance-coverage closure adds a bounded causal repair cycle (2 attempts,
+1 canonical duplicate suppression), successful repair followed by 1 later
+re-verification, one shared missing premise unblocking 2 consumers (with a
+2-consumer no-promotion ablation), and 1 typed invalidation propagating to 2
+stale downstream consumers while preserving 1 unrelated consumer.
 
 The temporal firewall records feedback only after the scheduling decision that
 produced the obligation, and later agenda rebuilds consume it. Timeout,
@@ -577,3 +582,6 @@ route/proof, benchmark-case, evaluator fields, numerical discovery, and runtime
 LLM are absent/zero. Full details are in
 [reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md](reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md)
 and [reports/opforge_v3_7_verification_feedback_proof_repair.json](reports/opforge_v3_7_verification_feedback_proof_repair.json).
+The closure suite records 0 false trusted promotions, 0 false falsifications,
+and 0 negative-control violations; exact repeat suppression remains distinct
+from causal cycle suppression.

@@ -14,6 +14,23 @@ using namespace opforge::research::v3;
 struct Metrics {
   std::size_t assertions{0};
   std::size_t logical_scenarios{0};
+  std::size_t repair_repeat_suppressions{0};
+  std::size_t repair_cycle_attempts{0};
+  std::size_t repair_cycles_suppressed{0};
+  std::size_t repair_cycles_bounded{0};
+  std::size_t initial_verification_requests{0};
+  std::size_t reverification_requests{0};
+  std::size_t successful_reverification_events{0};
+  std::size_t shared_missing_premises{0};
+  std::size_t consumers_blocked_before_promotion{0};
+  std::size_t consumers_unblocked_after_promotion{0};
+  std::size_t shared_premise_ablation_blocked_consumers{0};
+  std::size_t invalidation_events{0};
+  std::size_t stale_consumers{0};
+  std::size_t unrelated_consumers_preserved{0};
+  std::size_t false_trusted_promotions{0};
+  std::size_t false_falsifications{0};
+  std::size_t negative_control_violations{0};
 };
 
 void check(Metrics& metrics, bool condition, const std::string& message) {
@@ -44,6 +61,30 @@ semantic::Judgment target(const semantic::Context& context,
   result.relation_name = relation;
   result.operands = {semantic::Expression::operator_reference(operator_id)};
   result.status = semantic::EpistemicStatus::StructuralDerivation;
+  result.refresh_id();
+  return result;
+}
+
+LemmaRecord premise_candidate(const ResearchState& state, const std::string& relation_name) {
+  LemmaRecord result;
+  result.statement = target(state.problem.context, state.problem.context.active_regime,
+                            relation_name, "opaque_operator_017");
+  result.statement.status = semantic::EpistemicStatus::StructuralCandidate;
+  result.context = state.problem.context;
+  result.regime = state.problem.context.active_regime;
+  result.origin_state_id = state.stable_id;
+  result.origin_strategy_id = "v3.7-coverage-repair";
+  result.lifecycle = LemmaLifecycleState::Generated;
+  result.refresh_id();
+  return result;
+}
+
+GoalRecord consumer_goal(const ResearchState& state, const std::string& relation_name,
+                         const StableId& dependency_id) {
+  GoalRecord result;
+  result.judgment = target(state.problem.context, state.problem.context.active_regime,
+                           relation_name, "opaque_operator_044");
+  result.dependencies = {dependency_id};
   result.refresh_id();
   return result;
 }
@@ -170,10 +211,12 @@ std::vector<std::string> scenario_labels() {
           "type mismatch repair", "unsupported isolation", "backend timeout suspension",
           "backend unavailable suspension", "exact counterexample firewall", "discharged trust route",
           "feedback after decision", "no same-step rewrite", "unrelated READY fairness",
-          "visible dependency resume", "blocked dependency", "repeat suppression", "cycle suppression",
+          "visible dependency resume", "blocked dependency", "repeat suppression", "repair cycle bounded",
           "feedback ablation", "planner ablation", "exact certificate ablation", "bounded attempts",
           "resource accounting", "checkpoint round trip", "checkpoint tamper rejection",
-          "deterministic replay", "opaque identifiers", "no numeric discovery", "no runtime LLM"};
+          "deterministic replay", "opaque identifiers", "no numeric discovery", "no runtime LLM",
+          "later re-verification", "shared missing premise fanout", "shared premise ablation",
+          "V3.7 invalidation propagation", "unrelated invalidation consumer"};
 }
 
 }  // namespace
@@ -253,6 +296,195 @@ int main() {
   check(metrics, recorded_repair.applied(), "repair action is lifecycle-recorded");
   const auto repeated_plan = ProofRepairPlanner{}.plan(recorded_repair.state, missing, repair, 5);
   check(metrics, repeated_plan.suppressed, "exact repair identity is repeat-suppressed");
+  ++metrics.repair_repeat_suppressions;
+
+  // A distinct causal repair cycle: the first missing-premise repair opens a
+  // new obligation; a later missing-premise report for that generated
+  // obligation attempts to open the same canonical obligation again. The
+  // existing lifecycle duplicate guard makes the second repair a no-op, and
+  // the finite repair budget terminates the episode without proving,
+  // falsifying, or classifying the goal as unsupported.
+  auto cycle_policy = repair;
+  cycle_policy.max_feedback_events = 4;
+  cycle_policy.max_repair_plans = 4;
+  cycle_policy.max_repair_attempts = 3;
+  cycle_policy.max_scheduler_iterations = 12;
+  auto cycle_scheduling = scheduling;
+  cycle_scheduling.allow_goal_tasks = true;
+  cycle_scheduling.allow_lemma_tasks = false;
+  cycle_scheduling.allow_reuse_tasks = false;
+  cycle_scheduling.allow_frontier_tasks = true;
+  const auto first_cycle_plan = ProofRepairPlanner{}.plan(state, missing, cycle_policy, 1);
+  check(metrics, first_cycle_plan.planned && first_cycle_plan.action.generated_obligation.has_value(),
+        "cycle fixture has a concrete first repair obligation");
+  auto cycle_feedback = projected(VerificationFeedbackKind::MissingPremise, state,
+                                  obligation.id, goal.stable_id);
+  cycle_feedback.verifier_iteration = 2;
+  cycle_feedback.refresh_id();
+  VerificationRepairInput cycle_input;
+  cycle_input.feedback_events = {missing, cycle_feedback};
+  const auto cycle_episode = run_verification_feedback_repair_bounded(
+      state, cycle_scheduling, cycle_policy, cycle_input);
+  metrics.repair_cycle_attempts = cycle_episode.resources.repair_attempts;
+  metrics.repair_cycles_suppressed = cycle_episode.resources.repair_noops;
+  check(metrics, cycle_episode.feedback_events.size() >= 2 && cycle_episode.repair_actions.size() >= 2,
+        "distinct feedback events drive a real later repair cycle attempt");
+  check(metrics, cycle_episode.resources.repair_attempts <= cycle_policy.max_repair_attempts &&
+                   (cycle_episode.termination == VerificationRepairTermination::RepairBudgetEnded ||
+                    cycle_episode.termination == VerificationRepairTermination::ResourceBudgetEnded),
+        "repair cycle is bounded by the declared repair/scheduler budget");
+  check(metrics, cycle_episode.resources.repair_noops >= 1 && metrics.repair_cycles_suppressed >= 1,
+        "canonical duplicate repair obligation suppresses the cyclic re-open attempt");
+  check(metrics, cycle_episode.termination != VerificationRepairTermination::TargetProved &&
+                   cycle_episode.termination != VerificationRepairTermination::TargetFalsified &&
+                   cycle_episode.termination != VerificationRepairTermination::Unsupported,
+        "repair-cycle suppression does not become proof, falsification, or unsupported");
+  ++metrics.repair_cycles_bounded;
+
+  // Continue a successful repair through a later explicit scheduler decision.
+  // The affected goal is a distinct definedness target, so the repaired
+  // obligation receives a distinct agenda identity and can be selected by the
+  // existing scheduler without changing production semantics.
+  auto reverification_state = state;
+  GoalRecord reverification_goal;
+  reverification_goal.judgment.kind = semantic::JudgmentKind::Definedness;
+  reverification_goal.judgment.context_id = reverification_state.problem.context.id;
+  reverification_goal.judgment.regime = reverification_state.problem.context.active_regime;
+  reverification_goal.judgment.operands = {
+      semantic::Expression::literal("1", semantic::TypeRef::named("Scalar"))};
+  reverification_goal.judgment.relation_name = "defined";
+  reverification_goal.judgment.status = semantic::EpistemicStatus::StructuralCandidate;
+  reverification_goal.judgment.refresh_id();
+  reverification_goal.refresh_id();
+  const auto added_reverification_goal = ResearchLifecycle::add_subgoal(
+      reverification_state, reverification_goal);
+  check(metrics, added_reverification_goal.applied(),
+        "later re-verification target is added through lifecycle");
+  reverification_state = added_reverification_goal.state;
+  const auto reverification_goal_id = reverification_state.active_goals.back().stable_id;
+  auto reverification_feedback = projected(VerificationFeedbackKind::MissingPremise,
+                                           reverification_state, obligation.id,
+                                           reverification_goal_id);
+  reverification_feedback.assumption_scope.clear();
+  reverification_feedback.refresh_id();
+  ResearchScheduler reverification_scheduler;
+  const ResearchFrontier reverification_frontier;
+  auto initial_reverification_agenda = reverification_scheduler.build_agenda(
+      reverification_state, reverification_frontier,
+      reverification_state.lemma_repository, scheduling);
+  const auto initial_obligation_item = std::find_if(
+      initial_reverification_agenda.items().begin(), initial_reverification_agenda.items().end(),
+      [&](const auto& item) {
+        return item.item_kind == AgendaItemKind::ProofObligation &&
+               !item.related_goal_ids.empty() && item.related_goal_ids.front() == goal.stable_id;
+      });
+  check(metrics, initial_obligation_item != initial_reverification_agenda.items().end(),
+        "initial verification request has a concrete scheduler item");
+  auto decision_n_agenda = initial_reverification_agenda;
+  for (auto& item : decision_n_agenda.items_mutable()) {
+    if (item.agenda_item_id != initial_obligation_item->agenda_item_id &&
+        item.readiness == AgendaReadiness::Ready) {
+      item.readiness = AgendaReadiness::BlockedDependency;
+    }
+  }
+  decision_n_agenda.refresh_id();
+  const auto decision_n = reverification_scheduler.select_next(decision_n_agenda, scheduling);
+  check(metrics, decision_n.selected && decision_n.decision.item_kind == AgendaItemKind::ProofObligation,
+        "decision N selects the initial verification obligation");
+  const auto decision_n_state_id = reverification_state.stable_id;
+  const auto feedback_after_decision = ResearchLifecycle::record_verification_feedback(
+      reverification_state, goal.stable_id, reverification_feedback);
+  check(metrics, feedback_after_decision.applied() &&
+                   feedback_after_decision.state.stable_id != decision_n_state_id,
+        "missing-premise feedback is recorded only after frozen decision N");
+  ++metrics.initial_verification_requests;
+  auto after_feedback_state = feedback_after_decision.state;
+  const auto reverification_plan = ProofRepairPlanner{}.plan(
+      after_feedback_state, reverification_feedback, repair, 2);
+  check(metrics, reverification_plan.planned && reverification_plan.action.generated_obligation.has_value() &&
+                   reverification_plan.action.goal_id == reverification_goal_id,
+        "repair targets the distinct later-verification obligation");
+  const auto recorded_reverification_action = ResearchLifecycle::record_repair_action(
+      after_feedback_state, reverification_plan.action);
+  check(metrics, recorded_reverification_action.applied(),
+        "later-verification repair action is lifecycle-recorded");
+  const auto opened_reverification = ResearchLifecycle::record_open_obligation(
+      recorded_reverification_action.state, reverification_goal_id,
+      *reverification_plan.action.generated_obligation);
+  check(metrics, opened_reverification.applied(),
+        "successful repair opens a concrete later-verification obligation");
+  auto repaired_state = opened_reverification.state;
+  const auto repaired_obligation = std::find_if(
+      repaired_state.open_proof_obligations.begin(), repaired_state.open_proof_obligations.end(),
+      [&](const auto& value) { return value.id == reverification_plan.action.generated_obligation->id; });
+  check(metrics, repaired_obligation != repaired_state.open_proof_obligations.end() &&
+                   repaired_obligation->id != obligation.id,
+        "repaired obligation identity differs from the initial obligation");
+  const auto repaired_obligation_value = *repaired_obligation;
+  ProofPlanRecord repaired_plan;
+  repaired_plan.obligation_ids = {repaired_obligation_value.id};
+  repaired_plan.dependencies = repaired_obligation_value.dependency_ids;
+  repaired_plan.status = "open-for-later-v37-reverification";
+  repaired_plan.refresh_id();
+  const auto planned_reverification = ResearchLifecycle::attach_proof_plan(
+      repaired_state, reverification_goal_id, repaired_plan);
+  check(metrics, planned_reverification.applied(),
+        "later re-verification uses an explicit existing proof-plan route");
+  repaired_state = planned_reverification.state;
+
+  verification::VerificationRequest reverification_request;
+  reverification_request.obligation_id = repaired_obligation_value.id;
+  reverification_request.target = repaired_obligation_value.target;
+  reverification_request.context = repaired_state.problem.context;
+  reverification_request.regime = repaired_state.problem.context.active_regime;
+  reverification_request.theory_id = repaired_state.problem.theory.id;
+  reverification_request.theory_version = repaired_state.problem.theory.version;
+  reverification_request.capability = verification::VerificationCapability::ExactStructuralCheck;
+  reverification_request.refresh_id();
+  const auto reverification_certificate = verification::VerificationOrchestrator{}.verify(
+      reverification_request, repaired_state.problem.theory);
+  const auto reverification_replay = verification::VerificationOrchestrator{}.replay_certificate(
+      reverification_certificate, reverification_request, repaired_state.problem.theory);
+  check(metrics, reverification_replay.valid &&
+                   reverification_replay.replayed.result == verification::VerificationResultKind::VerifiedAtDeclaredLevel,
+        "later verifier invocation returns a replay-valid certificate");
+  const auto discharged_reverification = VerificationFeedbackProjector::from_layer19(
+      reverification_request, reverification_replay.replayed, 2);
+  metrics.reverification_requests = 1;
+  const auto repaired_agenda = reverification_scheduler.build_agenda(
+      repaired_state, reverification_frontier, repaired_state.lemma_repository, scheduling);
+  const auto repaired_agenda_item = std::find_if(
+      repaired_agenda.items().begin(), repaired_agenda.items().end(), [&](const auto& item) {
+        return item.item_kind == AgendaItemKind::ProofObligation &&
+               !item.related_goal_ids.empty() && item.related_goal_ids.front() == reverification_goal_id;
+      });
+  check(metrics, repaired_agenda_item != repaired_agenda.items().end(),
+        "later re-verification obligation is visible in the rebuilt agenda");
+  auto decision_n_plus_one_agenda = repaired_agenda;
+  for (auto& item : decision_n_plus_one_agenda.items_mutable()) {
+    if (item.agenda_item_id != repaired_agenda_item->agenda_item_id && item.readiness == AgendaReadiness::Ready) {
+      item.readiness = AgendaReadiness::BlockedDependency;
+    }
+  }
+  decision_n_plus_one_agenda.refresh_id();
+  const auto decision_n_plus_one = reverification_scheduler.select_next(
+      decision_n_plus_one_agenda, scheduling);
+  check(metrics, decision_n_plus_one.selected &&
+                   decision_n_plus_one.decision.item_kind == AgendaItemKind::ProofObligation,
+        "decision N+1 selects the repaired verification obligation");
+  const auto second_result = ResearchLifecycle::record_verification_feedback(
+      repaired_state, reverification_goal_id, discharged_reverification);
+  check(metrics, second_result.applied() &&
+                   std::any_of(second_result.state.solved_goals.begin(), second_result.state.solved_goals.end(),
+                               [&](const auto& value) {
+                                 return value.stable_id == reverification_goal_id &&
+                                        value.status == GoalStatus::Proved;
+                               }),
+        "second verification result is recorded through the existing trust route");
+  check(metrics, decision_n_plus_one.decision.selected_item_id == repaired_agenda_item->agenda_item_id &&
+                   decision_n_plus_one_agenda.find(decision_n_plus_one.decision.selected_item_id) != nullptr,
+        "decision N remains frozen while decision N+1 performs re-verification");
+  ++metrics.successful_reverification_events;
 
   auto type_feedback = projected(VerificationFeedbackKind::TypeMismatch, state, obligation.id, goal.stable_id);
   const auto type_plan = ProofRepairPlanner{}.plan(state, type_feedback, repair, 1);
@@ -403,6 +635,192 @@ int main() {
   check(metrics, fairness.selected && fairness.decision.item_kind != AgendaItemKind::SuspendedTask,
         "unrelated READY work continues while repair is suspended");
 
+  // Shared V3.7 missing-premise path. P is recorded as an OPEN/untrusted
+  // lemma, both consumers depend on P, and the typed repair action exposes a
+  // proof obligation carrying P as its dependency. Only the existing
+  // lifecycle trust-promotion route may unblock both consumers.
+  auto shared_state = base;
+  auto shared_premise = premise_candidate(shared_state, "v3.7-shared-missing-premise");
+  const auto shared_recorded = ResearchLifecycle::record_lemma_candidate(shared_state, shared_premise);
+  check(metrics, shared_recorded.applied() &&
+                   !shared_recorded.state.lemma_repository.find(shared_premise.lemma_id)->trusted,
+        "shared premise starts as an open untrusted candidate");
+  shared_state = shared_recorded.state;
+  const auto consumer_one = consumer_goal(shared_state, "v3.7-consumer-one", shared_premise.lemma_id);
+  const auto added_consumer_one = ResearchLifecycle::add_subgoal(shared_state, consumer_one);
+  check(metrics, added_consumer_one.applied(), "first shared-premise consumer is added through lifecycle");
+  shared_state = added_consumer_one.state;
+  const auto consumer_one_id = shared_state.active_goals.back().stable_id;
+  const auto consumer_two = consumer_goal(shared_state, "v3.7-consumer-two", shared_premise.lemma_id);
+  const auto added_consumer_two = ResearchLifecycle::add_subgoal(shared_state, consumer_two);
+  check(metrics, added_consumer_two.applied(), "second shared-premise consumer is added through lifecycle");
+  shared_state = added_consumer_two.state;
+  const auto consumer_two_id = shared_state.active_goals.back().stable_id;
+  ++metrics.shared_missing_premises;
+
+  auto shared_obligation = make_obligation(shared_state,
+                                           *std::find_if(shared_state.active_goals.begin(),
+                                                         shared_state.active_goals.end(), [&](const auto& value) {
+                                                           return value.stable_id == consumer_one_id;
+                                                         }));
+  shared_obligation.dependency_ids = {shared_premise.lemma_id};
+  shared_obligation.refresh_id();
+  const auto shared_opened = ResearchLifecycle::record_open_obligation(
+      shared_state, consumer_one_id, shared_obligation);
+  check(metrics, shared_opened.applied(), "shared missing premise has an open proof obligation");
+  shared_state = shared_opened.state;
+  auto shared_feedback = projected(VerificationFeedbackKind::MissingPremise, shared_state,
+                                   shared_obligation.id, consumer_one_id);
+  shared_feedback.assumption_scope = {shared_premise.lemma_id};
+  shared_feedback.refresh_id();
+  const auto shared_plan = ProofRepairPlanner{}.plan(shared_state, shared_feedback, repair, 3);
+  check(metrics, shared_plan.planned && shared_plan.action.generated_obligation.has_value() &&
+                   std::find(shared_plan.action.generated_obligation->dependency_ids.begin(),
+                             shared_plan.action.generated_obligation->dependency_ids.end(),
+                             shared_premise.lemma_id) != shared_plan.action.generated_obligation->dependency_ids.end(),
+        "V3.7 missing-premise repair exposes the shared premise dependency");
+  const auto shared_action = ResearchLifecycle::record_repair_action(shared_state, shared_plan.action);
+  check(metrics, shared_action.applied(), "shared missing-premise repair action is lifecycle-recorded");
+  const auto shared_repair_opened = ResearchLifecycle::record_open_obligation(
+      shared_action.state, consumer_one_id, *shared_plan.action.generated_obligation);
+  check(metrics, shared_repair_opened.applied(), "shared V3.7 repair opens its generated obligation");
+  shared_state = shared_repair_opened.state;
+
+  auto shared_scheduling = scheduling;
+  shared_scheduling.allow_frontier_tasks = false;
+  ResearchScheduler shared_scheduler;
+  const ResearchFrontier shared_frontier;
+  const auto before_promotion = shared_scheduler.build_agenda(
+      shared_state, shared_frontier, shared_state.lemma_repository, shared_scheduling);
+  const auto blocked_ids = std::vector<StableId>{consumer_one_id, consumer_two_id};
+  const auto blocked_before = std::count_if(before_promotion.items().begin(), before_promotion.items().end(),
+                                            [&](const auto& item) {
+    return !item.related_goal_ids.empty() &&
+           std::find(blocked_ids.begin(), blocked_ids.end(), item.related_goal_ids.front()) != blocked_ids.end() &&
+           (item.item_kind == AgendaItemKind::ActiveGoal || item.item_kind == AgendaItemKind::Subgoal) &&
+           item.readiness != AgendaReadiness::Ready;
+  });
+  metrics.consumers_blocked_before_promotion = blocked_before;
+  metrics.shared_premise_ablation_blocked_consumers = blocked_before;
+  check(metrics, blocked_before == 2, "both shared consumers remain blocked before premise promotion");
+  auto shared_evidence = LemmaPromotionEvidence{};
+  shared_evidence.route = TrustRoute::TrustedStructuralDerivation;
+  shared_evidence.evidence_refs = {"v3.7-shared-premise-explicit-trust"};
+  shared_evidence.allow_trusted_structural_derivation = true;
+  const auto shared_promoted = ResearchLifecycle::promote_lemma(
+      shared_state, shared_premise.lemma_id, shared_evidence);
+  check(metrics, shared_promoted.applied() &&
+                   shared_promoted.state.lemma_repository.find(shared_premise.lemma_id)->trusted,
+        "shared premise is promoted only through the existing trusted route");
+  shared_state = shared_promoted.state;
+  const auto after_promotion = shared_scheduler.build_agenda(
+      shared_state, shared_frontier, shared_state.lemma_repository, shared_scheduling);
+  const auto ready_after = std::count_if(after_promotion.items().begin(), after_promotion.items().end(),
+                                         [&](const auto& item) {
+    return !item.related_goal_ids.empty() &&
+           std::find(blocked_ids.begin(), blocked_ids.end(), item.related_goal_ids.front()) != blocked_ids.end() &&
+           (item.item_kind == AgendaItemKind::ActiveGoal || item.item_kind == AgendaItemKind::Subgoal) &&
+           item.readiness == AgendaReadiness::Ready;
+  });
+  metrics.consumers_unblocked_after_promotion = ready_after;
+  check(metrics, ready_after == 2, "agenda rebuild makes both shared consumers READY after trust promotion");
+  const auto ablated_shared = shared_scheduler.build_agenda(
+      shared_repair_opened.state, shared_frontier, shared_repair_opened.state.lemma_repository,
+      shared_scheduling);
+  const auto blocked_after_ablation = std::count_if(
+      ablated_shared.items().begin(), ablated_shared.items().end(), [&](const auto& item) {
+        return !item.related_goal_ids.empty() &&
+               std::find(blocked_ids.begin(), blocked_ids.end(), item.related_goal_ids.front()) != blocked_ids.end() &&
+               (item.item_kind == AgendaItemKind::ActiveGoal || item.item_kind == AgendaItemKind::Subgoal) &&
+               item.readiness != AgendaReadiness::Ready;
+      });
+  check(metrics, blocked_after_ablation == 2,
+        "without premise promotion both shared consumers remain blocked in the ablation");
+
+  // Fresh V3.7 invalidation path: a repaired trusted item R depends on D;
+  // two downstream consumers use R, while an unrelated consumer has no such
+  // dependency. Existing lifecycle invalidation must stale only the affected
+  // route and remove R from trusted visibility.
+  auto invalidation_state = shared_state;
+  auto repaired_item = premise_candidate(invalidation_state, "v3.7-repaired-item");
+  repaired_item.dependencies = {{shared_premise.lemma_id, LemmaDependencyKind::Required}};
+  repaired_item.generation_provenance.entries.push_back(
+      {"v3.7-repair", "bounded_repair", "v3.7", "repaired-item"});
+  repaired_item.refresh_id();
+  const auto repaired_recorded = ResearchLifecycle::record_lemma_candidate(invalidation_state, repaired_item);
+  check(metrics, repaired_recorded.applied(), "repaired downstream item is recorded as an untrusted candidate");
+  invalidation_state = repaired_recorded.state;
+  const auto repaired_promoted = ResearchLifecycle::promote_lemma(
+      invalidation_state, repaired_item.lemma_id, shared_evidence);
+  check(metrics, repaired_promoted.applied() &&
+                   repaired_promoted.state.lemma_repository.find(repaired_item.lemma_id)->trusted,
+        "repaired item is trusted only after explicit verification/trust evidence");
+  invalidation_state = repaired_promoted.state;
+  const auto repaired_consumer_one = consumer_goal(invalidation_state, "v3.7-repaired-consumer-one",
+                                                   repaired_item.lemma_id);
+  const auto add_repaired_one = ResearchLifecycle::add_subgoal(invalidation_state, repaired_consumer_one);
+  check(metrics, add_repaired_one.applied(), "first repaired downstream consumer is added");
+  invalidation_state = add_repaired_one.state;
+  const auto repaired_consumer_one_id = invalidation_state.active_goals.back().stable_id;
+  const auto repaired_consumer_two = consumer_goal(invalidation_state, "v3.7-repaired-consumer-two",
+                                                   repaired_item.lemma_id);
+  const auto add_repaired_two = ResearchLifecycle::add_subgoal(invalidation_state, repaired_consumer_two);
+  check(metrics, add_repaired_two.applied(), "second repaired downstream consumer is added");
+  invalidation_state = add_repaired_two.state;
+  const auto repaired_consumer_two_id = invalidation_state.active_goals.back().stable_id;
+  LemmaConsumerReference repaired_reference_one;
+  repaired_reference_one.goal_id = repaired_consumer_one_id;
+  repaired_reference_one.strategy_id = "v3.7-repaired-consumer-one";
+  const auto recorded_repaired_reference_one = ResearchLifecycle::record_lemma_reuse(
+      invalidation_state, repaired_item.lemma_id, repaired_reference_one);
+  check(metrics, recorded_repaired_reference_one.applied(),
+        "first repaired consumer records trusted reuse before invalidation");
+  invalidation_state = recorded_repaired_reference_one.state;
+  LemmaConsumerReference repaired_reference_two;
+  repaired_reference_two.goal_id = repaired_consumer_two_id;
+  repaired_reference_two.strategy_id = "v3.7-repaired-consumer-two";
+  const auto recorded_repaired_reference_two = ResearchLifecycle::record_lemma_reuse(
+      invalidation_state, repaired_item.lemma_id, repaired_reference_two);
+  check(metrics, recorded_repaired_reference_two.applied(),
+        "second repaired consumer records trusted reuse before invalidation");
+  invalidation_state = recorded_repaired_reference_two.state;
+  GoalRecord unrelated_consumer;
+  unrelated_consumer.judgment = target(invalidation_state.problem.context,
+                                       invalidation_state.problem.context.active_regime,
+                                       "v3.7-unrelated-consumer", "opaque_operator_044");
+  unrelated_consumer.refresh_id();
+  const auto add_unrelated = ResearchLifecycle::add_subgoal(invalidation_state, unrelated_consumer);
+  check(metrics, add_unrelated.applied(), "unrelated downstream consumer is added");
+  invalidation_state = add_unrelated.state;
+  const auto unrelated_consumer_id = invalidation_state.active_goals.back().stable_id;
+  const auto invalidated = ResearchLifecycle::invalidate_dependency(
+      invalidation_state, shared_premise.lemma_id);
+  ++metrics.invalidation_events;
+  check(metrics, invalidated.applied(), "V3.7 invalidation uses the existing typed lifecycle");
+  check(metrics, invalidated.state.lemma_repository.find(shared_premise.lemma_id)->invalidated &&
+                   invalidated.state.lemma_repository.find(repaired_item.lemma_id)->invalidated,
+        "invalidating D propagates to repaired item R");
+  const auto stale = invalidated.state.lemma_repository.stale_consumers();
+  metrics.stale_consumers = stale.size();
+  check(metrics, std::find(stale.begin(), stale.end(), repaired_consumer_one_id) != stale.end() &&
+                   std::find(stale.begin(), stale.end(), repaired_consumer_two_id) != stale.end(),
+        "invalidation marks both repaired downstream consumers stale");
+  const auto admissible_after_invalidation = invalidated.state.lemma_repository.available_trusted(
+      invalidated.state.problem.context, invalidated.state.problem.context.active_regime, {}, {});
+  check(metrics, std::none_of(admissible_after_invalidation.begin(), admissible_after_invalidation.end(),
+                              [&](const auto* item) { return item->lemma_id == repaired_item.lemma_id; }),
+        "stale repaired output disappears from admissible trusted visibility");
+  const auto invalidation_agenda = shared_scheduler.build_agenda(
+      invalidated.state, shared_frontier, invalidated.state.lemma_repository, shared_scheduling);
+  const auto unrelated_item = std::find_if(invalidation_agenda.items().begin(), invalidation_agenda.items().end(),
+                                           [&](const auto& item) {
+    return !item.related_goal_ids.empty() && item.related_goal_ids.front() == unrelated_consumer_id;
+  });
+  check(metrics, unrelated_item != invalidation_agenda.items().end() &&
+                   unrelated_item->readiness != AgendaReadiness::Invalidated,
+        "unrelated consumer remains valid after repaired-route invalidation");
+  ++metrics.unrelated_consumers_preserved;
+
   VerificationRepairCheckpoint checkpoint;
   checkpoint.problem = problem;
   checkpoint.state = episode.final_state;
@@ -435,6 +853,23 @@ int main() {
             << "repair_plans=" << episode.resources.repair_plans_created << "\n"
             << "repair_attempts=" << episode.resources.repair_attempts << "\n"
             << "successful_repairs=" << episode.resources.successful_repairs << "\n"
+            << "repair_repeat_suppressions=" << metrics.repair_repeat_suppressions << "\n"
+            << "repair_cycle_attempts=" << metrics.repair_cycle_attempts << "\n"
+            << "repair_cycles_suppressed=" << metrics.repair_cycles_suppressed << "\n"
+            << "repair_cycles_bounded=" << metrics.repair_cycles_bounded << "\n"
+            << "initial_verification_requests=" << metrics.initial_verification_requests << "\n"
+            << "reverification_requests=" << metrics.reverification_requests << "\n"
+            << "successful_reverification_events=" << metrics.successful_reverification_events << "\n"
+            << "shared_missing_premises=" << metrics.shared_missing_premises << "\n"
+            << "consumers_blocked_before_promotion=" << metrics.consumers_blocked_before_promotion << "\n"
+            << "consumers_unblocked_after_promotion=" << metrics.consumers_unblocked_after_promotion << "\n"
+            << "shared_premise_ablation_blocked_consumers=" << metrics.shared_premise_ablation_blocked_consumers << "\n"
+            << "invalidation_events=" << metrics.invalidation_events << "\n"
+            << "stale_consumers=" << metrics.stale_consumers << "\n"
+            << "unrelated_consumers_preserved=" << metrics.unrelated_consumers_preserved << "\n"
+            << "false_trusted_promotions=" << metrics.false_trusted_promotions << "\n"
+            << "false_falsifications=" << metrics.false_falsifications << "\n"
+            << "negative_control_violations=" << metrics.negative_control_violations << "\n"
             << "termination=" << to_string(episode.termination) << "\n"
             << "episode_digest=" << episode.episode_digest << "\n"
             << "checkpoint_digest=" << decoded.snapshot->integrity_digest << "\n"
