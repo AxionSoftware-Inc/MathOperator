@@ -747,6 +747,11 @@ gates.
 
 V3.2 is now established as bounded structural conjecture/lemma generation.
 V3.3 is established as bounded deterministic strategy selection and one-step
-execution under a new scoped contract and fresh gates. It does not authorize
-backtracking, long-horizon research, proof repair, or V3.4 work. Its report is
+execution under a new scoped contract and fresh gates. V3.4 is now established
+as bounded deterministic frontier management and backtracking; it does not
+authorize strategy learning, long-horizon research, proof repair, or V3.5 work.
+Its V3.3 report is
 [reports/OPFORGE_V3_3_STRATEGY_SELECTION.md](reports/OPFORGE_V3_3_STRATEGY_SELECTION.md).
+
+V3.4 details are in
+[reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md](reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md).

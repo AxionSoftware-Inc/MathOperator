@@ -612,4 +612,30 @@ from being mixed into mathematical candidate construction.
 
 **Revisit condition:** Any V3.4 backtracking or long-horizon controller must
 preserve this contract and add a new capability, regression, and independent
-evaluation gate. V3.4 was not started by this decision.
+evaluation gate. That V3.4 gate is recorded below.
+
+## ADR-027 — Establish limited V3.4 bounded frontier and backtracking
+
+**Decision:** Add a deterministic finite `ResearchController` that retains
+top strategy alternatives, executes copied branch-local states, records
+explicit progress and control-level failures, blocks exact FailureMemory
+repeats, detects canonical duplicates/cycles, and resumes preserved
+checkpoints under explicit resource limits.
+
+**Measured consequence:** The fresh suite contains 40 case records and 49
+assertions. Across 14 production episode runs it records 26 created/unique
+states, 27 executed strategies, 10 backtracks, 7 duplicate states avoided, 5
+cycles avoided, 10 generated conjectures, 8 subgoals, 6 relative-exhaustion
+episodes, 3 budget-ended episodes, 2 open-unresolved episodes, 0 false trusted
+promotions, and 0 negative-control violations. Debug, Release, and ASan/UBSan
+CTest pass 19/19; Lean 4.33.0 passes.
+
+**Reason:** A multi-step research episode needs explicit frontier and failure
+semantics before any future long-horizon capability. Preserving siblings and
+history makes backtracking auditable without pretending that a branch-relative
+search failure proves the research question false.
+
+**Revisit condition:** V3.5 must add a separate capability contract and
+evaluation. This decision does not authorize learned strategy policies,
+unbounded research, proof repair, verifier feedback loops, numerics, physics,
+or runtime LLM use.

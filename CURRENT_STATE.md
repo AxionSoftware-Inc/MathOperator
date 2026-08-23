@@ -470,3 +470,28 @@ unchanged. V3.2 conjecture generation and all later research capabilities have
 not started. Full details are in
 [reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md](reports/OPFORGE_V3_1_RESEARCH_LIFECYCLE.md)
 and [reports/opforge_v3_1_research_lifecycle.json](reports/opforge_v3_1_research_lifecycle.json).
+
+## V3.4 bounded research frontier and backtracking
+
+V3.4 is accepted as
+`V3_4_LIMITED_BOUNDED_RESEARCH_BACKTRACKING_DEMONSTRATED`. It adds a
+deterministic `ResearchController`, explicit `ResearchControlPolicy`, finite
+`ResearchFrontier`, copy-resumed `ResearchCheckpoint` branches, control-level
+failure classifications, explicit progress dimensions, canonical
+cycle/duplicate suppression, scoped FailureMemory integration, and bounded
+sibling backtracking. Exact counterexample evidence may falsify only through a
+typed lifecycle feedback transition; generated conjectures never auto-trust.
+
+The fresh suite contains 40 case records and 49 assertions. Aggregate metrics
+over 14 production episode runs are 26 states created/unique, 27 strategy
+executions, 10 backtracks, 7 duplicate states avoided, 5 cycles avoided, 10
+conjectures, 8 subgoals, 6 relative-exhaustion episodes, 3 budget-ended
+episodes, 2 open-unresolved episodes, 0 false trusted promotions, and 0
+negative-control violations. Debug, Release, and ASan/UBSan CTest pass 19/19;
+Lean 4.33.0 passes. Full details are in
+[reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md](reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md)
+and [reports/opforge_v3_4_research_backtracking.json](reports/opforge_v3_4_research_backtracking.json).
+
+V3.4 remains strictly bounded: no learned strategy policy, proof repair,
+verifier-guided switching, numerical discovery, runtime LLM, physics, or
+general autonomous-research claim. V3.5 has not started.

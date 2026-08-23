@@ -610,3 +610,29 @@ linear combinations, or formal verifier invocation was added.
 The complete contract is in
 [reports/OPFORGE_V3_3_STRATEGY_SELECTION.md](reports/OPFORGE_V3_3_STRATEGY_SELECTION.md)
 and [reports/opforge_v3_3_strategy_selection.json](reports/opforge_v3_3_strategy_selection.json).
+
+## V3.4 bounded frontier and backtracking baseline
+
+V3.4 is a bounded research-process baseline, not a general mathematical
+completion claim. The fresh suite contains 40 case records and 49 assertions;
+aggregate metrics over 14 production episode runs are:
+
+- 26 states created and 26 unique states;
+- 27 selected and 27 executed strategies;
+- 10 backtracks, 7 duplicate states avoided, and 5 cycles avoided;
+- 10 conjectures generated and 8 subgoals generated;
+- 6 frontier-exhausted-relative, 3 budget-ended, and 2 open-unresolved
+  episodes;
+- 0 false trusted promotions and 0 negative-control violations;
+- deterministic replay and tampered-trace rejection: PASS; and
+- opaque structural-ID robustness: PASS.
+
+The production contract uses explicit finite steps/frontier/strategy/
+backtrack/structural/goal/obligation/conjecture/depth bounds. Exact
+counterexample evidence can falsify only through a typed lifecycle transition;
+relative branch exhaustion cannot falsify or prove the target. Debug, Release,
+and ASan/UBSan full CTest pass 19/19; Lean 4.33.0 passes. Numerical discovery,
+runtime LLM, verifier-guided switching, proof repair, and V3.5 are not part of
+this baseline. See
+[reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md](reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md)
+and [reports/opforge_v3_4_research_backtracking.json](reports/opforge_v3_4_research_backtracking.json).

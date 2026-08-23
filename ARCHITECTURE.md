@@ -578,3 +578,33 @@ numeric discovery, runtime LLM, or evaluation code. `OPEN`, `UNSUPPORTED`,
 `INVALID`, `BUDGET_ENDED`, and `SEARCH_EXHAUSTED_RELATIVE` remain distinct.
 The capability suite and gate evidence are recorded in
 [reports/OPFORGE_V3_3_STRATEGY_SELECTION.md](reports/OPFORGE_V3_3_STRATEGY_SELECTION.md).
+
+## V3.4 bounded research-control architecture
+
+V3.4 extends the V3.3 one-step path without moving evaluation into production:
+
+```text
+ResearchState
+  -> ResearchControlPolicy
+  -> ResearchFrontier / ResearchCheckpoint
+  -> StrategyPlanner
+  -> StrategySelector
+  -> StrategyExecutor
+  -> lifecycle + scoped FailureMemory
+  -> branch-local progress/failure result
+```
+
+`ResearchController` owns only episode orchestration and finite control. The
+frontier and checkpoint models own branch retention and canonical ordering;
+the planner/selector/executor remain the existing V3.3 mathematical stages;
+the lifecycle remains the only state-mutation route; and the V3.2 generator
+remains an explicit non-trusting bridge. Evaluation/reporting is downstream
+and is not a dependency of any of these modules.
+
+The controller distinguishes target truth states from control outcomes:
+`OPEN_UNRESOLVED`, `FRONTIER_EXHAUSTED_RELATIVE`, `RESOURCE_BUDGET_ENDED`,
+`UNSUPPORTED_LANGUAGE`, and `INVALID_PROBLEM` are never collapsed. Backtracking
+resumes copied checkpoints and preserves the attempted trace. Canonical state
+context, not display names or transition sequence numbers, drives duplicate and
+cycle control. The module line counts and dependency contract are recorded in
+[reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md](reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md).

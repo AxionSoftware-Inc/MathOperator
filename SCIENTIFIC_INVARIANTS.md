@@ -214,3 +214,31 @@ and [reports/opforge_v3_2_conjecture_generation.json](reports/opforge_v3_2_conje
 The V3.3 evidence is in
 [reports/OPFORGE_V3_3_STRATEGY_SELECTION.md](reports/OPFORGE_V3_3_STRATEGY_SELECTION.md)
 and [reports/opforge_v3_3_strategy_selection.json](reports/opforge_v3_3_strategy_selection.json).
+
+## 12. V3.4 bounded research-control invariants
+
+- research steps, frontier states, alternatives, backtracks, depth, structural
+  work, goals, obligations, and conjectures have explicit finite bounds;
+- frontier ordering is deterministic and uses canonical structural IDs, never
+  floating-point opaque scores or display names;
+- a checkpoint is resumed by copying state, never by destructive undo;
+- failed branches cannot inject conjectures, obligations, termination, or
+  failure-local assumptions into sibling branches;
+- exact FailureMemory identity blocks only the exact scoped state/strategy/
+  assumption repeat; a materially changed state remains eligible;
+- `SEARCH_EXHAUSTED_RELATIVE` on one branch is a recoverable control outcome,
+  not global mathematical exhaustion;
+- `DUPLICATE_STATE` and `CYCLE_DETECTED` retain evidence and prevent repeated
+  branch work;
+- explicit progress dimensions are recorded; no hidden scalar progress score
+  determines epistemic status;
+- exact counterexample falsification requires an explicit exact artifact and a
+  typed lifecycle feedback transition;
+- generated conjectures remain generated/open and never auto-enter trusted
+  lemmas; and
+- V3.4 performs no numerical discovery, runtime LLM call, verifier-guided
+  switching, proof repair, physics, or scorer/target access.
+
+The fresh 40-case/49-assertion suite and aggregate metrics are recorded in
+[reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md](reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md)
+and [reports/opforge_v3_4_research_backtracking.json](reports/opforge_v3_4_research_backtracking.json).
