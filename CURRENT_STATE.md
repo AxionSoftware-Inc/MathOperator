@@ -428,10 +428,31 @@ explicit and never promotes generated claims into trusted lemmas.
 
 The fresh suite covers 20 required capability checks plus target-copy and
 budget controls. It preserves V3.1 lifecycle semantics, uses opaque structural
-IDs, and keeps V1/V2 refs unchanged. V3.3 strategy/controller work has not
-started. Details are in
+IDs, and keeps V1/V2 refs unchanged. V3.3 strategy/controller work is now
+implemented as a bounded, deterministic capability with its own fresh suite.
+Details are in
 [reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md](reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md)
 and [reports/opforge_v3_2_conjecture_generation.json](reports/opforge_v3_2_conjecture_generation.json).
+
+## V3.3 deterministic strategy selection and bounded execution
+
+V3.3 is accepted as `V3_3_LIMITED_RESEARCH_STRATEGY_SELECTION_DEMONSTRATED`.
+The production path is split into `StrategyPlanner`, `StrategySelector`, and
+`StrategyExecutor`, with explicit `VALID`/`OPEN`/`UNSUPPORTED`/`INVALID`
+preconditions, lexicographic decision records, deterministic tie retention,
+scoped FailureMemory, typed lifecycle transitions, and one-step resource
+bounded execution. The fresh suite has 20 checks, including opaque structural
+IDs, exact-repeat suppression, changed-state re-admission, budget versus
+relative-exhaustion distinction, codec replay, and no auto-trust.
+
+Debug, Release, and ASan/UBSan CTest each pass 18/18; Lean 4.33.0 formal
+verification passes; three identical runs produce digest
+`v3.3-strategy-metrics.3b47fc674395e97f`; and `git diff --check` passes. No
+numeric discovery, runtime LLM, scorer/gold access, unrestricted linear
+combinations, or verifier invocation was added. V3.4 has not started. Full
+details are in
+[reports/OPFORGE_V3_3_STRATEGY_SELECTION.md](reports/OPFORGE_V3_3_STRATEGY_SELECTION.md)
+and [reports/opforge_v3_3_strategy_selection.json](reports/opforge_v3_3_strategy_selection.json).
 
 ## V3.1 production research lifecycle
 

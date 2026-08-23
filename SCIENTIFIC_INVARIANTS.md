@@ -191,3 +191,26 @@ The V3.1 implementation and 20-check evidence are in
 The V3.2 report and machine output are:
 [reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md](reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md)
 and [reports/opforge_v3_2_conjecture_generation.json](reports/opforge_v3_2_conjecture_generation.json).
+
+## 11. V3.3 strategy-selection invariants
+
+- planner, selector, and executor are separate deterministic stages;
+- preconditions are explicit `VALID`, `OPEN`, `UNSUPPORTED`, or `INVALID`;
+- normal selection admits only `VALID` candidates and records the full
+  lexicographic decision key;
+- canonical strategy ID is only the final deterministic tie-break, and tied
+  top candidates may be retained as `TOP_EQUIVALENT_STRATEGIES`;
+- strategy choice receives visible state/policy/candidate data only, never
+  target, gold, scorer, expected strategy, or benchmark-family data;
+- exact FailureMemory suppression is scoped to strategy, assumptions, and
+  mathematical state context; a changed state does not suppress the family;
+- `BUDGET_ENDED` is never relabeled as `SEARCH_EXHAUSTED_RELATIVE`;
+- generated conjectures and construction artifacts never auto-enter trusted
+  knowledge;
+- strategy-attempt resource accounting has one lifecycle owner and cannot be
+  double-counted through failure recording; and
+- V3.3 invokes neither numerical discovery, runtime LLM, nor a formal verifier.
+
+The V3.3 evidence is in
+[reports/OPFORGE_V3_3_STRATEGY_SELECTION.md](reports/OPFORGE_V3_3_STRATEGY_SELECTION.md)
+and [reports/opforge_v3_3_strategy_selection.json](reports/opforge_v3_3_strategy_selection.json).

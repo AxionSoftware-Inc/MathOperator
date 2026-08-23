@@ -41,6 +41,7 @@ struct ResearchState {
   std::string canonical() const;
   std::string serialize() const { return canonical(); }
   StableId replay_identity() const;
+  StableId strategy_context_id() const;
   bool exact_strategy_attempt_blocked(const StableId& strategy_id,
                                       const std::vector<StableId>& assumptions,
                                       const std::string& scope_id) const;

@@ -48,6 +48,7 @@ public:
                                                        const StableId& goal_id,
                                                        VerificationFeedback feedback);
   static TransitionResult record_failure(const ResearchState& state, FailureRecord failure);
+  static TransitionResult record_strategy_attempt(const ResearchState& state, StrategyAttempt attempt);
   static TransitionResult accept_verified_lemma(const ResearchState& state, DerivedLemma lemma);
   static TransitionResult invalidate_dependency(const ResearchState& state, const StableId& dependency_id);
   static TransitionResult consume_resources(const ResearchState& state, ResourceUsage usage);

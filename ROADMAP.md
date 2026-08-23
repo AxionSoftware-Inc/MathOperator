@@ -745,6 +745,8 @@ ResearchProblem/ResearchState lifecycle; it does not start V3.2 capability
 work. Each later layer requires capability, regression, and evaluation-contract
 gates.
 
-V3.2 is now established as bounded structural conjecture/lemma generation. It
-does not authorize V3.3 strategy ranking, autonomous execution, backtracking,
-or long-horizon research. V3.3 requires a new scoped contract and fresh gates.
+V3.2 is now established as bounded structural conjecture/lemma generation.
+V3.3 is established as bounded deterministic strategy selection and one-step
+execution under a new scoped contract and fresh gates. It does not authorize
+backtracking, long-horizon research, proof repair, or V3.4 work. Its report is
+[reports/OPFORGE_V3_3_STRATEGY_SELECTION.md](reports/OPFORGE_V3_3_STRATEGY_SELECTION.md).

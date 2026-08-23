@@ -66,13 +66,46 @@ StableId ResearchState::replay_identity() const {
                                                                   list("records", std::move(audit_values), false) + "]");
 }
 
+StableId ResearchState::strategy_context_id() const {
+  // Strategy failure memory, attempt history, transition audit records, and
+  // resource counters are execution bookkeeping. They must not make a
+  // genuinely unchanged mathematical state appear new to FailureMemory.
+  return semantic::deterministic_id(
+      "research-strategy-context",
+      problem.canonical() + canonical_values("active_goals", active_goals,
+                                             [](const auto& value) { return value.canonical(); }) +
+          canonical_values("solved_goals", solved_goals,
+                           [](const auto& value) { return value.canonical(); }) +
+          canonical_values("unresolved_goals", unresolved_goals,
+                           [](const auto& value) { return value.canonical(); }) +
+          canonical_values("conjectures", generated_conjectures,
+                           [](const auto& value) { return value.canonical(); }) +
+          canonical_values("accepted_lemmas", accepted_derived_lemmas,
+                           [](const auto& value) { return value.canonical(); }) +
+          canonical_values("open_obligations", open_proof_obligations,
+                           [](const auto& value) { return value.canonical(); }) +
+          canonical_values("evidence", evidence,
+                           [](const auto& value) { return value.canonical(); }));
+}
+
 bool ResearchState::exact_strategy_attempt_blocked(const StableId& strategy_id,
                                                    const std::vector<StableId>& assumptions,
                                                    const std::string& scope_id) const {
   const auto current_state_id = stable_id.empty()
                                     ? semantic::deterministic_id("research-state", canonical())
                                     : stable_id;
-  return failure_memory.blocks_exact_repeat(current_state_id, strategy_id, assumptions, scope_id);
+  if (failure_memory.blocks_exact_repeat(current_state_id, strategy_id, assumptions, scope_id)) return true;
+  const auto context_id = strategy_context_id();
+  return std::any_of(failure_memory.records.begin(), failure_memory.records.end(), [&](const auto& record) {
+    return record.replay_key == context_id && record.strategy_id == strategy_id && record.scope_id == scope_id &&
+           [&] {
+             auto left = record.assumptions;
+             auto right = assumptions;
+             std::sort(left.begin(), left.end());
+             std::sort(right.begin(), right.end());
+             return left == right;
+           }();
+  });
 }
 
 }  // namespace opforge::research::v3

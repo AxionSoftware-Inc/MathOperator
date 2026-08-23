@@ -4,6 +4,7 @@
 #include "opforge/research/v3/feedback.hpp"
 #include "opforge/research/v3/failure.hpp"
 #include "opforge/research/v3/goal.hpp"
+#include "opforge/research/v3/strategy.hpp"
 
 #include <optional>
 #include <string>
@@ -18,6 +19,7 @@ enum class TransitionKind {
   AttachProofPlan,
   RecordVerificationFeedback,
   RecordFailure,
+  RecordStrategyAttempt,
   AcceptVerifiedLemma,
   InvalidateDependency,
   ConsumeResources
@@ -44,6 +46,7 @@ struct TransitionCommand {
   std::optional<ProofPlanRecord> proof_plan;
   std::optional<VerificationFeedback> feedback;
   std::optional<FailureRecord> failure;
+  std::optional<StrategyAttempt> strategy_attempt;
   std::optional<DerivedLemma> lemma;
   std::vector<StableId> dependencies;
   ResourceUsage resources;

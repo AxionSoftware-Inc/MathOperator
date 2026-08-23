@@ -582,6 +582,31 @@ additional target-copy/budget controls. Aggregate control-run metrics are:
 - false trusted promotions: 0; and
 - negative-control violations: 0.
 
-The V3.2 generator has no scorer/gold access, numeric guidance, runtime LLM,
-or V3.3 controller. Its report is
+The V3.2 generator has no scorer/gold access, numeric guidance, or runtime LLM;
+the V3.3 controller is a separate downstream module and is not a dependency of
+this generator. Its report is
 [reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md](reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md).
+
+## V3.3 strategy selection and bounded execution baseline
+
+The V3.3 baseline is a bounded research-process capability, not a general
+mathematical-completion claim. Its fresh suite contains 20 checks over the
+production planner, selector, executor, lifecycle, V3.2 generator bridge, and
+problem codec. The representative emitted metric digest is
+`v3.3-strategy-metrics.3b47fc674395e97f`; it reports 1 selected strategy, 2
+retained tied alternatives, 5 executed steps, 2 failures, 1 exact repeat
+avoided, 1 budget-ended run, 1 relative-exhaustion run, 0 false trusted
+promotions, and 0 negative-control violations.
+
+The selector uses an explicit lexicographic key and canonical ID tie-break;
+there is no floating score. Candidate and execution inputs are visible
+ResearchState/Problem data only. The suite verifies opaque IDs, deterministic
+replay, scoped FailureMemory, changed-state re-admission, no auto-trust, and
+the budget versus relative-exhaustion distinction. Debug, Release, and
+ASan/UBSan full CTest pass 18/18; Lean 4.33.0 passes; and `git diff --check`
+passes. No numeric discovery, runtime LLM, scorer/gold access, unrestricted
+linear combinations, or formal verifier invocation was added.
+
+The complete contract is in
+[reports/OPFORGE_V3_3_STRATEGY_SELECTION.md](reports/OPFORGE_V3_3_STRATEGY_SELECTION.md)
+and [reports/opforge_v3_3_strategy_selection.json](reports/opforge_v3_3_strategy_selection.json).

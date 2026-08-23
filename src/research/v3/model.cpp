@@ -273,6 +273,7 @@ const char* to_string(StrategyTermination value) {
     case StrategyTermination::Failed: return "failed";
     case StrategyTermination::Abandoned: return "abandoned";
     case StrategyTermination::BudgetEnded: return "budget_ended";
+    case StrategyTermination::SearchExhaustedRelative: return "search_exhausted_relative";
   }
   return "unknown";
 }

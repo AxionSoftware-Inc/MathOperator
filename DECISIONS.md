@@ -588,3 +588,28 @@ theorems and globally novel claims.
 **Revisit condition:** V3.3 requires a separate contract for strategy choice
 or execution. No generated conjecture may enter trusted knowledge without the
 V3.1 exact/formal verification firewall.
+
+## ADR-026 — Establish limited V3.3 deterministic strategy selection and bounded execution
+
+**Decision:** Add V3.3 as three separated production stages: candidate
+enumeration/planning, explicit lexicographic selection, and one-step bounded
+execution. Integrate execution only through typed V3.1 lifecycle transitions;
+use the V3.2 generator only through its existing explicit API; preserve
+scoped FailureMemory; retain top ties; and keep `OPEN`, `UNSUPPORTED`,
+`INVALID`, budget, and relative-exhaustion outcomes distinct.
+
+**Measured consequence:** The fresh 20-check suite passes. Debug, Release, and
+ASan/UBSan CTest pass 18/18; Lean 4.33.0 passes; three deterministic runs
+produce `v3.3-strategy-metrics.3b47fc674395e97f`; opaque display-ID robustness,
+codec replay, exact-repeat blocking, changed-state re-admission, tie handling,
+no auto-trust, and the budget/exhaustion distinction pass. Numeric discovery,
+runtime LLM, scorer/gold access, and verifier invocation remain zero.
+
+**Reason:** Strategy choice must be auditable and deterministic before any
+future controller can execute multiple research routes. Separating the stages
+prevents hidden ranking logic, benchmark coupling, and lifecycle bookkeeping
+from being mixed into mathematical candidate construction.
+
+**Revisit condition:** Any V3.4 backtracking or long-horizon controller must
+preserve this contract and add a new capability, regression, and independent
+evaluation gate. V3.4 was not started by this decision.

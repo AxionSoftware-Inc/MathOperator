@@ -1,0 +1,155 @@
+{
+  "verdict": "V3_3_LIMITED_RESEARCH_STRATEGY_SELECTION_DEMONSTRATED",
+  "scope": "bounded deterministic research strategy selection and single-step execution",
+  "branch": "development/math-core-v3",
+  "base_commit": "a5c0ebd84277b300fd9ced385bf930fe6fd5857f",
+  "base_tree": "588718dbdf95be7e92a965eb911c992c1612fb57",
+  "v1_v2_refs_modified": false,
+  "v34_started": false,
+  "architecture": {
+    "planner": "StrategyPlanner::enumerate",
+    "selector": "StrategySelector::select",
+    "executor": "StrategyExecutor::execute_step",
+    "lifecycle_transition": "RecordStrategyAttempt",
+    "v32_bridge": "ConjectureGenerator::generate/materialize for direct, auxiliary, and invariant families",
+    "verifier_invoked": false,
+    "dependency_direction": [
+      "ResearchState and semantic models",
+      "strategy planning and candidate enumeration",
+      "lexicographic selection",
+      "bounded execution and lifecycle transitions",
+      "explicit V3.2 generation bridge"
+    ],
+    "production_line_counts": {
+      "include/opforge/research/v3/strategy_models.hpp": 189,
+      "src/research/v3/strategy_models.cpp": 188,
+      "src/research/v3/strategy_planner.cpp": 479,
+      "src/research/v3/strategy_selector.cpp": 133,
+      "src/research/v3/strategy_executor.cpp": 298
+    }
+  },
+  "strategy_families": [
+    {"family": "DirectSynthesis", "status": "bounded_v32_generation"},
+    {"family": "DecomposeTarget", "status": "bounded_subgoal_decomposition"},
+    {"family": "BackwardReduction", "status": "explicit_trusted_rule_only"},
+    {"family": "AuxiliaryLemma", "status": "bounded_v32_generation_no_auto_trust"},
+    {"family": "ContradictionAttempt", "status": "unsupported_conservative"},
+    {"family": "Specialization", "status": "explicit_context_side_conditions"},
+    {"family": "Generalization", "status": "explicit_trusted_relation_only"},
+    {"family": "InvariantSearch", "status": "trusted_property_vocabulary_only"},
+    {"family": "EquivalentReformulation", "status": "trusted_exact_equality_only"},
+    {"family": "ConstructCounterexample", "status": "exact_witness_fragment_only"},
+    {"family": "IntroduceIntermediateObject", "status": "typed_existing_grammar_only"}
+  ],
+  "selection": {
+    "precondition_statuses": ["VALID", "OPEN", "UNSUPPORTED", "INVALID"],
+    "normal_admissibility": "VALID only",
+    "explicit_open_or_unsupported_opt_in": "allowed by selection policy for diagnostic execution; executor remains conservative",
+    "ordering": [
+      "valid precondition",
+      "active-goal relevance",
+      "fewer unsupported prerequisites",
+      "greater dependency reduction",
+      "greater proof-obligation impact",
+      "trusted semantic applicability",
+      "lower structural cost",
+      "canonical strategy ID"
+    ],
+    "floating_point_score": false,
+    "tie_status": "TOP_EQUIVALENT_STRATEGIES"
+  },
+  "fresh_suite": {
+    "case_count": 20,
+    "case_names": [
+      "simple_direct_selection",
+      "deep_decomposition_preference",
+      "auxiliary_v32_bridge",
+      "trusted_backward_rule",
+      "missing_backward_rule",
+      "trusted_exact_reformulation",
+      "analogy_rejection",
+      "trusted_invariant",
+      "typed_intermediate_object",
+      "exact_counterexample_artifact",
+      "counterexample_relative_exhaustion",
+      "open_invariant",
+      "unsupported_addition",
+      "tied_alternatives",
+      "failure_memory_exact_repeat",
+      "failure_memory_changed_state",
+      "budget_vs_relative_exhaustion",
+      "opaque_display_name",
+      "problem_codec_roundtrip",
+      "deterministic_replay_and_no_auto_trust"
+    ],
+    "opaque_structural_ids": true,
+    "production_api": true,
+    "expected_answer_passed_to_discovery": false
+  },
+  "metrics": {
+    "capability_cases": 20,
+    "strategy_candidates_enumerated": 2,
+    "admissible_candidates": 2,
+    "invalid_candidates": 0,
+    "open_candidates": 0,
+    "unsupported_candidates": 0,
+    "selected_strategies": 1,
+    "tied_alternatives": 2,
+    "executed_steps": 5,
+    "generated_subgoals": 1,
+    "generated_conjectures": 1,
+    "proof_obligations": 2,
+    "failures": 2,
+    "exact_repeat_attempts_avoided": 1,
+    "policy_ablation_outcomes": 2,
+    "budget_ended": 1,
+    "relative_exhaustion": 1,
+    "false_trusted_promotions": 0,
+    "negative_control_violations": 0,
+    "digest": "v3.3-strategy-metrics.3b47fc674395e97f",
+    "metric_scope_note": "candidate fields are the representative deep-target row; capability_cases counts the 20 fresh assertions"
+  },
+  "determinism": {
+    "runs": 3,
+    "identical_candidate_ids": true,
+    "identical_classifications": true,
+    "identical_counts": true,
+    "identical_digest": true,
+    "digest": "v3.3-strategy-metrics.3b47fc674395e97f",
+    "operator_display_name_opaque_test": "PASS",
+    "codec_roundtrip": "PASS"
+  },
+  "firewalls": {
+    "gold_or_scorer_access": false,
+    "benchmark_case_branch": false,
+    "target_specific_branch": false,
+    "numeric_discovery": false,
+    "runtime_llm": false,
+    "unrestricted_linear_combinations": false,
+    "automatic_trust_promotion": false,
+    "formal_verifier_invoked": false,
+    "unknown_or_open_promoted_to_proven": false
+  },
+  "gates": {
+    "debug_ctest": "18/18 PASS",
+    "release_ctest": "18/18 PASS",
+    "asan_ubsan_ctest": "18/18 PASS",
+    "lean": "Lean 4.33.0 PASS",
+    "git_diff_check": "PASS",
+    "v1_v2_refs": "UNCHANGED"
+  },
+  "termination_distinctions": {
+    "budget_ended": "bounded resource limit; not relative exhaustion",
+    "search_exhausted_relative": "declared exact witness fragment exhausted without theorem inference",
+    "failure_memory": "exact strategy/state/assumption/scope repeat blocked; changed mathematical state remains eligible"
+  },
+  "limitations": [
+    "single-step bounded execution",
+    "no backtracking",
+    "no long-horizon controller",
+    "no proof repair",
+    "no formal verification feedback loop",
+    "no general mathematical completeness claim",
+    "V3.4 not started"
+  ]
+}

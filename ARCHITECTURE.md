@@ -560,3 +560,21 @@ backend execution remain outside production generation.
 
 The module contract and measured capability suite are recorded in
 [reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md](reports/OPFORGE_V3_2_CONJECTURE_GENERATION.md).
+
+## 16. V3.3 strategy selection and bounded execution boundary
+
+V3.3 preserves the dependency direction
+`ResearchState → planner/enumeration → selector → bounded executor → lifecycle`
+and keeps the V3.2 generator as an explicit, non-trusting bridge for the
+families that already use it. Strategy models/canonicalization, planning,
+selection, and execution are separate production modules. The selector uses a
+recorded lexicographic key rather than a magic score and reports tied top
+alternatives. The executor performs one bounded step and records subgoals,
+obligations, failures, artifacts, attempts, resources, and termination through
+typed lifecycle transitions.
+
+The implementation has no dependency on scorer/gold/benchmark metadata,
+numeric discovery, runtime LLM, or evaluation code. `OPEN`, `UNSUPPORTED`,
+`INVALID`, `BUDGET_ENDED`, and `SEARCH_EXHAUSTED_RELATIVE` remain distinct.
+The capability suite and gate evidence are recorded in
+[reports/OPFORGE_V3_3_STRATEGY_SELECTION.md](reports/OPFORGE_V3_3_STRATEGY_SELECTION.md).

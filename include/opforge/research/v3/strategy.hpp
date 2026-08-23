@@ -22,7 +22,14 @@ enum class StrategyFamily {
   IntroduceIntermediateObject
 };
 
-enum class StrategyTermination { NotTerminated, Completed, Failed, Abandoned, BudgetEnded };
+enum class StrategyTermination {
+  NotTerminated,
+  Completed,
+  Failed,
+  Abandoned,
+  BudgetEnded,
+  SearchExhaustedRelative
+};
 
 const char* to_string(StrategyFamily value);
 const char* to_string(StrategyTermination value);

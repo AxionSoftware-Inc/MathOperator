@@ -127,6 +127,16 @@ bool budget_would_end(const ResearchState& state, const TransitionCommand& comma
     if (reason) *reason = "verification-request budget ended";
     return true;
   }
+  if (budget.max_strategy_attempts != 0 && command.kind == TransitionKind::RecordStrategyAttempt &&
+      state.resources.strategy_attempts + 1 > budget.max_strategy_attempts) {
+    if (reason) *reason = "strategy-attempt budget ended";
+    return true;
+  }
+  if (budget.max_strategy_attempts != 0 && command.kind == TransitionKind::ConsumeResources &&
+      state.resources.strategy_attempts + command.resources.strategy_attempts > budget.max_strategy_attempts) {
+    if (reason) *reason = "strategy-attempt budget ended";
+    return true;
+  }
   if (budget.max_structural_budget != 0 &&
       state.resources.consumed_structural_budget + command.resources.consumed_structural_budget >
           budget.max_structural_budget) {
@@ -250,6 +260,20 @@ TransitionResult apply_command(const ResearchState& input, TransitionCommand com
       state.failure_memory.remember(std::move(failure));
       break;
     }
+    case TransitionKind::RecordStrategyAttempt: {
+      if (!command.strategy_attempt || command.strategy_attempt->stable_id.empty()) {
+        return rejected(state, TransitionStatus::InvalidPrerequisite,
+                        "strategy attempt identity is required");
+      }
+      const auto duplicate = std::any_of(state.attempted_strategies.begin(), state.attempted_strategies.end(),
+                                         [&](const auto& item) { return item.stable_id == command.strategy_attempt->stable_id; });
+      if (duplicate) return rejected(state, TransitionStatus::InvalidPrerequisite,
+                                     "duplicate strategy attempt");
+      state.attempted_strategies.push_back(*command.strategy_attempt);
+      state.provenance_graph.add_node({"", TraceNodeKind::StrategyAttempt,
+                                       command.strategy_attempt->stable_id});
+      break;
+    }
     case TransitionKind::AcceptVerifiedLemma: {
       if (!command.lemma || command.lemma->stable_id.empty()) return rejected(state, TransitionStatus::InvalidPrerequisite,
                                                                                 "lemma identity is required");
@@ -313,7 +337,7 @@ TransitionResult apply_command(const ResearchState& input, TransitionCommand com
 
   refresh_resource_views(state);
   if (command.kind == TransitionKind::RecordVerificationFeedback) ++state.resources.verification_requests;
-  if (command.kind == TransitionKind::RecordFailure) ++state.resources.strategy_attempts;
+  if (command.kind == TransitionKind::RecordStrategyAttempt) ++state.resources.strategy_attempts;
   ++state.resources.transitions;
   ++state.resources.generated_states;
   update_termination(state);
@@ -324,6 +348,22 @@ TransitionResult apply_command(const ResearchState& input, TransitionCommand com
   record.command = std::move(command);
   state.transition_log.push_back(std::move(record));
   state.refresh_id();
+  // A failure blocks an exact repeat from the state produced by recording it,
+  // not from the pre-transition snapshot. Re-anchor the failure after the
+  // transition has its first deterministic identity, then refresh once more.
+  // Replay executes this same sequence and therefore preserves the anchor.
+  if (state.transition_log.back().command.kind == TransitionKind::RecordFailure &&
+      state.transition_log.back().command.failure) {
+    const auto command_failure_id = state.transition_log.back().command.failure->stable_id;
+    for (auto& failure : state.failure_memory.records) {
+      if (failure.stable_id == command_failure_id) {
+        failure.state_id = state.stable_id;
+        failure.refresh_id();
+        break;
+      }
+    }
+    state.refresh_id();
+  }
   state.transition_log.back().after_state_id = state.stable_id;
 
   TransitionResult result;
@@ -434,6 +474,14 @@ TransitionResult ResearchLifecycle::record_failure(const ResearchState& state, F
   TransitionCommand command;
   command.kind = TransitionKind::RecordFailure;
   command.failure = std::move(failure);
+  return apply_command(state, std::move(command));
+}
+
+TransitionResult ResearchLifecycle::record_strategy_attempt(const ResearchState& state, StrategyAttempt attempt) {
+  if (attempt.stable_id.empty()) attempt.refresh_id();
+  TransitionCommand command;
+  command.kind = TransitionKind::RecordStrategyAttempt;
+  command.strategy_attempt = std::move(attempt);
   return apply_command(state, std::move(command));
 }
 
