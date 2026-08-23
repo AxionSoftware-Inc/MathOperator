@@ -202,7 +202,8 @@ not 40 independent episodes.
 ```text
 logical scenario labels         40
 custom assertions               67
-distinct problem values         10
+distinct problem values         13
+canonical problem-ID classes    10
 direct run_bounded calls        22
 replay-internal controller runs  2
 total controller episodes       24
