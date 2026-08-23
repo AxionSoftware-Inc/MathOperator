@@ -1,7 +1,9 @@
 #pragma once
 
 #include "opforge/research/v3/model.hpp"
+#include "opforge/verification/layer19.hpp"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -29,6 +31,11 @@ struct VerificationFeedback {
   std::string detail;
   std::vector<std::string> safe_diagnostics;
   semantic::Provenance provenance;
+  // CounterexampleFound is accepted only with a replay-valid Layer-19
+  // certificate and its originating request. Structural artifacts and string
+  // labels are deliberately not certificate substitutes.
+  std::optional<verification::VerificationRequest> verification_request;
+  std::optional<verification::VerificationCertificate> verification_certificate;
 
   void refresh_id();
   std::string canonical() const;

@@ -614,23 +614,28 @@ and [reports/opforge_v3_3_strategy_selection.json](reports/opforge_v3_3_strategy
 ## V3.4 bounded frontier and backtracking baseline
 
 V3.4 is a bounded research-process baseline, not a general mathematical
-completion claim. The fresh suite contains 40 case records and 49 assertions;
-aggregate metrics over 14 production episode runs are:
+completion claim. The fresh suite contains 40 logical scenario labels and 67
+custom assertions, not 40 independent case records. It materializes 13
+distinct problem values, makes 22 direct `run_bounded` calls, performs 2
+replay-internal controller runs, and retains 20 aggregate episode records.
+Aggregate metrics are:
 
-- 26 states created and 26 unique states;
-- 27 selected and 27 executed strategies;
-- 10 backtracks, 7 duplicate states avoided, and 5 cycles avoided;
+- 32 states created and 32 unique states;
+- 33 selected and 33 executed strategies;
+- 10 backtracks, 14 duplicate states avoided, and 12 cycles avoided;
 - 10 conjectures generated and 8 subgoals generated;
-- 6 frontier-exhausted-relative, 3 budget-ended, and 2 open-unresolved
+- 13 frontier-exhausted-relative, 3 budget-ended, and 2 open-unresolved
   episodes;
-- 0 false trusted promotions and 0 negative-control violations;
+- 0 controller target falsifications, 0 false trusted promotions, and 0
+  negative-control violations;
 - deterministic replay and tampered-trace rejection: PASS; and
 - opaque structural-ID robustness: PASS.
 
 The production contract uses explicit finite steps/frontier/strategy/
-backtrack/structural/goal/obligation/conjecture/depth bounds. Exact
-counterexample evidence can falsify only through a typed lifecycle transition;
-relative branch exhaustion cannot falsify or prove the target. Debug, Release,
+backtrack/structural/goal/obligation/conjecture/depth bounds. Structural
+counterexample candidates remain open; only a replay-valid Layer-19 exact
+certificate linked to the same target/context/regime can falsify. Relative
+branch exhaustion cannot falsify or prove the target. Debug, Release,
 and ASan/UBSan full CTest pass 19/19; Lean 4.33.0 passes. Numerical discovery,
 runtime LLM, verifier-guided switching, proof repair, and V3.5 are not part of
 this baseline. See

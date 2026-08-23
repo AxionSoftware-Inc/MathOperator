@@ -622,13 +622,18 @@ explicit progress and control-level failures, blocks exact FailureMemory
 repeats, detects canonical duplicates/cycles, and resumes preserved
 checkpoints under explicit resource limits.
 
-**Measured consequence:** The fresh suite contains 40 case records and 49
-assertions. Across 14 production episode runs it records 26 created/unique
-states, 27 executed strategies, 10 backtracks, 7 duplicate states avoided, 5
-cycles avoided, 10 generated conjectures, 8 subgoals, 6 relative-exhaustion
-episodes, 3 budget-ended episodes, 2 open-unresolved episodes, 0 false trusted
-promotions, and 0 negative-control violations. Debug, Release, and ASan/UBSan
-CTest pass 19/19; Lean 4.33.0 passes.
+**Measured consequence:** The repaired suite contains 40 logical scenario
+labels and 67 custom assertions, not 40 independent case records. Across 20
+retained production episode records it records 32 created/unique states, 33
+executed strategies, 10 backtracks, 14 duplicate states avoided, 12 cycles
+avoided, 10 generated conjectures, 8 subgoals, 13 relative-exhaustion
+episodes, 3 budget-ended episodes, 2 open-unresolved episodes, 0 controller
+target falsifications, 0 false trusted promotions, and 0 negative-control
+violations. Structural counterexample artifacts remain candidates; only a
+replay-valid Layer-19 exact certificate linked to the same target/context/regime
+can drive falsification. Debug, Release, and ASan/UBSan CTest pass 19/19;
+Lean 4.33.0 passes. The initial unaudited V3.4 candidate’s falsification defect
+is retained as historical audit context.
 
 **Reason:** A multi-step research episode needs explicit frontier and failure
 semantics before any future long-horizon capability. Preserving siblings and

@@ -120,7 +120,7 @@ ResearchProgressRecord progress_between(const ResearchState& before, const Resea
       if (artifact.family == StrategyFamily::EquivalentReformulation) {
         ++progress.successful_trusted_reformulations;
       }
-      if (artifact.kind == "exact_counterexample_candidate") ++progress.exact_counterexamples;
+      if (artifact.kind == "exact_counterexample_verified") ++progress.exact_counterexamples;
     }
   }
   progress.canonical_state_changed = before.strategy_context_id() != after.strategy_context_id();
@@ -428,27 +428,10 @@ ResearchEpisodeResult ResearchController::run_bounded(const ResearchState& initi
     // execution. This does not alter V3.3 defaults outside the controller.
     execution_policy.scope_id = policy.strategy_policy.scope_id;
     auto execution = StrategyExecutor{}.execute_step(execution_state, candidate, execution_policy);
-    // A counterexample is only promoted to a falsification when the bounded
-    // executor produced an explicit, non-empty exact witness artifact.  This
-    // is a lifecycle transition over solver-visible structural evidence; it
-    // does not invoke a verifier, consult a scorer, or trust a conjecture.
-    for (const auto& artifact : execution.construction_artifacts) {
-      if (artifact.kind != "exact_counterexample_candidate" || artifact.canonical_components.empty() ||
-          candidate.applicable_goal_ids.empty()) {
-        continue;
-      }
-      VerificationFeedback feedback;
-      feedback.request_id = artifact.stable_id;
-      feedback.kind = VerificationFeedbackKind::CounterexampleFound;
-      feedback.detail = "explicit exact structural counterexample artifact";
-      feedback.safe_diagnostics = {artifact.stable_id};
-      feedback.provenance = artifact.provenance;
-      feedback.refresh_id();
-      const auto recorded = ResearchLifecycle::record_verification_feedback(
-          execution.after_state, candidate.applicable_goal_ids.front(), std::move(feedback));
-      if (recorded.applied()) execution.after_state = recorded.state;
-      break;
-    }
+    // Structural counterexample artifacts remain candidates. V3.4 does not
+    // invoke a verifier and must not synthesize CounterexampleFound feedback.
+    // Only an independently replay-validated Layer-19 certificate may drive a
+    // falsifying lifecycle transition.
     ++result.strategies_executed;
     result.resources.strategy_attempts = result.strategies_executed;
     result.resources.consumed_structural_budget += execution.resources.consumed_structural_budget;

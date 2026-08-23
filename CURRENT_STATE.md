@@ -474,21 +474,30 @@ and [reports/opforge_v3_1_research_lifecycle.json](reports/opforge_v3_1_research
 ## V3.4 bounded research frontier and backtracking
 
 V3.4 is accepted as
-`V3_4_LIMITED_BOUNDED_RESEARCH_BACKTRACKING_DEMONSTRATED`. It adds a
+`V3_4_LIMITED_BOUNDED_RESEARCH_BACKTRACKING_DEMONSTRATED`, with
+`V3_4_EPISTEMIC_FALSIFICATION_FIREWALL_REPAIRED`. The initial V3.4 candidate
+was rejected during acceptance audit because a structural `counterexample_for`
+relation could be promoted without an exact certificate; that history is
+preserved in the V3.4 report. The repair adds a
 deterministic `ResearchController`, explicit `ResearchControlPolicy`, finite
 `ResearchFrontier`, copy-resumed `ResearchCheckpoint` branches, control-level
 failure classifications, explicit progress dimensions, canonical
 cycle/duplicate suppression, scoped FailureMemory integration, and bounded
-sibling backtracking. Exact counterexample evidence may falsify only through a
-typed lifecycle feedback transition; generated conjectures never auto-trust.
+sibling backtracking. Structural counterexample artifacts remain candidates;
+the controller does not invoke a verifier or synthesize falsifying feedback.
+Only a replay-valid Layer-19 exact certificate linked to the same
+target/context/regime may drive a falsifying lifecycle transition. Generated
+conjectures never auto-trust.
 
-The fresh suite contains 40 case records and 49 assertions. Aggregate metrics
-over 14 production episode runs are 26 states created/unique, 27 strategy
-executions, 10 backtracks, 7 duplicate states avoided, 5 cycles avoided, 10
-conjectures, 8 subgoals, 6 relative-exhaustion episodes, 3 budget-ended
-episodes, 2 open-unresolved episodes, 0 false trusted promotions, and 0
-negative-control violations. Debug, Release, and ASan/UBSan CTest pass 19/19;
-Lean 4.33.0 passes. Full details are in
+The fresh suite contains 40 logical scenario labels and 67 custom assertions,
+with 13 distinct problem values, 22 direct `run_bounded` calls, 2 replay-
+internal controller runs, 24 total controller executions, and 20 aggregate
+episode records. Aggregate metrics are 32 states created/unique, 33 strategy
+executions, 10 backtracks, 14 duplicate states avoided, 12 cycles avoided, 10
+conjectures, 8 subgoals, 13 relative-exhaustion episodes, 3 budget-ended
+episodes, 2 open-unresolved episodes, 0 controller target falsifications, 0
+false trusted promotions, and 0 negative-control violations. Debug, Release,
+and ASan/UBSan CTest pass 19/19; Lean 4.33.0 passes. Full details are in
 [reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md](reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md)
 and [reports/opforge_v3_4_research_backtracking.json](reports/opforge_v3_4_research_backtracking.json).
 

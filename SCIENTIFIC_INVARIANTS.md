@@ -232,13 +232,14 @@ and [reports/opforge_v3_3_strategy_selection.json](reports/opforge_v3_3_strategy
   branch work;
 - explicit progress dimensions are recorded; no hidden scalar progress score
   determines epistemic status;
-- exact counterexample falsification requires an explicit exact artifact and a
-  typed lifecycle feedback transition;
+- structural counterexample artifacts are candidates only; falsification
+  requires a replay-valid Layer-19 exact certificate linked to the same
+  target, context, and validity regime;
 - generated conjectures remain generated/open and never auto-enter trusted
   lemmas; and
 - V3.4 performs no numerical discovery, runtime LLM call, verifier-guided
   switching, proof repair, physics, or scorer/target access.
 
-The fresh 40-case/49-assertion suite and aggregate metrics are recorded in
+The fresh 40-logical-scenario/67-assertion suite and aggregate metrics are recorded in
 [reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md](reports/OPFORGE_V3_4_RESEARCH_BACKTRACKING.md)
 and [reports/opforge_v3_4_research_backtracking.json](reports/opforge_v3_4_research_backtracking.json).

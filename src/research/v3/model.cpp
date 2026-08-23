@@ -377,7 +377,9 @@ std::string VerificationFeedback::canonical() const {
   return list("verification_feedback", {request_id, obligation_id, to_string(kind), detail,
                                          canonical_values("diagnostics", safe_diagnostics,
                                                            [](const auto& value) { return value; }),
-                                         provenance.canonical()}, false);
+                                         provenance.canonical(),
+                                         verification_request.has_value() ? verification_request->canonical() : "",
+                                         verification_certificate.has_value() ? verification_certificate->canonical() : ""}, false);
 }
 
 const char* to_string(TraceNodeKind value) {

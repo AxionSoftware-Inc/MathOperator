@@ -1,4 +1,5 @@
 #include "opforge/research/v3.hpp"
+#include "opforge/verification/layer19.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -195,13 +196,44 @@ int main() {
   assert(proved.applied());
   assert(proved.state.termination == ResearchTermination::Proved);
 
-  auto counterexample_state = initialized.state;
+  auto counterexample_problem = problem;
+  counterexample_problem.question.kind = ResearchQuestionKind::TargetJudgment;
+  semantic::Judgment counterexample_target;
+  counterexample_target.kind = semantic::JudgmentKind::Equality;
+  counterexample_target.context_id = counterexample_problem.context.id;
+  counterexample_target.regime = counterexample_problem.context.active_regime;
+  counterexample_target.operands = {
+      semantic::Expression::literal("1", semantic::TypeRef::named("Scalar")),
+      semantic::Expression::literal("2", semantic::TypeRef::named("Scalar"))};
+  counterexample_target.refresh_id();
+  counterexample_problem.question.target_judgment = counterexample_target;
+  counterexample_problem.refresh_id();
+  const auto counterexample_initialized = ResearchLifecycle::initialize(counterexample_problem);
+  assert(counterexample_initialized.initialized());
+  const auto counterexample_root = root_goal(counterexample_initialized.state);
+  verification::VerificationRequest counterexample_request;
+  counterexample_request.obligation_id = counterexample_root.stable_id;
+  counterexample_request.target = counterexample_root.judgment;
+  counterexample_request.context = counterexample_problem.context;
+  counterexample_request.regime = counterexample_problem.context.active_regime;
+  counterexample_request.theory_id = counterexample_problem.theory.id;
+  counterexample_request.theory_version = counterexample_problem.theory.version;
+  counterexample_request.refresh_id();
+  const auto counterexample_certificate = verification::VerificationOrchestrator{}.verify(
+      counterexample_request, counterexample_problem.theory);
+  assert(counterexample_certificate.result == verification::VerificationResultKind::CounterexampleFound);
+  assert(counterexample_certificate.counterexample_kind == verification::CounterexampleKind::Exact);
+
   VerificationFeedback counterexample;
-  counterexample.request_id = "request-counterexample";
+  counterexample.request_id = counterexample_request.id;
+  counterexample.obligation_id = counterexample_request.obligation_id;
   counterexample.kind = VerificationFeedbackKind::CounterexampleFound;
   counterexample.detail = "exact counterexample certificate";
+  counterexample.verification_request = counterexample_request;
+  counterexample.verification_certificate = counterexample_certificate;
   counterexample.refresh_id();
-  auto falsified = ResearchLifecycle::record_verification_feedback(counterexample_state, root.stable_id, counterexample);
+  auto falsified = ResearchLifecycle::record_verification_feedback(
+      counterexample_initialized.state, counterexample_root.stable_id, counterexample);
   assert(falsified.applied());
   assert(falsified.state.termination == ResearchTermination::Falsified);
 

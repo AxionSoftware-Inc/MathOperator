@@ -4,6 +4,19 @@
 
 `V3_4_LIMITED_BOUNDED_RESEARCH_BACKTRACKING_DEMONSTRATED`
 
+The initial V3.4 candidate (`ecb7e15d3f84012307c7baa53f98db509308e9da`,
+tree `8ef752c485a298ee4d5a39c1b1a1bfe15ae13b74`) was rejected during a narrow
+acceptance audit because a structural `counterexample_for` relation could be
+promoted to falsification without an exact certificate. That audit history is
+preserved. The repair records:
+
+`V3_4_EPISTEMIC_FALSIFICATION_FIREWALL_REPAIRED`
+
+The repaired controller is conservative: structural counterexample artifacts
+remain candidates and the bounded controller reports zero target
+falsifications. The lifecycle accepts falsification only after replaying a
+matching Layer-19 exact certificate.
+
 This is a limited, deterministic, bounded research-process capability. It is
 not autonomous long-horizon research, a global mathematical-completeness
 claim, proof repair, verifier-guided search, numerical discovery, physics, or
@@ -56,7 +69,7 @@ construction rules. Evaluation code is not a production dependency.
 | `src/research/v3/research_controller.cpp` | bounded episode orchestration and control classification | 634 |
 | `include/opforge/research/v3/research_control_codec.hpp` | evaluation-contract snapshot facade | 45 |
 | `src/research/v3/research_control_codec.cpp` | length-delimited contract snapshot codec | 107 |
-| `tests/v3_4_research_backtracking_tests.cpp` | fresh capability/control suite | 556 |
+| `tests/v3_4_research_backtracking_tests.cpp` | capability/control and adversarial firewall suite | 817 |
 
 The controller is the largest new unit because it owns episode orchestration,
 not mathematical semantics. The data model, frontier, codec, and test remain
@@ -119,16 +132,21 @@ reformulations, exact counterexamples, canonical-state change, and a final
 `made_progress` flag. A branch-level `SEARCH_EXHAUSTED_RELATIVE` outcome only
 causes bounded backtracking; it does not prove global exhaustion.
 
-An exact counterexample is promoted to `TARGET_FALSIFIED` only when the
-executor produced a non-empty explicit exact witness artifact and the
-controller records the typed lifecycle feedback. No verifier is called and no
-generated conjecture is promoted. An absent witness remains open/relative.
+The executor emits only `counterexample_candidate` artifacts. The controller
+does not manufacture `CounterexampleFound` feedback and does not invoke the
+verifier. A `TARGET_FALSIFIED` lifecycle transition requires a Layer-19
+`VerificationRequest` and `VerificationCertificate` whose result is
+`CounterexampleFound` or `Refuted`, whose counterexample kind is `Exact`, whose
+target/context/regime linkage matches, and whose certificate replay is valid
+and not invalidated. Structural derivation, trusted facts, numerical
+suspicion, proof rejection, and artifact labels remain non-falsifying.
 
 ## Fresh V3.4 capability suite
 
 The fresh fixture uses opaque structural IDs (`sym_017`, `sym_044`, etc.) and
 new spaces/targets; it is not a byte-for-byte copy of the V3.3 fixture. The
-executable contains 40 fresh case records and 49 assertions. The required
+executable contains 40 logical scenario labels and 67 custom assertions; these
+are not 40 independently materialized `ResearchProblem` records. The required
 case coverage is:
 
 | Case | Observed result |
@@ -149,7 +167,7 @@ case coverage is:
 | branch relative exhaustion | recorded without global truth claim |
 | all bounded alternatives exhausted | `FRONTIER_EXHAUSTED_RELATIVE` |
 | one research step | `RESOURCE_BUDGET_ENDED` |
-| exact counterexample | `TARGET_FALSIFIED` only with witness |
+| structural counterexample candidate | remains `OPEN` pending exact verification |
 | absent counterexample | open; not falsified |
 | opaque display IDs | strategy IDs and behavior preserved |
 | deterministic replay | same canonical result and episode digest |
@@ -176,34 +194,78 @@ case coverage is:
 
 ## Aggregate metrics
 
-These are aggregate metrics over 14 executed episode runs used by the fresh
-suite, not a claim that each of the 40 case records is one independent episode:
+These are aggregate metrics over 20 explicitly retained production episode
+records. The suite also performs two replay-internal controller runs and keeps
+those separate from the aggregate vector. The 40 logical scenario labels are
+not 40 independent episodes.
 
 ```text
-fresh case records              40
-suite assertions                49
-episode runs                    14
-states created / unique         26 / 26
-strategies enumerated           127
-strategies selected / executed  27 / 27
-successful progress steps       19
+logical scenario labels         40
+custom assertions               67
+distinct problem values         10
+direct run_bounded calls        22
+replay-internal controller runs  2
+total controller episodes       24
+aggregate episode records       20
+direct planner / selector / executor calls 4 / 3 / 1
+policy-ablation episodes        5
+replay_matches invocations      2
+states created / unique         32 / 32
+strategies enumerated           140
+strategies selected / executed  33 / 33
+successful progress steps       26
 recoverable dead ends           7
 terminal failures               0
 backtracks                      10
 exact repeats avoided           1
-duplicates avoided              7
-cycles avoided                  5
-frontier entries / checkpoints  39 / 39
+duplicates avoided              14
+cycles avoided                  12
+frontier entries / checkpoints  45 / 45
 conjectures / subgoals          10 / 8
 proof obligations / abandoned   18 / 16
-frontier-exhausted episodes     6
+frontier-exhausted episodes     13
 budget-ended episodes           3
 open-unresolved episodes        2
-target proved / falsified        0 / 1
-structural / verification cost  57 / 0
+target proved / falsified        0 / 0
+structural / verification cost  75 / 0
 false trusted promotions        0
 negative-control violations     0
 ```
+
+The suite materializes 13 distinct `ResearchProblem` values and 10 canonical
+problem-ID classes. The lower canonical count is expected because the semantic
+judgment canonical form does not include epistemic status, so GenericRelation
+variants with different statuses share a canonical problem identity. The
+aggregate excludes the direct deep replay and renamed opaque-ID replay result;
+both remain covered by dedicated assertions.
+
+## Exact falsification firewall
+
+The repaired adversarial controls report:
+
+| Evidence/control | Result |
+|---|---|
+| `GenericRelation(counterexample_for)` + `StructuralDerivation` | candidate remains `OPEN`; no falsification |
+| ordinary trusted fact | rejected as falsification evidence |
+| analogy / approximation / correspondence | rejected as falsification evidence |
+| unresolved or partial fact | rejected as falsification evidence |
+| numerical-suspicious counterexample | rejected as falsification evidence |
+| proof rejection | rejected as falsification evidence |
+| fabricated `exact_counterexample_candidate` label | rejected as certificate |
+| wrong context / regime / target | rejected |
+| invalidated or replay-invalid certificate | rejected |
+| matching Layer-19 exact certificate | falsification allowed |
+
+`ResearchLifecycle::record_verification_feedback` now requires the existing
+Layer-19 request/certificate pair, exact counterexample kind, target/context/
+regime linkage, and successful certificate replay. The V3.4 controller does
+not invoke the verifier or synthesize falsifying feedback. Its structural
+counterexample search is candidate-only.
+
+The former assertion
+`!allow_safe_verification_requests || true` was vacuous and has been removed.
+The replacement checks the disabled execution policy, zero verification
+budget/request usage, and replay-independent strategy/frontier identities.
 
 The episode object also carries enumerated candidates, checkpoints, failure
 records, frontier entries, resource usage, and the complete provenance trace.
@@ -242,7 +304,7 @@ Production audit:
 | Release full CTest | `19/19 PASS` |
 | ASan/UBSan full CTest | `19/19 PASS` |
 | Lean | `4.33.0 PASS` using `leanprover/lean4:v4.33.0` |
-| V3.4 fresh suite | `40 cases / 49 assertions PASS` |
+| V3.4 fresh suite | `40 logical scenario labels / 67 custom assertions PASS` |
 | `git diff --check` | `PASS` |
 
 The three CTest configurations included the historical V3.0–V3.3 tests and

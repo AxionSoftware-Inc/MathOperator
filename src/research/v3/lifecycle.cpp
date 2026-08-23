@@ -1,5 +1,7 @@
 #include "opforge/research/v3/lifecycle.hpp"
 
+#include "opforge/verification/layer19.hpp"
+
 #include <algorithm>
 #include <functional>
 #include <sstream>
@@ -78,6 +80,55 @@ bool set_goal_status(ResearchState& state, const StableId& id, GoalStatus status
 void refresh_resource_views(ResearchState& state) {
   state.resources.active_goals = state.active_goals.size();
   state.resources.proof_obligations = state.open_proof_obligations.size();
+}
+
+bool validate_exact_counterexample_feedback(const ResearchState& state, const GoalRecord& goal,
+                                            VerificationFeedback& feedback, std::string* reason) {
+  if (!feedback.verification_request.has_value() || !feedback.verification_certificate.has_value()) {
+    if (reason) *reason = "falsification requires a Layer-19 request and certificate";
+    return false;
+  }
+
+  auto& request = *feedback.verification_request;
+  auto& certificate = *feedback.verification_certificate;
+  if (request.id.empty() || request.obligation_id.empty() || certificate.id.empty()) {
+    if (reason) *reason = "falsification request/certificate identities are required";
+    return false;
+  }
+  if (request.target.canonical() != goal.judgment.canonical()) {
+    if (reason) *reason = "falsification certificate target does not match the goal";
+    return false;
+  }
+  if (request.context.canonical() != state.problem.context.canonical() ||
+      request.regime.canonical() != state.problem.context.active_regime.canonical()) {
+    if (reason) *reason = "falsification certificate context or regime does not match the state";
+    return false;
+  }
+  if (certificate.obligation_id != request.obligation_id ||
+      certificate.context_digest != request.context.id ||
+      certificate.regime_digest != request.regime.id) {
+    if (reason) *reason = "falsification certificate linkage does not match its request";
+    return false;
+  }
+  if ((certificate.result != verification::VerificationResultKind::CounterexampleFound &&
+       certificate.result != verification::VerificationResultKind::Refuted) ||
+      certificate.counterexample_kind != verification::CounterexampleKind::Exact ||
+      certificate.validity == verification::CertificateValidity::Invalidated) {
+    if (reason) *reason = "falsification requires a non-invalidated exact counterexample certificate";
+    return false;
+  }
+
+  const auto replay = verification::VerificationOrchestrator{}.replay_certificate(
+      certificate, request, state.problem.theory);
+  if (!replay.valid || replay.replayed.validity != verification::CertificateValidity::Valid ||
+      (replay.replayed.result != verification::VerificationResultKind::CounterexampleFound &&
+       replay.replayed.result != verification::VerificationResultKind::Refuted) ||
+      replay.replayed.counterexample_kind != verification::CounterexampleKind::Exact) {
+    if (reason) *reason = replay.reason.empty() ? "falsification certificate replay failed" : replay.reason;
+    return false;
+  }
+  certificate = replay.replayed;
+  return true;
 }
 
 bool all_goals_proved(const ResearchState& state) {
@@ -231,8 +282,8 @@ TransitionResult apply_command(const ResearchState& input, TransitionCommand com
     case TransitionKind::RecordVerificationFeedback: {
       if (!command.feedback || command.feedback->stable_id.empty()) return rejected(state, TransitionStatus::InvalidPrerequisite,
                                                                                       "verification feedback identity is required");
-      state.evidence.push_back(*command.feedback);
-      if (!command.target_id.empty() && !find_goal(state, command.target_id)) {
+      auto* target_goal = command.target_id.empty() ? nullptr : find_goal(state, command.target_id);
+      if (!command.target_id.empty() && !target_goal) {
         return rejected(state, TransitionStatus::InvalidPrerequisite, "feedback target goal does not exist");
       }
       if (command.feedback->kind == VerificationFeedbackKind::ObligationDischarged) {
@@ -243,13 +294,18 @@ TransitionResult apply_command(const ResearchState& input, TransitionCommand com
         if (!command.target_id.empty()) set_goal_status(state, command.target_id, GoalStatus::Proved,
                                                          {command.feedback->stable_id}, "verification discharged");
       } else if (command.feedback->kind == VerificationFeedbackKind::CounterexampleFound) {
-        if (!command.target_id.empty()) set_goal_status(state, command.target_id, GoalStatus::Falsified,
-                                                         {command.feedback->stable_id}, "exact counterexample recorded");
+        std::string reason;
+        if (!target_goal || !validate_exact_counterexample_feedback(state, *target_goal, *command.feedback, &reason)) {
+          return rejected(state, TransitionStatus::EpistemicViolation, std::move(reason));
+        }
+        set_goal_status(state, command.target_id, GoalStatus::Falsified,
+                        {command.feedback->stable_id}, "replay-valid exact counterexample certificate recorded");
       } else if (command.feedback->kind == VerificationFeedbackKind::UnsupportedFormalFragment) {
         if (!command.target_id.empty()) set_goal_status(state, command.target_id, GoalStatus::Unsupported,
                                                          {command.feedback->stable_id}, "verification fragment unsupported");
         state.termination = ResearchTermination::UnsupportedLanguage;
       }
+      state.evidence.push_back(*command.feedback);
       break;
     }
     case TransitionKind::RecordFailure: {

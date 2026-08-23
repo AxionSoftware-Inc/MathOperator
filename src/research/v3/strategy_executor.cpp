@@ -233,7 +233,9 @@ StrategyExecutionResult StrategyExecutor::execute_step(const ResearchState& stat
         if (fact.relation_name != "counterexample_for" || fact.operands.size() < 2) continue;
         if (!goal->judgment.operands.empty() &&
             fact.operands.front()->canonical() == goal->judgment.operands.front()->canonical()) {
-          result.construction_artifacts.push_back(artifact_for(candidate, "exact_counterexample_candidate",
+          // This is a structural witness candidate only. Exactness belongs to
+          // the Layer-19 certificate/replay path, never to this constructor.
+          result.construction_artifacts.push_back(artifact_for(candidate, "counterexample_candidate",
                                                                {fact.canonical()}));
           found = true;
           break;
