@@ -534,3 +534,24 @@ general autonomous-research claim, starts no V3.6 work, and leaves formal
 coverage narrow. Full details are in
 [reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md](reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md)
 and [reports/opforge_v3_5_multi_stage_lemma_reuse.json](reports/opforge_v3_5_multi_stage_lemma_reuse.json).
+
+## V3.6 relevance-directed bounded scheduling
+
+V3.6 is accepted as
+`V3_6_LIMITED_RELEVANCE_DIRECTED_RESEARCH_SCHEDULING_DEMONSTRATED`. It adds a
+first-class deterministic `ResearchAgenda`, structured-key
+`ResearchScheduler`, bounded scheduled-controller integration, explicit
+readiness transitions, suspend/resume, fairness, local frontier exhaustion,
+scope-aware lemma reuse, and tamper-detect checkpoint serialization. The fresh
+suite has 32 logical labels and 44 assertions; its long episode records 12
+decisions, 2 dynamic readiness transitions, 2 suspensions, 1 resumption, 4
+strategy executions, and 8 trusted-lemma reuse events. It reports zero false
+trusted promotions, zero false falsifications, and zero negative-control
+violations.
+
+Debug, Release, and ASan/UBSan full CTest pass 21/21 with Lean 4.33.0. V3.1,
+V3.2, V3.3, V3.4, and V3.5 regressions pass. V3.6 remains bounded and
+deterministic: it does not claim autonomous general research and does not
+start V3.7. Full details are in
+[reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md](reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md)
+and [reports/opforge_v3_6_research_scheduling.json](reports/opforge_v3_6_research_scheduling.json).

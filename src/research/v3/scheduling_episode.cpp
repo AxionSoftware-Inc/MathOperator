@@ -1,0 +1,488 @@
+#include "opforge/research/v3/research_controller.hpp"
+
+#include "opforge/research/v3/lifecycle.hpp"
+#include "opforge/research/v3/strategy_executor.hpp"
+#include "opforge/research/v3/strategy_planner.hpp"
+#include "opforge/research/v3/strategy_selector.hpp"
+#include "opforge/research/v3/validation.hpp"
+
+#include <algorithm>
+#include <set>
+#include <sstream>
+#include <utility>
+
+namespace opforge::research::v3 {
+namespace {
+
+std::string list(std::string tag, std::vector<std::string> values, bool sort_values = true) {
+  if (sort_values) std::sort(values.begin(), values.end());
+  std::ostringstream out;
+  out << tag << '[';
+  for (const auto& value : values) out << value.size() << ':' << value << ';';
+  out << ']';
+  return out.str();
+}
+
+template <typename T, typename F>
+std::string values(std::string tag, const std::vector<T>& input, F function, bool sort_values = true) {
+  std::vector<std::string> result;
+  result.reserve(input.size());
+  for (const auto& item : input) result.push_back(function(item));
+  return list(std::move(tag), std::move(result), sort_values);
+}
+
+std::vector<StableId> goal_ids(const ResearchState& state) {
+  std::vector<StableId> result;
+  for (const auto& goal : state.active_goals) result.push_back(goal.stable_id);
+  for (const auto& goal : state.unresolved_goals) result.push_back(goal.stable_id);
+  return result;
+}
+
+ResearchFrontierEntry root_entry(const ResearchState& state) {
+  ResearchFrontierEntry entry;
+  entry.state = state;
+  entry.state.refresh_id();
+  entry.state_id = entry.state.stable_id;
+  entry.active_goal_ids = goal_ids(state);
+  entry.depth = 0;
+  entry.priority_key = semantic::deterministic_id("v3.6-root-frontier", state.strategy_context_id());
+  entry.provenance = state.provenance_graph;
+  entry.refresh_id();
+  return entry;
+}
+
+const ScheduledVerificationInput* verification_for(const ScheduledResearchInput& input,
+                                                    const StableId& lemma_id) {
+  const auto it = std::find_if(input.verification_inputs.begin(), input.verification_inputs.end(),
+                               [&](const auto& value) { return value.lemma_id == lemma_id; });
+  return it == input.verification_inputs.end() ? nullptr : &*it;
+}
+
+struct StepExecution {
+  ResearchState state;
+  std::string action;
+  bool scheduled_verification{false};
+  bool scheduled_reuse{false};
+  bool strategy_executed{false};
+  bool backtracked{false};
+  std::size_t structural_budget{0};
+  std::size_t verification_budget{0};
+  std::size_t verification_requests{0};
+  std::size_t exact_repeats_suppressed{0};
+};
+
+StepExecution execute_item(const ResearchState& input, const AgendaItem& item,
+                            const ResearchControlPolicy& control_policy,
+                            const ScheduledResearchInput& scheduled_input) {
+  StepExecution result;
+  result.state = input;
+  result.state.refresh_id();
+
+  if (item.item_kind == AgendaItemKind::LemmaVerification) {
+    result.scheduled_verification = true;
+    ++result.verification_requests;
+    if (item.related_lemma_ids.empty()) {
+      result.action = "verification item had no lemma identity; preserved OPEN_UNKNOWN";
+      return result;
+    }
+    const auto* evidence = verification_for(scheduled_input, item.related_lemma_ids.front());
+    if (!evidence) {
+      result.action = "verification scheduled; output deferred to a later iteration";
+      return result;
+    }
+    const auto promoted = ResearchLifecycle::promote_lemma(result.state,
+                                                           item.related_lemma_ids.front(),
+                                                           evidence->evidence);
+    if (promoted.applied()) {
+      result.state = promoted.state;
+      result.action = "verification evidence accepted; lemma promoted for later agenda rebuild";
+      result.verification_budget = 1;
+    } else {
+      result.action = "verification evidence rejected; lemma remains OPEN/blocked";
+    }
+    return result;
+  }
+
+  if (item.item_kind == AgendaItemKind::LemmaReuse) {
+    if (item.related_lemma_ids.empty()) {
+      result.action = "reuse item missing lemma identity";
+      return result;
+    }
+    const auto* lemma = result.state.lemma_repository.find(item.related_lemma_ids.front());
+    if (!lemma || !lemma->trusted || lemma->invalidated) {
+      result.action = "open or invalidated lemma cannot be reused";
+      return result;
+    }
+    LemmaConsumerReference consumer;
+    consumer.state_id = result.state.stable_id;
+    consumer.goal_id = item.related_goal_ids.empty() ?
+        (item.consumer_ids.empty() ? StableId{} : item.consumer_ids.front()) : item.related_goal_ids.front();
+    consumer.strategy_id = "v3.6-scheduled-reuse";
+    consumer.branch_scope = result.state.stable_id;
+    const auto reused = ResearchLifecycle::record_lemma_reuse(result.state,
+                                                               item.related_lemma_ids.front(), consumer);
+    if (reused.applied()) {
+      result.state = reused.state;
+      result.action = "trusted lemma reused through lifecycle audit";
+      result.scheduled_reuse = true;
+    } else {
+      result.action = "compatible trusted lemma was not reusable in this scope";
+    }
+    return result;
+  }
+
+  if (item.item_kind == AgendaItemKind::LemmaCandidate) {
+    result.action = "lemma candidate retained; candidate is not auto-trusted";
+    return result;
+  }
+
+  StrategyPolicy strategy_policy = control_policy.strategy_policy;
+  strategy_policy.max_candidates = std::min(strategy_policy.max_candidates,
+                                             control_policy.max_alternatives_per_state * 8);
+  const auto candidates = StrategyPlanner{}.enumerate(result.state, strategy_policy);
+  result.exact_repeats_suppressed = std::count_if(
+      candidates.rejected.begin(), candidates.rejected.end(),
+      [](const auto& candidate) { return candidate.failure_memory_blocked; });
+  auto selection_policy = control_policy.selection_policy;
+  selection_policy.max_alternatives = 1;
+  const auto selection = StrategySelector{}.select(result.state, candidates, selection_policy);
+  if (selection.selected.empty()) {
+    result.action = "no admissible strategy for scheduled item; branch suspended";
+    result.backtracked = true;
+    return result;
+  }
+  auto execution_policy = control_policy.execution_policy;
+  execution_policy.max_structural_steps = std::min(execution_policy.max_structural_steps,
+                                                    control_policy.max_structural_budget);
+  execution_policy.scope_id = control_policy.strategy_policy.scope_id;
+  const auto execution = StrategyExecutor{}.execute_step(result.state, selection.selected.front(), execution_policy);
+  result.state = execution.after_state;
+  result.action = "one production strategy step executed: " +
+                  std::string(to_string(selection.selected.front().family));
+  result.strategy_executed = true;
+  result.structural_budget = execution.resources.consumed_structural_budget;
+  result.verification_budget = execution.resources.consumed_verification_budget;
+  if (execution.termination != StrategyTermination::Completed) result.backtracked = true;
+  return result;
+}
+
+bool terminal_target(const ResearchState& state, ScheduledTermination* termination) {
+  if (state.termination == ResearchTermination::Proved) {
+    *termination = ScheduledTermination::TargetProved;
+    return true;
+  }
+  if (state.termination == ResearchTermination::Falsified) {
+    *termination = ScheduledTermination::TargetFalsified;
+    return true;
+  }
+  return false;
+}
+
+}  // namespace
+
+const char* to_string(ScheduledTermination value) {
+  switch (value) {
+    case ScheduledTermination::TargetProved: return "TARGET_PROVED";
+    case ScheduledTermination::TargetFalsified: return "TARGET_FALSIFIED";
+    case ScheduledTermination::RelativeExhaustedOpen: return "RELATIVE_EXHAUSTED_OPEN";
+    case ScheduledTermination::ResourceBudgetEnded: return "RESOURCE_BUDGET_ENDED";
+    case ScheduledTermination::Stalled: return "STALLED";
+    case ScheduledTermination::Unsupported: return "UNSUPPORTED";
+    case ScheduledTermination::InvalidProblem: return "INVALID_PROBLEM";
+  }
+  return "UNKNOWN";
+}
+
+std::string ScheduledVerificationInput::canonical() const {
+  return list("scheduled_verification_input", {lemma_id, evidence.canonical()}, false);
+}
+
+std::string ScheduledResearchInput::canonical() const {
+  return list("scheduled_research_input", {values("verification", verification_inputs,
+                                                   [](const auto& value) { return value.canonical(); }, false)}, false);
+}
+
+std::string SchedulingResourceUsage::canonical() const {
+  return list("scheduling_resource_usage", {
+      std::to_string(scheduler_iterations), std::to_string(research_steps),
+      std::to_string(strategy_attempts), std::to_string(frontier_entries),
+      std::to_string(lemma_generation), std::to_string(verification_requests),
+      std::to_string(consumed_structural_budget), std::to_string(consumed_verification_budget),
+      std::to_string(goal_tasks), std::to_string(lemma_tasks), std::to_string(verification_tasks)}, false);
+}
+
+std::string ScheduledEpisodeMetrics::canonical() const {
+  return list("scheduled_episode_metrics", {
+      std::to_string(logical_scenario_labels), std::to_string(assertions),
+      std::to_string(distinct_problems), std::to_string(scheduled_episode_runs),
+      std::to_string(scheduler_decisions), std::to_string(agenda_items_created),
+      std::to_string(unique_agenda_items), std::to_string(ready_transitions),
+      std::to_string(blocked_transitions), std::to_string(suspended_transitions),
+      std::to_string(suspensions), std::to_string(resumptions), std::to_string(goals_scheduled),
+      std::to_string(lemma_tasks_scheduled), std::to_string(verification_tasks_scheduled),
+      std::to_string(frontier_tasks_scheduled), std::to_string(strategy_executions),
+      std::to_string(backtracks), std::to_string(trusted_lemma_reuse_events),
+      std::to_string(shared_lemma_consumer_unblocks), std::to_string(stalls_detected),
+      std::to_string(fairness_promotions), std::to_string(exact_repeats_suppressed),
+      std::to_string(agenda_duplicates_suppressed), std::to_string(cycles_suppressed),
+      std::to_string(invalidated_items), std::to_string(resource_ended_episodes),
+      std::to_string(relative_exhausted_open_episodes), std::to_string(target_progress_events),
+      std::to_string(false_trusted_promotions), std::to_string(false_falsifications),
+      std::to_string(negative_control_violations), std::to_string(deterministic_replay_equal),
+      std::to_string(full_visible_items), std::to_string(relevant_agenda_items),
+      std::to_string(items_pruned), std::to_string(trusted_lemmas_consumed)}, false);
+}
+
+std::string ScheduledStepRecord::canonical() const {
+  return list("scheduled_step", {std::to_string(sequence), agenda_item_id, to_string(item_kind),
+                                  to_string(readiness), before_state_id, after_state_id,
+                                  canonical_state_changed ? "state_changed" : "state_unchanged",
+                                  action, causal_change}, false);
+}
+
+void ScheduledResearchEpisodeResult::refresh_digest() {
+  episode_digest = semantic::deterministic_id("v3.6-scheduled-research-episode", canonical());
+}
+
+std::string ScheduledResearchEpisodeResult::canonical() const {
+  return list("scheduled_research_episode", {
+      initial_state_id, final_state_id, final_state.canonical(), final_frontier.canonical(),
+      final_agenda.canonical(), to_string(termination), termination_reason, resources.canonical(),
+      metrics.canonical(), values("decisions", decisions, [](const auto& value) { return value.canonical(); }, false),
+      values("readiness_transitions", readiness_transitions,
+             [](const auto& value) { return value.canonical(); }, false),
+      values("steps", steps, [](const auto& value) { return value.canonical(); }, false)}, false);
+}
+
+ScheduledResearchEpisodeResult ResearchController::run_scheduled_bounded(
+    const ResearchState& initial_state, const ResearchControlPolicy& control_policy,
+    const ResearchSchedulingPolicy& scheduling_policy, const ScheduledResearchInput& input) const {
+  ScheduledResearchEpisodeResult result;
+  ResearchState state = initial_state;
+  state.refresh_id();
+  result.initial_state_id = state.stable_id;
+  result.final_state = state;
+  result.final_state_id = state.stable_id;
+  result.metrics.scheduled_episode_runs = 1;
+  result.metrics.distinct_problems = 1;
+
+  std::string reason;
+  if (!control_policy.valid(&reason) || !scheduling_policy.valid(&reason)) {
+    result.termination = ScheduledTermination::InvalidProblem;
+    result.termination_reason = reason;
+    result.refresh_digest();
+    return result;
+  }
+  const auto validation = ResearchProblemValidator{}.validate(state.problem);
+  if (validation.status == ValidationStatus::Invalid) {
+    result.termination = ScheduledTermination::InvalidProblem;
+    result.termination_reason = "ResearchProblem validation is INVALID";
+    result.refresh_digest();
+    return result;
+  }
+  if (validation.status == ValidationStatus::Unsupported) {
+    result.termination = ScheduledTermination::Unsupported;
+    result.termination_reason = "ResearchProblem validation is UNSUPPORTED";
+    result.refresh_digest();
+    return result;
+  }
+
+  ResearchFrontier frontier;
+  auto root = root_entry(state);
+  StrategyPolicy root_strategy_policy = control_policy.strategy_policy;
+  root_strategy_policy.max_candidates = std::min(root_strategy_policy.max_candidates,
+                                                  control_policy.max_alternatives_per_state * 8);
+  root.alternatives_remaining = StrategyPlanner{}.enumerate(state, root_strategy_policy).candidates;
+  root.refresh_id();
+  if (frontier.push(root)) ++result.resources.frontier_entries;
+  ResearchScheduler scheduler;
+  auto agenda = scheduler.build_agenda(state, frontier, state.lemma_repository, scheduling_policy);
+  result.metrics.full_visible_items = agenda.metrics().full_visible_items;
+  result.metrics.relevant_agenda_items = agenda.metrics().relevant_items;
+  result.metrics.items_pruned = agenda.metrics().items_pruned;
+  result.metrics.trusted_lemmas_consumed = agenda.metrics().trusted_lemmas_consumed;
+  ResearchAgenda previous_agenda;
+  std::set<StableId> seen_agenda_ids;
+  std::size_t no_change_iterations = 0;
+  for (std::size_t iteration = 0; iteration < scheduling_policy.max_scheduler_iterations; ++iteration) {
+    result.resources.scheduler_iterations = iteration + 1;
+    if (result.resources.research_steps >= control_policy.max_research_steps ||
+        result.resources.strategy_attempts >= control_policy.max_strategy_attempts ||
+        result.resources.consumed_structural_budget >= control_policy.max_structural_budget) {
+      result.termination = ScheduledTermination::ResourceBudgetEnded;
+      result.termination_reason = "scheduled research resource budget ended";
+      break;
+    }
+
+    if (!previous_agenda.items().empty()) {
+      agenda = scheduler.update_agenda(previous_agenda, state, frontier, state.lemma_repository,
+                                       scheduling_policy);
+      const auto transitions = scheduler.readiness_transitions(previous_agenda, agenda);
+      result.readiness_transitions.insert(result.readiness_transitions.end(), transitions.begin(), transitions.end());
+      for (const auto& transition : transitions) {
+        if (transition.after == AgendaReadiness::Ready) ++result.metrics.ready_transitions;
+        if (transition.after == AgendaReadiness::Suspended) {
+          ++result.metrics.suspended_transitions;
+          ++result.metrics.suspensions;
+        }
+        if (transition.before == AgendaReadiness::Suspended && transition.after == AgendaReadiness::Ready) {
+          ++result.metrics.resumptions;
+        }
+        if (transition.after == AgendaReadiness::BlockedDependency ||
+            transition.after == AgendaReadiness::BlockedVerification ||
+            transition.after == AgendaReadiness::BlockedAssumption) ++result.metrics.blocked_transitions;
+        if (transition.after == AgendaReadiness::Invalidated) ++result.metrics.invalidated_items;
+      }
+    }
+    result.metrics.agenda_items_created += agenda.items().size();
+    for (const auto& item : agenda.items()) {
+      if (seen_agenda_ids.insert(item.agenda_item_id).second) ++result.metrics.unique_agenda_items;
+    }
+    result.metrics.agenda_duplicates_suppressed += agenda.metrics().duplicate_items_suppressed;
+
+    const auto selection = scheduler.select_next(agenda, scheduling_policy);
+    if (!selection.selected) {
+      result.termination = ScheduledTermination::RelativeExhaustedOpen;
+      result.termination_reason = selection.reason;
+      break;
+    }
+    auto decision = selection.decision;
+    decision.sequence = result.decisions.size();
+    result.decisions.push_back(decision);
+    ++result.metrics.scheduler_decisions;
+    if (decision.key.fairness_rank == 0) ++result.metrics.fairness_promotions;
+    const auto* item = agenda.find(decision.selected_item_id);
+    if (!item) {
+      result.termination = ScheduledTermination::InvalidProblem;
+      result.termination_reason = "selected agenda item disappeared before execution";
+      break;
+    }
+    switch (item->item_kind) {
+      case AgendaItemKind::ActiveGoal:
+      case AgendaItemKind::Subgoal:
+      case AgendaItemKind::OpenPremise:
+      case AgendaItemKind::ProofObligation: ++result.metrics.goals_scheduled; break;
+      case AgendaItemKind::LemmaCandidate:
+      case AgendaItemKind::LemmaReuse: ++result.metrics.lemma_tasks_scheduled; break;
+      case AgendaItemKind::LemmaVerification: ++result.metrics.verification_tasks_scheduled; break;
+      case AgendaItemKind::FrontierBranch:
+      case AgendaItemKind::SuspendedTask: ++result.metrics.frontier_tasks_scheduled; break;
+      case AgendaItemKind::CounterexampleCandidate: break;
+    }
+
+    const auto before_id = state.stable_id;
+    if (item->item_kind == AgendaItemKind::FrontierBranch && !frontier.empty()) {
+      // Consuming the selected pending entry makes branch exhaustion local.
+      // Other READY goals/lemmas remain in the agenda and can continue.
+      frontier.pop_next();
+    }
+    const auto execution = execute_item(state, *item, control_policy, input);
+    state = execution.state;
+    state.refresh_id();
+    result.resources.research_steps += execution.strategy_executed ? 1 : 0;
+    result.resources.strategy_attempts += execution.strategy_executed ? 1 : 0;
+    result.resources.consumed_structural_budget += execution.structural_budget;
+    result.resources.consumed_verification_budget += execution.verification_budget;
+    result.resources.verification_requests += execution.verification_requests;
+    result.metrics.strategy_executions += execution.strategy_executed ? 1 : 0;
+    result.metrics.trusted_lemma_reuse_events += execution.scheduled_reuse ? 1 : 0;
+    result.metrics.exact_repeats_suppressed += execution.exact_repeats_suppressed;
+    result.metrics.backtracks += execution.backtracked ? 1 : 0;
+    if (item->item_kind == AgendaItemKind::FrontierBranch && execution.strategy_executed &&
+        before_id == state.stable_id) {
+      ++result.metrics.backtracks;
+    }
+    if (item->item_kind == AgendaItemKind::FrontierBranch && before_id != state.stable_id &&
+        frontier.size() < control_policy.max_frontier_states) {
+      auto child = root_entry(state);
+      child.depth = item->relevance.branch_depth + 1;
+      child.parent_state_id = before_id;
+      child.priority_key = semantic::deterministic_id("v3.6-child-frontier", state.strategy_context_id() +
+                                                     "|" + std::to_string(child.depth));
+      child.refresh_id();
+      if (frontier.push(child)) ++result.resources.frontier_entries;
+    }
+    if (execution.strategy_executed) result.metrics.target_progress_events += before_id == state.stable_id ? 0 : 1;
+    if (execution.scheduled_verification) ++result.resources.verification_tasks;
+    if (execution.scheduled_reuse) ++result.resources.lemma_generation;
+
+    ScheduledStepRecord step;
+    step.sequence = result.steps.size();
+    step.agenda_item_id = item->agenda_item_id;
+    step.item_kind = item->item_kind;
+    step.readiness = item->readiness;
+    step.before_state_id = before_id;
+    step.after_state_id = state.stable_id;
+    step.canonical_state_changed = before_id != state.stable_id;
+    step.action = execution.action;
+    step.causal_change = item->causal_trigger;
+    result.steps.push_back(std::move(step));
+
+    auto* scheduled = agenda.find_mutable(item->agenda_item_id);
+    if (scheduled) {
+      scheduled->age = 0;
+      scheduled->deferral_count = 0;
+      if (!execution.strategy_executed && !execution.scheduled_verification && !execution.scheduled_reuse) {
+        scheduled->readiness = AgendaReadiness::Suspended;
+        scheduled->causal_trigger = "no canonical state change; task suspended for bounded fairness";
+        ++result.metrics.suspensions;
+        ++result.metrics.suspended_transitions;
+      }
+      if (execution.scheduled_verification && before_id == state.stable_id &&
+          verification_for(input, item->related_lemma_ids.empty() ? StableId{} : item->related_lemma_ids.front()) == nullptr) {
+        scheduled->readiness = AgendaReadiness::Suspended;
+        scheduled->causal_trigger = "verification result unavailable; remains suspended/open";
+        ++result.metrics.suspensions;
+        ++result.metrics.suspended_transitions;
+      }
+    }
+    agenda.refresh_id();
+    previous_agenda = agenda;
+    if (before_id == state.stable_id && execution.action.find("deferred") == std::string::npos) {
+      ++no_change_iterations;
+    } else {
+      no_change_iterations = 0;
+    }
+    if (no_change_iterations >= scheduling_policy.max_stall_iterations) {
+      ++result.metrics.stalls_detected;
+      result.termination = ScheduledTermination::Stalled;
+      result.termination_reason = "bounded consecutive scheduling iterations made no canonical state change";
+      break;
+    }
+    ScheduledTermination target;
+    if (terminal_target(state, &target)) {
+      result.termination = target;
+      result.termination_reason = "target lifecycle status reached through scheduled production transitions";
+      break;
+    }
+  }
+
+  if (result.termination == ScheduledTermination::RelativeExhaustedOpen &&
+      result.resources.scheduler_iterations >= scheduling_policy.max_scheduler_iterations) {
+    result.termination = ScheduledTermination::ResourceBudgetEnded;
+    result.termination_reason = "scheduler iteration budget ended";
+  }
+  result.final_state = state;
+  result.final_state.refresh_id();
+  result.final_state_id = result.final_state.stable_id;
+  result.final_frontier = frontier;
+  result.final_agenda = agenda;
+  if (result.termination == ScheduledTermination::ResourceBudgetEnded) ++result.metrics.resource_ended_episodes;
+  if (result.termination == ScheduledTermination::RelativeExhaustedOpen) ++result.metrics.relative_exhausted_open_episodes;
+  result.refresh_digest();
+  return result;
+}
+
+bool ResearchController::replay_scheduled_matches(
+    const ResearchState& initial_state, const ResearchControlPolicy& control_policy,
+    const ResearchSchedulingPolicy& scheduling_policy, const ScheduledResearchInput& input,
+    const ScheduledResearchEpisodeResult& expected, std::string* reason) const {
+  const auto replayed = run_scheduled_bounded(initial_state, control_policy, scheduling_policy, input);
+  if (replayed.episode_digest != expected.episode_digest || replayed.canonical() != expected.canonical()) {
+    if (reason) *reason = "scheduled decisions, readiness transitions, state, resources, or digest differs";
+    return false;
+  }
+  return true;
+}
+
+}  // namespace opforge::research::v3

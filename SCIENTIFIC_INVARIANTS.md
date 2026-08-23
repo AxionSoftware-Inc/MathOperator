@@ -270,3 +270,31 @@ and [reports/opforge_v3_4_research_backtracking.json](reports/opforge_v3_4_resea
 The 30-label/82-assertion fresh suite and final gates are recorded in
 [reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md](reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md)
 and [reports/opforge_v3_5_multi_stage_lemma_reuse.json](reports/opforge_v3_5_multi_stage_lemma_reuse.json).
+
+## 14. V3.6 bounded scheduling invariants
+
+- agenda readiness distinguishes READY, blocked, open, unsupported, suspended,
+  completed, and invalidated; blocked work is never silently treated as false;
+- scheduling uses an exposed structured deterministic key, never a learned,
+  probabilistic, numerical, scorer, gold, or runtime-LLM signal;
+- readiness is rebuilt from production `ResearchState`, `ResearchFrontier`, and
+  `LemmaRepository`, so trusted knowledge can causally unblock suspended work;
+- fairness only promotes already-READY work and cannot bypass safety or trust
+  preconditions;
+- branch-local lemmas do not cross incompatible Context/Regime/assumption/
+  branch scopes, while compatible branch-independent trusted lemmas may be
+  reused by multiple goals;
+- verification output affects only later scheduler iterations;
+- local branch exhaustion, global resource end, stall, and open/relative
+  exhaustion remain distinct outcomes;
+- checkpoint tampering is rejected, and replay reproduces agenda IDs,
+  decisions, transitions, state, resource counts, and episode digest;
+- structural candidates are not theorems, verifier rejection is not
+  falsification, numerical suspicion is not an exact counterexample, and
+  generated/open lemmas never auto-promote to trusted knowledge;
+- V3.6 remains bounded, deterministic, and free of runtime LLM, numerical
+  discovery, proof repair, verifier-feedback rewriting, physics, and V3.7.
+
+The 32-label/44-assertion fresh suite and full gates are recorded in
+[reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md](reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md)
+and [reports/opforge_v3_6_research_scheduling.json](reports/opforge_v3_6_research_scheduling.json).

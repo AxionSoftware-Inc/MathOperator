@@ -671,3 +671,20 @@ not promote or falsify. Debug, Release, and ASan/UBSan full CTest pass 20/20;
 Lean 4.33.0 and V3.1-V3.4 regressions pass. See
 [reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md](reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md)
 and [reports/opforge_v3_5_multi_stage_lemma_reuse.json](reports/opforge_v3_5_multi_stage_lemma_reuse.json).
+
+## V3.6 relevance-directed scheduling baseline
+
+V3.6 is a bounded process baseline with 32 logical scenario labels and 44
+assertions. The long scheduled episode records 12 deterministic decisions, 2
+readiness transitions, 2 suspensions, 1 resumption, 4 strategy executions,
+8 trusted-lemma reuse events, and 9 fairness promotions. Checkpoint tampering,
+branch-scope leakage, invalidation, open-lemma auto-trust, and trust/falsification
+negative controls pass with zero violations. One low-iteration control ends as
+`RESOURCE_BUDGET_ENDED`; it is not reported as relative exhaustion.
+
+The scheduler consumes only structural production state and existing V3.4/V3.5
+trust boundaries. It has no runtime LLM, numerical discovery, proof repair,
+learned ranking, or V3.7 capability. Debug, Release, and ASan/UBSan full CTest
+pass 21/21; Lean 4.33.0 and V3.1-V3.5 regressions pass. See
+[reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md](reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md)
+and [reports/opforge_v3_6_research_scheduling.json](reports/opforge_v3_6_research_scheduling.json).

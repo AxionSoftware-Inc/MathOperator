@@ -765,3 +765,12 @@ scope, replay, negative controls, and budget/exhaustion distinction. It does
 not authorize V3.6, unbounded research, proof repair, verifier feedback loops,
 or learned strategy policies. Details are in
 [reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md](reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md).
+
+V3.6 is now established as a limited relevance-directed, long-horizon bounded
+scheduling capability. It demonstrates a real production agenda, structured
+deterministic selection, dynamic readiness, fairness, suspend/resume,
+scope-aware shared-lemma reuse, local frontier exhaustion, checkpoint/replay,
+and the preserved V3.4/V3.5 trust firewalls. It does not authorize autonomous
+general research, proof repair, learned ranking, verifier-feedback loops, or
+V3.7. Details are in
+[reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md](reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md).

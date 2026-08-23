@@ -644,3 +644,35 @@ branch-local isolation, branch-independent reuse, assumption isolation,
 certificate replay/tamper rejection, and budget versus relative-exhaustion
 separation. See
 [reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md](reports/OPFORGE_V3_5_MULTI_STAGE_LEMMA_REUSE.md).
+
+## V3.6 agenda and scheduling architecture
+
+V3.6 keeps mathematical construction, strategy planning/execution, lemma trust,
+and scheduling separate:
+
+```text
+ResearchState + ResearchFrontier + LemmaRepository
+                         |
+                         v
+                    ResearchAgenda
+                         |
+                         v
+                  ResearchScheduler
+                         |
+                         v
+             ResearchController::run_scheduled_bounded
+                         |
+                         v
+       existing StrategyPlanner / Selector / Executor / Lifecycle
+```
+
+`agenda.hpp/.cpp` owns item models, readiness, relevance, canonical identity,
+and agenda metrics. `scheduler.hpp/.cpp` owns the policy, structured decision
+key, deterministic selection, rebuilds, and causal readiness transitions.
+`scheduling_episode.hpp/.cpp` owns only bounded orchestration and trace/resource
+accounting. `scheduling_codec.hpp/.cpp` owns checkpoint projection and
+integrity/tamper validation. Evaluation/reporting is not a dependency of these
+production modules. Open/generated lemmas remain outside trusted visibility.
+
+The V3.6 contract and fresh gates are recorded in
+[reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md](reports/OPFORGE_V3_6_RESEARCH_SCHEDULING.md).

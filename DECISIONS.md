@@ -672,3 +672,27 @@ later production planning step to consume only accepted knowledge.
 **Revisit condition:** V3.6 must add a separate capability contract and fresh
 evaluation. This decision does not authorize unbounded research, proof repair,
 verifier feedback loops, learned ranking, physics, numerics, or runtime LLM.
+
+## ADR-029 — Establish relevance-directed bounded research scheduling
+
+**Decision:** Add a first-class deterministic `ResearchAgenda` and
+`ResearchScheduler` above the existing V3.4 frontier/controller and V3.5 lemma
+repository. Use explicit readiness, structured decision keys, bounded fairness,
+causal agenda rebuilds, local branch exhaustion, suspend/resume, and integrity-
+checked checkpoint projections. Keep strategy construction, execution, lemma
+trust, verification, and evaluation as separate boundaries.
+
+**Measured consequence:** The fresh V3.6 suite has 32 logical labels and 44
+assertions. Its long episode records 12 decisions, 2 readiness transitions, 2
+suspensions, 1 resumption, 4 strategy executions, 8 trusted-lemma reuse events,
+and zero false trust/falsification or negative-control violations. Debug,
+Release, and ASan/UBSan CTest pass 21/21 with Lean 4.33.0.
+
+**Reason:** Long bounded episodes need an auditable work queue that can retain
+blocked/open work, return to suspended tasks after visible knowledge changes,
+and expose why a task was selected without hiding the choice in a scalar score.
+
+**Revisit condition:** V3.7 requires a separate contract and fresh evaluation.
+This decision does not authorize autonomous general research, learned or
+probabilistic ranking, proof repair, verifier-feedback rewriting, numerics,
+physics, or runtime LLM use.
