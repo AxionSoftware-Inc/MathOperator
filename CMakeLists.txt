@@ -86,6 +86,18 @@ if(OPFORGE_BUILD_TESTS)
                  evaluation/v3_8b/problem_generator.cpp)
   target_include_directories(opforge_v3_8b_harness_smoke PRIVATE evaluation/v3_8b)
   target_link_libraries(opforge_v3_8b_harness_smoke PRIVATE opforge_core)
+  add_executable(opforge_v3_8b_attempt2_harness
+                 evaluation/v3_8b_attempt2/main.cpp
+                 evaluation/v3_8b_attempt2/evaluator.cpp
+                 evaluation/v3_8b_attempt2/problem_generator.cpp)
+  target_include_directories(opforge_v3_8b_attempt2_harness PRIVATE evaluation/v3_8b_attempt2)
+  target_link_libraries(opforge_v3_8b_attempt2_harness PRIVATE opforge_core)
+  add_executable(opforge_v3_8b_attempt2_harness_smoke
+                 tests/v3_8b_attempt2_harness_smoke_tests.cpp
+                 evaluation/v3_8b_attempt2/evaluator.cpp
+                 evaluation/v3_8b_attempt2/problem_generator.cpp)
+  target_include_directories(opforge_v3_8b_attempt2_harness_smoke PRIVATE evaluation/v3_8b_attempt2)
+  target_link_libraries(opforge_v3_8b_attempt2_harness_smoke PRIVATE opforge_core)
   add_test(NAME opforge_verification_tests COMMAND opforge_verification_tests)
   add_test(NAME opforge_utility_tests COMMAND opforge_utility_tests)
   add_test(NAME opforge_generation_tests COMMAND opforge_generation_tests)
@@ -108,6 +120,7 @@ if(OPFORGE_BUILD_TESTS)
   add_test(NAME opforge_v3_7_verification_feedback_proof_repair_tests COMMAND opforge_v3_7_verification_feedback_proof_repair_tests)
   add_test(NAME opforge_v3_8r_integration_remediation_tests COMMAND opforge_v3_8r_integration_remediation_tests)
   add_test(NAME opforge_v3_8b_harness_smoke COMMAND opforge_v3_8b_harness_smoke)
+  add_test(NAME opforge_v3_8b_attempt2_harness_smoke COMMAND opforge_v3_8b_attempt2_harness_smoke)
   set_tests_properties(opforge_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_semantic_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_quotient_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
@@ -132,4 +145,5 @@ if(OPFORGE_BUILD_TESTS)
   set_tests_properties(opforge_v3_7_verification_feedback_proof_repair_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8r_integration_remediation_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8b_harness_smoke PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(opforge_v3_8b_attempt2_harness_smoke PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 endif()
