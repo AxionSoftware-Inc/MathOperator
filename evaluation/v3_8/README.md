@@ -25,3 +25,12 @@ c++ -std=c++20 -O0 -g -Iinclude \
 manifest was materialized after the production freeze and committed before
 the scientific `--run` mode. The run mode verifies the manifest digest before
 calling production APIs and writes the case ledger and reports.
+
+The first pre-freeze harness smoke run exposed an evaluation-input defect: the
+generator had re-hashed operator declaration IDs after constructing target
+expressions, so those expressions could not resolve against the generated
+theory. That smoke manifest is preserved as
+`evaluation/v3_8_harness_smoke_invalid_manifest.json` and is excluded from all
+scientific metrics. The corrected generator preserves the deterministic
+operator IDs used by the generated expressions; the corrected manifest is the
+only manifest accepted for the V3.8 evaluation.

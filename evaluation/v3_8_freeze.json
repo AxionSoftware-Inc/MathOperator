@@ -10,5 +10,5 @@
   "lean": "Lean (version 4.33.0, x86_64-apple-darwin24.6.0, commit d8b18978322de05a8f3dba51ef03cf5461676c17)",
   "harness_version": "v3.8-harness-v1",
   "generation_seed": "u38-deterministic-seed-20260823",
-  "manifest_digest": "v3.8-fresh-manifest.8fa7814ef7dab786"
+  "manifest_digest": "v3.8-fresh-manifest.88c72c826e0ac5f8"
 }

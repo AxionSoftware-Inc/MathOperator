@@ -69,7 +69,6 @@ void add_operator(semantic::Theory& theory, const std::string& id,
   operation.domain = semantic::TypeRef::named(domain);
   operation.codomain = semantic::TypeRef::named(codomain);
   operation.provenance = "deterministic-fresh-structural-input";
-  operation.refresh_id();
   theory.add_operator(std::move(operation));
 }
 
