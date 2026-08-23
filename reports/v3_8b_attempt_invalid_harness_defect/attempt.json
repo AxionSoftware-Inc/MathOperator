@@ -37,6 +37,12 @@
   "scientific_result_valid": false,
   "release_decision_valid": false,
   "same_manifest_continuation_forbidden": true,
+  "freeze_record_hash_discrepancy": {
+    "recorded_hash": "c9b1fe6cdd6af0cc19e4ae085054775eac228377e80391777ea8915486d935ef",
+    "recomputed_after_harness_registration": "436f2423ccd02743ee765f44ec14ca9c173d15348354b121b0b887ade4687ec1",
+    "scope": "tracked include/**, src/**, and CMakeLists.txt",
+    "repaired_in_same_attempt": false
+  },
   "future_attempt_requirement": "new seed, new case IDs, new problem canonicals, new manifest after preflight replay repair",
   "v3_9_started": false
 }

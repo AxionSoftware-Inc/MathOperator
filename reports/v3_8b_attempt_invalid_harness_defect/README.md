@@ -18,3 +18,10 @@ No V3.8B scientific score or V3.9 release decision may be claimed from this
 attempt. A future valid attempt requires a new seed, new case IDs, new problem
 canonicals, and a new manifest after the replay harness is repaired and
 revalidated in a new preflight.
+
+The preflight freeze record also retained the V3.8R production-scope hash
+`c9b1fe6cdd6af0cc19e4ae085054775eac228377e80391777ea8915486d935ef`, while the
+post-registration tracked `include/src/CMakeLists.txt` manifest recomputes to
+`436f2423ccd02743ee765f44ec14ca9c173d15348354b121b0b887ade4687ec1`. This
+bookkeeping discrepancy is preserved as an additional freeze-record defect;
+it is not repaired in the invalid attempt.
