@@ -746,3 +746,24 @@ unsolved cases remain visible.
 started by tuning the V3.8 cases. The V3.8 result authorizes no general
 autonomous research, new mathematical capability, numerical discovery, or
 runtime LLM behavior.
+
+## ADR-032 — Close V3.8R integration remediation
+
+**Decision:** Accept `V3_8R_INTEGRATION_REMEDIATION_DEMONSTRATED` as a bounded
+development result at commit `406fecb4766ffc6386f96af30253f8488f431c33`.
+Preserve the original V3.8 blind result verbatim and treat its 48 cases as
+diagnostic only after remediation. The remediation uses a generic exact
+relation contract, keeps structural candidates open until matching proof
+obligations close, restores trusted-lemma consumer reuse, requires explicit
+scope projection, and adds bounded verification fairness and production trace
+observability. The development suite is 48 scenarios/77 assertions with zero
+false trusted promotions, zero false falsifications, and zero negative-control
+violations.
+
+**Reason:** The postmortem identified integration defects, not a license to
+tune the historical benchmark. The repaired boundaries are tested with opaque
+and auxiliary-lemma development fixtures, while historical outcomes remain
+unchanged and clearly separated from remediation diagnostics.
+
+**Revisit condition:** V3.8B must use an entirely new untouched manifest and
+new target canonicals. V3.9 may not begin from the diagnostic 48 cases.

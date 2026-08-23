@@ -348,3 +348,26 @@ The 48-case V3.8 manifest and complete ledger are recorded in
 [evaluation/v3_8_manifest.json](evaluation/v3_8_manifest.json),
 [reports/opforge_v3_8_case_ledger.json](reports/opforge_v3_8_case_ledger.json),
 and [reports/OPFORGE_V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION.md](reports/OPFORGE_V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION.md).
+
+## 17. V3.8R remediation invariants
+
+- relation support is exact and typed; undeclared opaque relations remain open
+  or unsupported;
+- structural progress never proves a target without the matching open
+  obligation, proof plan, target, context, and regime;
+- completed lemma verification remains distinct from trusted lemma reuse for
+  compatible unresolved consumers;
+- repair scope projection is explicit, deterministic, provenance-preserving,
+  and rejects incompatible branch/scope inputs;
+- verification fairness is bounded and lexicographic rather than a global
+  priority or opaque score;
+- repair no-ops, repeat/cycle suppression, and agenda/state duplicates retain
+  separate metric provenance;
+- production trace identifiers contain no evaluator, gold, scorer, or target
+  answer data; and
+- V3.8R is remediation evidence only. The original 48-case V3.8 blind result
+  is preserved, while V3.8B requires a new untouched manifest.
+
+The 48-scenario/77-assertion development suite and gates are recorded in
+[reports/OPFORGE_V3_8R_INTEGRATION_REMEDIATION.md](reports/OPFORGE_V3_8R_INTEGRATION_REMEDIATION.md)
+and [reports/opforge_v3_8r_integration_remediation.json](reports/opforge_v3_8r_integration_remediation.json).

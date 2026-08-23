@@ -741,3 +741,15 @@ The frozen manifest digest is
 [reports/OPFORGE_V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION.md](reports/OPFORGE_V3_8_FRESH_UNTOUCHED_RESEARCH_EVALUATION.md),
 [reports/opforge_v3_8_fresh_untouched_research_evaluation.json](reports/opforge_v3_8_fresh_untouched_research_evaluation.json),
 and [reports/opforge_v3_8_case_ledger.json](reports/opforge_v3_8_case_ledger.json).
+
+## V3.8R integration remediation baseline
+
+The remediation baseline is commit `406fecb4766ffc6386f96af30253f8488f431c33`
+with tree `abcd4a53e10075004b0a76b70cc60aa6a9c88a70` and production-scope
+manifest `c9b1fe6cdd6af0cc19e4ae085054775eac228377e80391777ea8915486d935ef`.
+It records 48 fresh development scenarios and 77 assertions, not blind
+cases. Debug/Release/ASan/UBSan CTest each pass 23/23 and Lean 4.33.0 passes.
+The historical V3.8 baseline remains 0 proved, 2 falsified, 20 open, 22
+budget-ended, and 4 unsupported; its report and ledger are not rewritten.
+Post-remediation replay is diagnostic only. V3.8B must establish a new blind
+baseline before V3.9 is considered.

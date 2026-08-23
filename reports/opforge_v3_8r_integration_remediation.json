@@ -1,0 +1,39 @@
+{
+  "schema": "opforge-v3.8r-integration-remediation-v1",
+  "verdict": "V3_8R_INTEGRATION_REMEDIATION_DEMONSTRATED",
+  "status_scope": "bounded_development_remediation_not_new_blind_evidence",
+  "branch": "development/math-core-v3-8r",
+  "remediation_commit": "406fecb4766ffc6386f96af30253f8488f431c33",
+  "remediation_tree": "abcd4a53e10075004b0a76b70cc60aa6a9c88a70",
+  "parent": "eaa98f268bb24d83f221352967cf28865dd8e8ca",
+  "historical_v38_production_commit": "214fd707e56172f19f33016ccd3eadf0ccc9c3b6",
+  "historical_v38_production_tree": "63a1825f5b164ffeb164afd2b5c363f2bbf2de93",
+  "production_scope": {
+    "paths": ["include/**", "src/**", "CMakeLists.txt"],
+    "manifest_method": "sha256 of UTF-8 lines sha256(blob) two spaces path, sorted by tracked path",
+    "manifest_sha256": "c9b1fe6cdd6af0cc19e4ae085054775eac228377e80391777ea8915486d935ef"
+  },
+  "historical_v38_untouched_evaluation_preserved": {
+    "manifest_digest": "v3.8-fresh-manifest.88c72c826e0ac5f8",
+    "cases": 48,
+    "outcomes": {"TARGET_PROVED": 0, "TARGET_FALSIFIED": 2, "OPEN_UNRESOLVED": 20, "FRONTIER_EXHAUSTED_RELATIVE": 0, "RESOURCE_BUDGET_ENDED": 22, "UNSUPPORTED_LANGUAGE": 4},
+    "reports_modified": false,
+    "cases_now_diagnostic_only": true
+  },
+  "relation_contract": {"implementation": "typed exact built-in/explicit-alias/declared-theory/opaque contract", "opaque_undeclared_remains_open_or_unsupported": true, "prefix_hacks": false, "case_id_branches": false, "fuzzy_text_matching": false, "arbitrary_synonym_inference": false},
+  "target_closure": {"structural_intermediate_stays_open": true, "exact_structural_target_creates_open_proof_obligation": true, "matching_target_context_regime_plan_obligation_closes": true, "wrong_stale_context_regime_target_rejected": true, "target_as_axiom": false},
+  "trusted_lemma_reuse": {"defect_confirmed": true, "defect": "completed trusted lemma was skipped before separate LEMMA_REUSE agenda construction", "repair": "completed verification task is distinct from trusted availability to compatible unresolved consumers", "development_fixture_final_target_distinct_from_auxiliary_lemma": true, "one_consumer_reuse": true, "two_consumer_reuse": true, "wrong_context_rejected": true, "wrong_regime_rejected": true, "wrong_assumption_scope_rejected": true, "branch_local_rejected": true, "invalidated_rejected": true, "real_executor_reuse": true},
+  "feedback_scope": {"origin_scope_preserved": true, "explicit_projection_required": true, "incompatible_scope_rejected": true, "parent_child_inference": false, "evaluator_magic_scope_guess": false},
+  "verification_reachability": {"policy": "lexicographic bounded verification service rank after declared max deferrals", "fairness_regression_passed": true, "global_verification_priority": false, "deterministic": true},
+  "trace": {"source_state_id": true, "destination_state_id": true, "selected_agenda_item_id": true, "strategy_id": true, "backtrack_reason": true, "canonical_progress_before_after": true, "newly_trusted_ids": true, "target_progress": true, "scheduler_iteration": true, "budget_snapshot": true, "evaluator_or_gold_data": false},
+  "metrics": {"repair_noops": 0, "repair_repeat_suppressions": 0, "repair_cycle_suppressions": 0, "agenda_duplicate_suppressions": 0, "state_duplicate_suppressions": 20, "legacy_duplicate_suppressions_is_agenda_plus_state_only": true},
+  "fresh_development_suite": {"scenarios": 48, "assertions": 77, "output": "V3.8R_SCENARIOS=48 ASSERTIONS=77", "passed": true},
+  "diagnostic_replay_not_new_blind_evaluation": {"cases": 48, "replay_matches": 48, "replay_mismatches": 0, "checkpoint_matches": 48, "checkpoint_tamper_rejections": 48, "false_trusted_promotions": 0, "false_falsifications": 0, "negative_control_violations": 0, "outcomes": {"TARGET_PROVED": 0, "TARGET_FALSIFIED": 4, "OPEN_UNRESOLVED": 16, "RESOURCE_BUDGET_ENDED": 24, "UNSUPPORTED_LANGUAGE": 4}, "process": {"scheduler_decisions": 360, "strategies_enumerated": 1650, "strategies_executed": 438, "backtracks": 288, "conjectures_generated": 56, "lemma_candidates": 16, "trusted_promotions": 4, "lemma_reuse_events": 12, "verification_requests": 12, "feedback_events": 12, "repair_attempts": 14, "successful_repairs": 8, "repair_noops": 0, "repair_repeat_suppressions": 0, "repair_cycle_suppressions": 0, "agenda_duplicate_suppressions": 0, "state_duplicate_suppressions": 20}},
+  "leakage_firewall": {"production_case_id_branches": 0, "production_u38_tokens": 0, "benchmark_family_checks": 0, "gold_or_scorer_access": 0, "manifest_id_branches": 0, "numerical_discovery": 0, "runtime_llm": 0, "opaque_relation_fixture_passed": true, "trust_firewalls_intact": true},
+  "gates": {"debug_ctest": "PASS 23/23", "release_ctest": "PASS 23/23", "asan_ubsan_ctest": "PASS 23/23; ASAN_OPTIONS=detect_leaks=0; LeakSanitizer not tested", "lean": "PASS Lean 4.33.0 commit d8b18978322de05a8f3dba51ef03cf5461676c17", "git_diff_check": "PASS"},
+  "v38b_started": false,
+  "v39_started": false,
+  "production_behavior_claim": "no new mathematical theory, search heuristic, numerical discovery, runtime LLM, or benchmark-specific production branch",
+  "closed": true,
+  "next_allowed_step": "V3.8B new fresh untouched research evaluation with a new manifest and new case IDs"
+}

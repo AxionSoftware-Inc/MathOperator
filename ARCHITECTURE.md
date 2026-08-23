@@ -699,3 +699,19 @@ decision. Generated premises remain untrusted, rejection is not falsification,
 and timeout/unavailable/unsupported states remain suspendable. The accepted
 bounded result is recorded in
 [reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md](reports/OPFORGE_V3_7_VERIFICATION_FEEDBACK_PROOF_REPAIR.md).
+
+## V3.8R integration remediation
+
+V3.8R keeps the V3.7 dependency direction and adds
+`relation_contract.*` as a typed production boundary for canonical built-in,
+explicit alias, declared-theory, and opaque relations. `generator.*` and
+`lifecycle.*` keep structural derivation, open obligations, and accepted proof
+closure separate. `scheduler.*` exposes trusted lemma availability to separate
+consumer reuse items and gives deferred verification obligations bounded
+service without introducing a global priority. `verification_feedback.*` and
+`verification_repair_episode.*` preserve provenance while requiring explicit
+repair-scope projection. `scheduling_episode.*` owns the production trace;
+evaluation/reporting remains outside the reasoning dependency.
+
+The remediation is documented in
+[reports/OPFORGE_V3_8R_INTEGRATION_REMEDIATION.md](reports/OPFORGE_V3_8R_INTEGRATION_REMEDIATION.md).

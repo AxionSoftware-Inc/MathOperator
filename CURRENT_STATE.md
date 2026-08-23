@@ -613,3 +613,23 @@ violations. The report records the bounded process totals and honest
 limitations, including the absence of a public executable suffix-resume API.
 This evaluation does not claim high solve rate or autonomous general research,
 and V3.9 has not started.
+
+## V3.8R integration remediation
+
+V3.8R is closed as the bounded development verdict
+`V3_8R_INTEGRATION_REMEDIATION_DEMONSTRATED` at commit
+`406fecb4766ffc6386f96af30253f8488f431c33`, tree
+`abcd4a53e10075004b0a76b70cc60aa6a9c88a70`, parent
+`eaa98f268bb24d83f221352967cf28865dd8e8ca`. It adds a generic exact relation
+contract, separates structural progress from target proof closure, restores
+trusted-lemma reuse agenda reachability, makes repair-scope projection
+explicit, adds bounded verification fairness, and records auditable progress
+trace fields. The fresh development suite is 48 scenarios/77 assertions.
+
+The original V3.8 result remains unchanged and remains historical blind
+evidence: 0 proved, 2 falsified, 20 open, 22 budget-ended, and 4 unsupported.
+The 48-case post-remediation run is diagnostic replay only, not a new blind
+evaluation. Debug, Release, and ASan/UBSan CTest are 23/23; exact Lean 4.33.0
+passes; false trusted promotions, false falsifications, and negative-control
+violations are all zero. V3.8B requires a new untouched manifest and new case
+IDs. V3.9 has not started.

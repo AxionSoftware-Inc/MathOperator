@@ -799,3 +799,14 @@ general autonomous research. V3.8 records 0 proved, 2 falsified, 20 open, 22
 budget-ended, 4 unsupported, and 0 invalid cases, with 9/9 fresh trust controls
 passing and 48/48 per-case deterministic replays. V3.9 must be separately
 scoped and has not started.
+
+## V3.8R — Integration remediation
+
+V3.8R is closed as a bounded development remediation. It repairs the generic
+relation contract, target-closure boundary, trusted-lemma reuse reachability,
+explicit verification/repair scope, bounded verification service, progress
+trace observability, and metric provenance. It does not add mathematical
+theory, learned strategies, numerical discovery, runtime LLM behavior, or a
+new evaluation claim. The original V3.8 cases are diagnostic only after this
+change. The next permitted research step is V3.8B with a new untouched
+manifest; V3.9 remains unopened.
