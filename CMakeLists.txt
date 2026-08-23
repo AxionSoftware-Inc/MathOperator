@@ -104,6 +104,20 @@ if(OPFORGE_BUILD_TESTS)
                  evaluation/v3_8b_attempt2/problem_generator.cpp)
   target_include_directories(opforge_v3_8b_attempt2_harness_smoke PRIVATE evaluation/v3_8b_attempt2)
   target_link_libraries(opforge_v3_8b_attempt2_harness_smoke PRIVATE opforge_core)
+  add_executable(opforge_v3_8d_harness
+                 evaluation/v3_8d/main.cpp
+                 evaluation/v3_8d/evaluator.cpp
+                 evaluation/v3_8d/problem_generator.cpp
+                 evaluation/v3_8c/preflight_validator.cpp)
+  target_include_directories(opforge_v3_8d_harness PRIVATE evaluation/v3_8d evaluation/v3_8c)
+  target_link_libraries(opforge_v3_8d_harness PRIVATE opforge_core)
+  add_executable(opforge_v3_8d_harness_smoke
+                 evaluation/v3_8d/main.cpp
+                 evaluation/v3_8d/evaluator.cpp
+                 evaluation/v3_8d/problem_generator.cpp
+                 evaluation/v3_8c/preflight_validator.cpp)
+  target_include_directories(opforge_v3_8d_harness_smoke PRIVATE evaluation/v3_8d evaluation/v3_8c)
+  target_link_libraries(opforge_v3_8d_harness_smoke PRIVATE opforge_core)
   add_test(NAME opforge_verification_tests COMMAND opforge_verification_tests)
   add_test(NAME opforge_utility_tests COMMAND opforge_utility_tests)
   add_test(NAME opforge_generation_tests COMMAND opforge_generation_tests)
@@ -128,6 +142,7 @@ if(OPFORGE_BUILD_TESTS)
   add_test(NAME opforge_v3_8c_positive_closure_pipeline_tests COMMAND opforge_v3_8c_positive_closure_pipeline_tests)
   add_test(NAME opforge_v3_8b_harness_smoke COMMAND opforge_v3_8b_harness_smoke)
   add_test(NAME opforge_v3_8b_attempt2_harness_smoke COMMAND opforge_v3_8b_attempt2_harness_smoke)
+  add_test(NAME opforge_v3_8d_harness_smoke COMMAND opforge_v3_8d_harness_smoke --smoke run)
   set_tests_properties(opforge_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_semantic_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_quotient_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
@@ -154,4 +169,5 @@ if(OPFORGE_BUILD_TESTS)
   set_tests_properties(opforge_v3_8c_positive_closure_pipeline_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8b_harness_smoke PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8b_attempt2_harness_smoke PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(opforge_v3_8d_harness_smoke PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 endif()

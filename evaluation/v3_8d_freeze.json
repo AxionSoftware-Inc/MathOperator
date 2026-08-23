@@ -1,0 +1,22 @@
+{
+  "schema": "opforge-v3.8d-fresh-positive-closure-freeze-v1",
+  "base_commit": "d42bebae59f0913ecb3592112501d852bea8e989",
+  "base_tree": "51774aac12e992e67bd93743bc75015b15c755e6",
+  "base_parent": "77c93b422403bc4e46e154a9a5d4d1353a802bad",
+  "production_reasoning_hash": "sha256:b297e73b1bdbca88a98344583eec88ebbd982e093f46889db3a545d3c6f7221e",
+  "formal_sources_hash": "sha256:a9d1e0784847af8e23249beadf2f52e32c4cb53d87586b168abc5b0ec6be6cac",
+  "evaluation_build_hash": "sha256:d98994b96fbb265832ffd83a6115b5a87f9923b698dac292c8fed5541adb7942",
+  "relation_contract": {"version":"opforge-relation-contract-v1","header":"bec9ffda31e3090ef403f3d5f1b670201c6c1a2b94afdd6a6348f820785b4ed6","source":"32cec2f27b92ed8a71c3f344dc2d65dc881acd4fdbf691256480c3c46264f8b4"},
+  "verification_dispatch": {"version":"evidence-preserving-dispatch-v1","header":"3d2270485962b47986927ba841548f7f146344b284be459b2b25b5ab1e1a4c11","source":"1b4860e8471564594a2360b54c9762584e12c943ba006ca565506a21ed4eaaf0"},
+  "control_policy_digest": "v3.8d-control-policy.625795ed9ee2f280",
+  "scheduling_policy_digest": "v3.8d-scheduling-policy.c906ee77680f3452",
+  "repair_policy_digest": "v3.8d-repair-policy.7a65fe1a00b99782",
+  "verification_policy": "ordinary-proof-obligation-to-layer19-replay-only",
+  "compiler": "Apple clang 16.0.0 clang-1600.0.26.4",
+  "cmake": "4.3.3",
+  "lean": "Lean 4.33.0 commit d8b18978322de05a8f3dba51ef03cf5461676c17",
+  "generation_seed": "opforge-v3.8d-fresh-positive-closure-seed-20260823",
+  "manifest_digest": "v3.8d-fresh-positive-closure-manifest.f921f92aa3c72b06",
+  "hidden_reference_isolation": true,
+  "post_manifest_executable_edits": 0
+}
