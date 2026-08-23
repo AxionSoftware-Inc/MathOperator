@@ -5,6 +5,9 @@
   "production_tree": "63a1825f5b164ffeb164afd2b5c363f2bbf2de93",
   "harness_version": "v3.8-harness-v1",
   "manifest_digest": "v3.8-fresh-manifest.88c72c826e0ac5f8",
+  "numerical_discovery": 0,
+  "runtime_llm": 0,
+  "production_tuning_after_manifest": false,
   "fresh_problem_count": 48,
   "unique_canonical_problem_count": 48,
   "freshness_audit": {

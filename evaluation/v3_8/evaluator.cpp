@@ -1,7 +1,6 @@
 #include "evaluator.hpp"
 
 #include <algorithm>
-#include <chrono>
 #include <fstream>
 #include <map>
 #include <numeric>
@@ -396,7 +395,6 @@ CaseResult evaluate_case(const GeneratedCase& item, EvaluationSummary& summary) 
   CaseResult result;
   result.descriptor = item.descriptor;
   result.problem_digest = item.problem.stable_id;
-  const auto started = std::chrono::steady_clock::now();
   const auto state = prepare_state(item);
   const auto control = control_policy();
   const auto scheduling = scheduling_policy();
@@ -489,9 +487,6 @@ CaseResult evaluate_case(const GeneratedCase& item, EvaluationSummary& summary) 
   if (result.checkpoint_tamper_rejected) ++summary.checkpoint_tamper_rejections;
   summary.false_trusted_promotions += bounded.false_trusted_promotions + scheduled.metrics.false_trusted_promotions;
   summary.negative_control_violations += bounded.negative_control_violations + scheduled.metrics.negative_control_violations;
-  const auto finished = std::chrono::steady_clock::now();
-  const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(finished - started).count();
-  result.notes += "; runtime_ms=" + std::to_string(elapsed);
   return result;
 }
 
