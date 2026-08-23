@@ -10,6 +10,14 @@ proving, unrestricted proof repair, or a claim of general mathematical
 completion. V3.8 was not started. The accepted V3.6 base tree is
 `4c338d4c66b02068791749878f32c5d0bf690fe6`.
 
+The focused V3.7 capability commit is
+`34b40400c6294e667b0a6421a96f7e5556a9ef13`, with tree
+`ecb4355d5cd20c89f9d6a01e9704ea88ed0aff2c` and parent
+`a285629240d308314a04e6e26561e13bbb1cbd0f`. This exact identity covers the
+production modules, test, build registration, and first durable reports. A
+later documentation-only closure commit records this identity; it does not
+change production or test behavior.
+
 ## Scope and architecture
 
 V3.7 closes one controlled loop:
@@ -154,9 +162,10 @@ executable passed three identical replay runs, and `git diff --check` passed.
 Historical V3.1–V3.6 behavior is preserved: legacy feedback/state/transition
 canonical projections remain unchanged when the V3.7-only fields are absent.
 
-The final capability commit and tree are recorded by the post-commit Git
-closure handoff. This avoids a self-referential commit hash inside the bytes
-whose hash it would define; the handoff reports the exact immutable SHA/tree.
+The exact capability commit/tree above are recorded after commit in a
+documentation-only closure update. This avoids a self-referential commit hash
+inside the bytes whose hash it would define; the final handoff separately
+reports the documentation-only closure SHA/tree.
 
 Known boundary: V3.7 repairs research state and scheduling tasks; it does not
 invent mathematical rules, run a new theorem prover, repair arbitrary formal
