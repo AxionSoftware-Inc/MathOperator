@@ -52,7 +52,9 @@ std::vector<const semantic::Judgment*> trusted_facts(const ResearchState& state)
   std::vector<StableId> visible_assumptions;
   for (const auto& assumption : state.problem.context.assumptions) visible_assumptions.push_back(assumption.id);
   for (const auto* lemma : state.lemma_repository.available_trusted(
-           state.problem.context, state.problem.context.active_regime, visible_assumptions, state.stable_id)) {
+           state.problem.context, state.problem.context.active_regime, visible_assumptions,
+           state.problem.policy.enable_evidence_preserving_closure
+               ? evidence_preserving_branch_scope(state.problem) : state.stable_id)) {
     if (lemma && !unsafe_fact(lemma->statement) &&
         (trusted_status(lemma->statement) || lemma->trusted)) result.push_back(&lemma->statement);
   }

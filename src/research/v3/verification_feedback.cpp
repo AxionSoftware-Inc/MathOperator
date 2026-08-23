@@ -26,6 +26,7 @@ VerificationFeedback VerificationFeedbackProjector::project(const VerificationPr
   result.context = input.context;
   result.regime = input.regime;
   result.assumption_scope = input.assumption_scope;
+  result.missing_premise = input.missing_premise;
   result.affected_identity = input.affected_identity;
   result.scope_id = input.scope_id;
   result.repair_scope_id = input.repair_scope_id;

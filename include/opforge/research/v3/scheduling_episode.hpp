@@ -90,6 +90,26 @@ struct ScheduledEpisodeMetrics {
   std::size_t items_pruned{0};
   std::size_t trusted_lemmas_consumed{0};
 
+  // Evidence-preserving scheduling replaces the historical aggregate
+  // target-progress counter with auditable epistemic categories. The legacy
+  // field remains above for historical report compatibility.
+  std::size_t structural_state_progress{0};
+  std::size_t goal_dependency_progress{0};
+  std::size_t conjecture_progress{0};
+  std::size_t lemma_candidate_progress{0};
+  std::size_t trusted_knowledge_progress{0};
+  std::size_t proof_obligation_progress{0};
+  std::size_t target_epistemic_progress{0};
+  std::size_t target_proved_events{0};
+  std::size_t target_falsified_events{0};
+  std::size_t proof_obligation_items_created{0};
+  std::size_t proof_obligation_items_selected{0};
+  std::size_t verification_requests_from_obligations{0};
+  std::size_t verification_discharged{0};
+  std::size_t verification_open{0};
+  std::size_t verification_unsupported{0};
+  std::size_t verification_suspended{0};
+
   std::string canonical() const;
 };
 
@@ -111,6 +131,10 @@ struct ScheduledStepRecord {
   bool canonical_state_changed{false};
   std::string action;
   std::string causal_change;
+  std::vector<StableId> new_conjecture_ids;
+  std::vector<StableId> new_lemma_ids;
+  std::vector<StableId> new_trusted_ids;
+  bool target_epistemic_progress{false};
 
   std::string canonical() const;
 };

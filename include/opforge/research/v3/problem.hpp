@@ -35,6 +35,11 @@ struct ResearchPolicy {
   bool allow_runtime_llm{false};
   bool allow_automatic_trust_promotion{false};
   bool allow_unrestricted_linear_combinations{false};
+  // The evidence-preserving closure pipeline is an explicit generic
+  // capability switch. Keeping the default
+  // disabled preserves the historical V3.1-V3.8R execution contract while
+  // allowing a caller to opt into the evidence-preserving closure pipeline.
+  bool enable_evidence_preserving_closure{false};
   std::string selection_policy{"structural-only-placeholder"};
 
   std::string canonical() const;
@@ -69,5 +74,12 @@ struct ResearchProblem {
   std::string serialize() const { return canonical(); }
   bool valid(std::string* reason = nullptr) const;
 };
+
+// A branch identity must survive state-ID changes caused by recording
+// evidence, candidates, and consumers.  It is intentionally derived from the
+// declared problem, never from an evaluator or target-specific label.
+inline StableId evidence_preserving_branch_scope(const ResearchProblem& problem) {
+  return semantic::deterministic_id("evidence-preserving-research-branch-v1", problem.stable_id);
+}
 
 }  // namespace opforge::research::v3

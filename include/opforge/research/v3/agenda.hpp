@@ -69,6 +69,7 @@ struct AgendaItem {
   AgendaItemKind item_kind{AgendaItemKind::ActiveGoal};
   std::vector<StableId> related_goal_ids;
   std::vector<StableId> related_lemma_ids;
+  std::vector<StableId> related_obligation_ids;
   std::vector<StableId> related_state_ids;
   semantic::Context context;
   semantic::ValidityRegime regime;

@@ -89,11 +89,16 @@ void AgendaItem::refresh_id() {
       values("dependencies", dependency_ids, [](const auto& value) { return value; }),
       values("consumers", consumer_ids, [](const auto& value) { return value; }),
       }, false);
+  if (!related_obligation_ids.empty()) {
+    canonical_identity = list("agenda_item_identity_evidence_closure", {canonical_identity,
+                                                                values("obligations", related_obligation_ids,
+                                                                       [](const auto& value) { return value; })}, false);
+  }
   agenda_item_id = semantic::deterministic_id("v3.6-agenda-item", canonical_identity);
 }
 
 std::string AgendaItem::canonical() const {
-  return list("agenda_item", {
+  std::vector<std::string> fields = {
       agenda_item_id, canonical_identity, to_string(item_kind),
       values("goals", related_goal_ids, [](const auto& value) { return value; }),
       values("lemmas", related_lemma_ids, [](const auto& value) { return value; }),
@@ -104,7 +109,10 @@ std::string AgendaItem::canonical() const {
       to_string(readiness), relevance.canonical(), resource_estimate.canonical(),
       values("blocked_by", blocked_by_ids, [](const auto& value) { return value; }),
       values("consumers", consumer_ids, [](const auto& value) { return value; }),
-      provenance.canonical(), std::to_string(age), std::to_string(deferral_count), causal_trigger}, false);
+      provenance.canonical(), std::to_string(age), std::to_string(deferral_count), causal_trigger};
+  if (!related_obligation_ids.empty())
+    fields.push_back(values("obligations", related_obligation_ids, [](const auto& value) { return value; }));
+  return list("agenda_item", std::move(fields), false);
 }
 
 std::string ResearchAgendaMetrics::canonical() const {

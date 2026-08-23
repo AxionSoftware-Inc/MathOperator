@@ -31,6 +31,7 @@ struct VerificationProjectionInput {
   semantic::Context context;
   semantic::ValidityRegime regime;
   std::vector<StableId> assumption_scope;
+  std::optional<semantic::Judgment> missing_premise;
   StableId affected_identity;
   std::string scope_id;
   std::string repair_scope_id;

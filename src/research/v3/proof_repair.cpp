@@ -223,11 +223,16 @@ RepairPlanResult ProofRepairPlanner::plan(const ResearchState& state,
                kind == ProofRepairActionKind::StructuralTypeRepair)) {
     semantic::ProofObligation obligation;
     obligation.label = std::string("v3.7-") + to_string(kind);
-    obligation.target = goal->judgment;
+    obligation.target = feedback.missing_premise.has_value() ? *feedback.missing_premise : goal->judgment;
     obligation.context = action.context;
     obligation.regime = action.regime;
     obligation.origin_id = goal->stable_id;
-    obligation.dependency_ids = feedback.assumption_scope;
+    // The typed missing premise is the obligation target itself.  It must not
+    // be recorded as its own prerequisite, otherwise the new obligation is
+    // permanently BLOCKED_DEPENDENCY and can never reach Layer 19.
+    obligation.dependency_ids = feedback.missing_premise.has_value()
+                                    ? std::vector<StableId>{}
+                                    : feedback.assumption_scope;
     obligation.required_evidence = "V3.7_REPAIR_REQUIRES_EXISTING_TRUST_ROUTE";
     obligation.reason = action.rationale;
     obligation.refresh_id();

@@ -1,6 +1,7 @@
 #include "opforge/research/v3/generator.hpp"
 
 #include "opforge/research/v3/relation_contract.hpp"
+#include "opforge/research/v3/lifecycle.hpp"
 
 #include "opforge/research/v3/generation_relevance.hpp"
 #include "opforge/research/v3/validation.hpp"
@@ -137,7 +138,9 @@ std::vector<VisibleFact> collect_visible_facts(const ResearchState& state) {
   std::vector<StableId> visible_assumptions;
   for (const auto& assumption : state.problem.context.assumptions) visible_assumptions.push_back(assumption.id);
   for (const auto* lemma : state.lemma_repository.available_trusted(
-           state.problem.context, state.problem.context.active_regime, visible_assumptions, state.stable_id)) {
+           state.problem.context, state.problem.context.active_regime, visible_assumptions,
+           state.problem.policy.enable_evidence_preserving_closure
+               ? evidence_preserving_branch_scope(state.problem) : state.stable_id)) {
     if (lemma) result.push_back({&lemma->statement, lemma->lemma_id});
   }
   std::sort(result.begin(), result.end(), [](const auto& left, const auto& right) {
@@ -164,7 +167,9 @@ std::vector<semantic::Judgment> known_statements(const ResearchState& state) {
   std::vector<StableId> visible_assumptions;
   for (const auto& assumption : state.problem.context.assumptions) visible_assumptions.push_back(assumption.id);
   for (const auto* lemma : state.lemma_repository.available_trusted(
-           state.problem.context, state.problem.context.active_regime, visible_assumptions, state.stable_id)) {
+           state.problem.context, state.problem.context.active_regime, visible_assumptions,
+           state.problem.policy.enable_evidence_preserving_closure
+               ? evidence_preserving_branch_scope(state.problem) : state.stable_id)) {
     if (lemma) result.push_back(lemma->statement);
   }
   for (const auto& rule : state.problem.theory.rewrite_rules) result.push_back(rule.judgment);
@@ -872,10 +877,61 @@ GenerationMaterialization ConjectureGenerator::materialize(
   for (const auto& failure : result.failures) materialized.state.failure_memory.remember(failure);
   for (const auto& node : result.provenance.nodes) materialized.state.provenance_graph.add_node(node);
   for (const auto& edge : result.provenance.edges) materialized.state.provenance_graph.add_edge(edge);
+  if (state.problem.policy.enable_evidence_preserving_closure) {
+    std::vector<Conjecture> candidates = result.generated_conjectures;
+    candidates.insert(candidates.end(), result.generated_auxiliary_lemmas.begin(), result.generated_auxiliary_lemmas.end());
+    for (const auto& conjecture : candidates) {
+      // Relevance and safety are checked before creating a repository object.
+      // A generated conjecture is never an axiom and never receives trusted
+      // status at this boundary.
+      if (conjecture.statement.canonical().empty() ||
+          (conjecture.utility == UtilityStatus::Irrelevant && !conjecture.target_restatement) ||
+          conjecture.statement.kind == semantic::JudgmentKind::Analogy ||
+          conjecture.statement.kind == semantic::JudgmentKind::Correspondence ||
+          conjecture.statement.kind == semantic::JudgmentKind::Approximation ||
+          conjecture.statement.status == semantic::EpistemicStatus::NumericalSupport) continue;
+      LemmaRecord lemma;
+      lemma.statement = conjecture.statement;
+      lemma.context = conjecture.required_context.id.empty() ? state.problem.context : conjecture.required_context;
+      lemma.regime = conjecture.regime.id.empty() ? state.problem.context.active_regime : conjecture.regime;
+      lemma.origin_state_id = state.stable_id;
+      lemma.origin_strategy_id = conjecture.generation_schema;
+      lemma.generation_provenance = conjecture.provenance;
+      lemma.assumption_scope.reserve(lemma.context.assumptions.size());
+      for (const auto& assumption : lemma.context.assumptions) lemma.assumption_scope.push_back(assumption.id);
+      lemma.branch_scope = evidence_preserving_branch_scope(state.problem);
+      for (const auto& dependency : conjecture.dependencies) {
+        const auto repository_dependency = state.lemma_repository.find(dependency) != nullptr;
+        const auto theory_dependency = std::any_of(state.problem.theory.facts.begin(), state.problem.theory.facts.end(),
+                                                    [&](const auto& fact) {
+                                                      return fact.id == dependency &&
+                                                             (fact.status == semantic::EpistemicStatus::StructuralDerivation ||
+                                                              fact.status == semantic::EpistemicStatus::SymbolicVerification ||
+                                                              fact.status == semantic::EpistemicStatus::FormalVerification);
+                                                    });
+        if (repository_dependency || theory_dependency)
+          lemma.dependencies.push_back({dependency, LemmaDependencyKind::Required});
+      }
+      for (const auto& obligation : result.proof_obligations) {
+        if (obligation.target.canonical() == conjecture.statement.canonical() || obligation.origin_id == conjecture.stable_id)
+          lemma.proof_obligations.push_back(obligation);
+      }
+      lemma.lifecycle = LemmaLifecycleState::Generated;
+      lemma.trusted = false;
+      lemma.refresh_id();
+      const auto recorded = ResearchLifecycle::record_lemma_candidate(materialized.state, lemma);
+      if (recorded.applied()) {
+        materialized.state = recorded.state;
+        materialized.generated_lemma_ids.push_back(lemma.lemma_id);
+      }
+    }
+  }
   materialized.state.resources = result.resources;
   materialized.state.refresh_id();
   materialized.applied = true;
-  materialized.reason = "generation result recorded; trusted lemma set unchanged";
+  materialized.reason = materialized.generated_lemma_ids.empty()
+                           ? "generation result recorded; trusted lemma set unchanged"
+                           : "generation result recorded; eligible conjectures retained as untrusted GENERATED lemmas";
   return materialized;
 }
 

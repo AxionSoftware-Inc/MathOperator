@@ -7,6 +7,7 @@
 #include "opforge/research/v3/artifact.hpp"
 #include "opforge/research/v3/feedback.hpp"
 #include "opforge/research/v3/verification_feedback.hpp"
+#include "opforge/research/v3/verification_dispatch.hpp"
 #include "opforge/research/v3/failure.hpp"
 #include "opforge/research/v3/goal.hpp"
 #include "opforge/research/v3/lifecycle.hpp"

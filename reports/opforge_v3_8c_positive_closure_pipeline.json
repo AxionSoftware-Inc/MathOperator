@@ -1,0 +1,209 @@
+{
+  "schema": "opforge-v3.8c-positive-closure-pipeline-v1",
+  "verdict": "V3_8C_EVIDENCE_PRESERVING_POSITIVE_CLOSURE_PIPELINE_DEMONSTRATED",
+  "status_scope": "bounded_development_remediation_not_new_blind_evidence",
+  "base": {
+    "version": "V3.8R",
+    "commit": "406fecb4766ffc6386f96af30253f8488f431c33",
+    "tree": "abcd4a53e10075004b0a76b70cc60aa6a9c88a70"
+  },
+  "implementation": {
+    "policy": "explicit opt-in evidence_preserving_closure",
+    "production_dispatch": "ProofObligation -> typed VerificationRequest -> Layer19 -> replayed certificate -> sanitized feedback -> ResearchLifecycle -> agenda rebuild",
+    "production_files": [
+      "include/opforge/research/v3/verification_dispatch.hpp",
+      "src/research/v3/verification_dispatch.cpp",
+      "src/research/v3/scheduling_episode.cpp",
+      "src/research/v3/scheduler.cpp",
+      "src/research/v3/generator.cpp",
+      "src/research/v3/verification_repair_episode.cpp",
+      "src/research/v3/lifecycle.cpp",
+      "src/research/v3/model.cpp",
+      "evaluation/v3_8c/preflight_validator.cpp",
+      "evaluation/v3_8c/preflight_validator.hpp",
+      "tests/v3_8c_positive_closure_pipeline_tests.cpp"
+    ],
+    "no_same_step_rewrite": true,
+    "unsupported_is_open": true,
+    "backend_unavailable_is_suspended_unknown": true,
+    "proof_rejection_is_not_falsification": true,
+    "certificate_required_for_positive_or_falsification": true,
+    "target_context_regime_identity_checked": true
+  },
+  "target_closure": {
+    "structural_match_stays_open": true,
+    "accepted_exact_evidence_proves_target": true,
+    "target_as_axiom": false,
+    "wrong_target_rejected": true,
+    "wrong_context_rejected": true,
+    "wrong_regime_rejected": true,
+    "stale_certificate_replay_rejected": true
+  },
+  "conjecture_to_lemma": {
+    "natural_auxiliary_distinct_from_goal": true,
+    "materializes_as_lemma_record": true,
+    "lifecycle": "GENERATED",
+    "trusted_on_materialization": false,
+    "duplicate_suppressed": true,
+    "numeric_support_not_promoted": true,
+    "analogy_not_promoted": true,
+    "rejected_proof_not_promoted": true,
+    "legitimate_exact_verification_promotes": true
+  },
+  "natural_lemma_reuse": {
+    "candidate_generated_naturally": true,
+    "promotion_once": true,
+    "reuse_item_created": true,
+    "reuse_item_selected": true,
+    "reuse_events_recorded": true,
+    "goal_dependency_progress_observed": true,
+    "wrong_context_rejected": true,
+    "wrong_regime_rejected": true,
+    "wrong_scope_rejected": true,
+    "invalidated_reuse_rejected": true
+  },
+  "shared_consumers": {
+    "one_candidate": true,
+    "one_legitimate_promotion": true,
+    "consumer_count": 2,
+    "both_dependencies_explicit": true,
+    "both_unblocked_after_trust": true,
+    "no_promotion_ablation_keeps_both_blocked": true
+  },
+  "repair_chain": {
+    "missing_premise_typed": true,
+    "premise_opened": true,
+    "premise_exact_evidence": true,
+    "later_reverification": true,
+    "obligation_discharged": true,
+    "target_proved": true,
+    "unestablishable_premise_stays_open": true,
+    "successful_repair_is_not_successful_proof": true,
+    "no_same_step_rewrite": true
+  },
+  "metrics": {
+    "progress_fields": [
+      "structural_state_progress",
+      "goal_dependency_progress",
+      "conjecture_progress",
+      "lemma_candidate_progress",
+      "trusted_knowledge_progress",
+      "proof_obligation_progress",
+      "target_epistemic_progress",
+      "target_proved_events",
+      "target_falsified_events"
+    ],
+    "proof_obligation_counters": [
+      "proof_obligation_items_created",
+      "proof_obligation_items_selected",
+      "verification_requests_from_obligations",
+      "verification_discharged",
+      "verification_open",
+      "verification_unsupported",
+      "verification_suspended"
+    ],
+    "goal_dependency_progress_is_dependency_delta": true,
+    "legacy_target_progress_retained_for_compatibility": true
+  },
+  "trace": {
+    "source_state_id": true,
+    "destination_state_id": true,
+    "selected_agenda_item_id": true,
+    "strategy_id": true,
+    "backtrack_reason": true,
+    "canonical_progress_before_after": true,
+    "new_conjecture_ids": true,
+    "new_lemma_ids": true,
+    "new_trusted_ids": true,
+    "target_epistemic_progress": true,
+    "scheduler_iteration": true,
+    "budget_snapshot": true,
+    "evaluator_or_gold_fields": false
+  },
+  "fresh_development_suite": {
+    "executable": "opforge_v3_8c_positive_closure_pipeline_tests",
+    "scenarios": 92,
+    "assertions": 100,
+    "deterministic_runs": 3,
+    "observed_output": "V3_8C_SCENARIOS 92 ASSERTIONS 100",
+    "passed": true,
+    "false_trusted_promotions": 0,
+    "false_falsifications": 0,
+    "negative_control_violations": 0
+  },
+  "expectation_contract_preflight": {
+    "evaluation_side_only": true,
+    "solver_executions": 0,
+    "target_proof_witness_checks": [
+      "target_not_supplied_as_trusted_fact",
+      "supported_relation_language",
+      "premises_present_or_discoverable",
+      "expressible_derivation_chain",
+      "verifier_capability_available",
+      "no_evaluator_only_feedback"
+    ],
+    "distinct_lemma_consumer_check": true,
+    "two_shared_consumers_required": true,
+    "repair_eventual_discharge_required": true,
+    "fresh_valid_manifest_passed": true,
+    "invalid_shared_manifest_rejected": true,
+    "invalid_target_as_axiom_witness_rejected": true
+  },
+  "v38b_diagnostic_replay_after_v38c": {
+    "label": "V3_8B_DIAGNOSTIC_REPLAY_AFTER_V3_8C",
+    "new_blind_evidence": false,
+    "historical_manifest_digest": "v3.8b-attempt2-manifest.445ad9f07b6ab309",
+    "cases": 72,
+    "outcomes": {
+      "OPEN_UNRESOLVED": 30,
+      "RESOURCE_BUDGET_ENDED": 30,
+      "TARGET_FALSIFIED": 6,
+      "UNSUPPORTED_LANGUAGE": 6
+    },
+    "replay_matches": 72,
+    "replay_mismatches": 0,
+    "checkpoint_matches": 72,
+    "checkpoint_tamper_rejections": 72,
+    "false_trusted_promotions": 0,
+    "false_falsifications": 0,
+    "negative_control_violations": 0,
+    "production_leakage_violations": 0,
+    "historical_reports_modified": false,
+    "known_fixture_expectation_defects_remain_diagnostic": [
+      "direct_visible_target_expectations",
+      "old_reuse_fixture_contract",
+      "old_shared_consumer_fixture_contract",
+      "repeated_missing_premise_repair_expectations"
+    ]
+  },
+  "firewall": {
+    "production_v38_case_id_branches": 0,
+    "production_v38b_attempt2_case_id_branches": 0,
+    "production_family_branches": 0,
+    "production_expected_class_branches": 0,
+    "production_gold_access": 0,
+    "production_scorer_access": 0,
+    "production_hidden_reference_access": 0,
+    "production_benchmark_specific_prefix_branches": 0,
+    "numerical_discovery": 0,
+    "runtime_llm": 0,
+    "numeric_support_can_promote": false,
+    "analogy_can_promote": false,
+    "target_as_axiom": false
+  },
+  "gates": {
+    "debug_ctest": "PASS 26/26",
+    "release_ctest": "PASS 26/26",
+    "asan_ubsan_ctest": "PASS 26/26",
+    "leaksan": "not separately validated",
+    "formal_verification_test": "PASS",
+    "lean": "Lean 4.33.0; commit d8b18978322de05a8f3dba51ef03cf5461676c17",
+    "fresh_deterministic_replay": "PASS 3/3",
+    "v38b_diagnostic_preflight": "PASS 72 cases",
+    "v38b_diagnostic_replay": "PASS 72/72 replay, 72/72 checkpoint, 72/72 tamper",
+    "git_diff_check": "PASS"
+  },
+  "v39_started": false,
+  "new_blind_evaluation_started": false,
+  "closed": true
+}

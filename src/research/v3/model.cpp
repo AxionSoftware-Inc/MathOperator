@@ -135,12 +135,17 @@ std::string ResearchScope::canonical() const {
 }
 
 std::string ResearchPolicy::canonical() const {
-  return list("policy", {deterministic ? "deterministic" : "non_deterministic",
-                          allow_numeric_guidance ? "numeric_guidance" : "no_numeric_guidance",
-                          allow_runtime_llm ? "runtime_llm" : "no_runtime_llm",
-                          allow_automatic_trust_promotion ? "auto_trust" : "no_auto_trust",
-                          allow_unrestricted_linear_combinations ? "unrestricted_linear" : "bounded_linear",
-                          selection_policy}, false);
+  std::vector<std::string> fields = {deterministic ? "deterministic" : "non_deterministic",
+                                     allow_numeric_guidance ? "numeric_guidance" : "no_numeric_guidance",
+                                     allow_runtime_llm ? "runtime_llm" : "no_runtime_llm",
+                                     allow_automatic_trust_promotion ? "auto_trust" : "no_auto_trust",
+                                     allow_unrestricted_linear_combinations ? "unrestricted_linear" : "bounded_linear",
+                                     selection_policy};
+  // Omit the opt-in marker when disabled so legacy problem identities remain
+  // byte-for-byte stable.  An enabled closure pipeline is intentionally part
+  // of the declared problem policy and therefore receives a distinct ID.
+  if (enable_evidence_preserving_closure) fields.push_back("evidence_preserving_closure_v1");
+  return list("policy", std::move(fields), false);
 }
 
 std::string ResearchKnowledge::canonical() const {
@@ -413,12 +418,13 @@ std::string VerificationFeedback::canonical() const {
   // Keep the V3.1-V3.6 canonical projection stable for legacy feedback while
   // making the V3.7 verifier scope explicit whenever it is supplied.
   if (!context.id.empty() || !regime.id.empty() || !assumption_scope.empty() ||
-      !affected_identity.empty() || !scope_id.empty() || !repair_scope_id.empty() || !backend_id.empty() || verifier_iteration != 0 ||
+      missing_premise.has_value() || !affected_identity.empty() || !scope_id.empty() || !repair_scope_id.empty() || !backend_id.empty() || verifier_iteration != 0 ||
       allow_bounded_continuation) {
     fields.push_back(context.canonical());
     fields.push_back(regime.canonical());
     fields.push_back(canonical_values("assumptions", assumption_scope,
                                       [](const auto& value) { return value; }));
+    fields.push_back(missing_premise ? missing_premise->canonical() : "");
     fields.push_back(affected_identity);
     fields.push_back(scope_id);
     fields.push_back(repair_scope_id);

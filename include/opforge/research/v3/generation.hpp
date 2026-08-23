@@ -132,6 +132,7 @@ struct GenerationMaterialization {
   bool applied{false};
   std::string reason;
   ResearchState state;
+  std::vector<StableId> generated_lemma_ids;
   StableId generation_digest;
 };
 

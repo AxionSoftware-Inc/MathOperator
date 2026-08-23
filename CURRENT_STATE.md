@@ -633,3 +633,43 @@ evaluation. Debug, Release, and ASan/UBSan CTest are 23/23; exact Lean 4.33.0
 passes; false trusted promotions, false falsifications, and negative-control
 violations are all zero. V3.8B requires a new untouched manifest and new case
 IDs. V3.9 has not started.
+
+## V3.8C evidence-preserving positive closure pipeline
+
+V3.8C is closed as bounded development-remediation evidence with verdict
+`V3_8C_EVIDENCE_PRESERVING_POSITIVE_CLOSURE_PIPELINE_DEMONSTRATED`. It is not a
+new blind generalization evaluation and does not start V3.9. The accepted base
+is V3.8R commit `406fecb4766ffc6386f96af30253f8488f431c33`, tree
+`abcd4a53e10075004b0a76b70cc60aa6a9c88a70`.
+
+The generic opt-in route now dispatches ordinary proof obligations through
+typed Layer-19 requests, certificate replay, sanitized feedback,
+`ResearchLifecycle`, and a later agenda rebuild. Direct target proof requires
+matching accepted evidence, target, context, regime, and proof-plan linkage;
+target-as-axiom insertion, stale evidence, unsupported routes, unavailable
+backends, and proof rejection remain non-proof outcomes. Generated conjectures
+become `GENERATED` untrusted `LemmaRecord` candidates only. Natural exact
+verification can promote a candidate, make reuse reachable, and unblock two
+compatible consumers; no-promotion, numeric, analogy, wrong-scope, and
+invalidation controls remain blocked or rejected. A supported repair chain
+opens a missing premise, establishes it, performs later re-verification, and
+discharges the dependent target without same-step rewriting.
+
+The fresh development executable reports 92 scenarios and 100 assertions,
+identically in 3 runs. Progress is split into structural state, goal
+dependency, conjecture, lemma candidate, trusted knowledge, proof obligation,
+target epistemic, proved-event, and falsified-event metrics, with separate
+proof-obligation creation/selection/request/discharge/open/unsupported/
+suspended counters and auditable state/agenda/strategy/budget trace fields.
+Debug, Release, and ASan/UBSan CTest are each 26/26; Lean 4.33.0 passes;
+false trusted promotions, false falsifications, and negative-control violations
+are zero.
+
+The 72 V3.8B Attempt #2 records remain diagnostic only under
+`V3_8B_DIAGNOSTIC_REPLAY_AFTER_V3_8C`: 72/72 replay, checkpoint, and tamper
+checks pass with 0 false trust, 0 false falsification, and 0 negative-control
+violations. Historical V3.8/V3.8B reports and metrics were not rewritten.
+Full details are in
+[reports/OPFORGE_V3_8C_POSITIVE_CLOSURE_PIPELINE.md](reports/OPFORGE_V3_8C_POSITIVE_CLOSURE_PIPELINE.md)
+and [reports/opforge_v3_8c_positive_closure_pipeline.json](reports/opforge_v3_8c_positive_closure_pipeline.json).
+V3.9 has not started.

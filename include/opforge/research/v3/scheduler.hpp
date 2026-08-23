@@ -22,6 +22,10 @@ struct ResearchSchedulingPolicy {
   bool allow_frontier_tasks{true};
   bool allow_reuse_tasks{true};
   bool allow_counterexample_tasks{true};
+  // Ordinary ProofObligation and generated-lemma verification are dispatched
+  // through Layer 19 only when this generic capability is declared by the
+  // caller.  It is not benchmark- or target-specific.
+  bool enable_evidence_preserving_closure{false};
   std::string scope_id{"v3.6-relevance-directed-scheduling"};
   std::uint64_t deterministic_seed{0};
 

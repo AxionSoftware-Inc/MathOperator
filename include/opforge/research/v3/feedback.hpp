@@ -37,6 +37,10 @@ struct VerificationFeedback {
   semantic::Context context;
   semantic::ValidityRegime regime;
   std::vector<StableId> assumption_scope;
+  // A typed missing premise is optional feedback data, not an axiom.  Repair
+  // may open it as a new obligation, but only a later accepted certificate
+  // can establish it.
+  std::optional<semantic::Judgment> missing_premise;
   StableId affected_identity;
   // scope_id is the verifier's originating scope. repair_scope_id is present
   // only after an explicit controller projection into the active repair

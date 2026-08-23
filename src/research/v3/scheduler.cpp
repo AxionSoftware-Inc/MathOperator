@@ -9,6 +9,11 @@
 namespace opforge::research::v3 {
 namespace {
 
+StableId branch_scope(const ResearchState& state) {
+  return state.problem.policy.enable_evidence_preserving_closure
+             ? evidence_preserving_branch_scope(state.problem) : state.stable_id;
+}
+
 std::string list(std::string tag, std::vector<std::string> values, bool sort_values = true) {
   if (sort_values) std::sort(values.begin(), values.end());
   std::ostringstream out;
@@ -113,10 +118,24 @@ void add_goal_items(ResearchAgenda& agenda, const ResearchState& state,
     item.relevance.dependency_distance = goal.dependencies.size();
     item.relevance.proof_obligation_reduction = state.open_proof_obligations.empty() ? 0 : 1;
     item.relevance.downstream_fanout = goal.dependencies.size();
-    fill_common(item, state, state.lemma_repository, goal.dependencies, state.stable_id);
+    fill_common(item, state, state.lemma_repository, goal.dependencies, branch_scope(state));
     if (goal.status == GoalStatus::Invalidated) item.readiness = AgendaReadiness::Invalidated;
     if (goal.status == GoalStatus::Unsupported) item.readiness = AgendaReadiness::Unsupported;
     if (goal.status == GoalStatus::Unresolved && item.readiness == AgendaReadiness::Ready) {
+      item.readiness = AgendaReadiness::OpenUnknown;
+    }
+    if (state.problem.policy.enable_evidence_preserving_closure && item.readiness == AgendaReadiness::Ready &&
+        (!state.open_proof_obligations.empty() ||
+         std::any_of(state.lemma_repository.records_view().begin(), state.lemma_repository.records_view().end(),
+                     [](const auto& lemma) {
+                       return !lemma.trusted && !lemma.invalidated && !lemma.proof_obligations.empty();
+                     }) ||
+         std::any_of(goal.dependencies.begin(), goal.dependencies.end(), [&](const auto& dependency) {
+           const auto* lemma = state.lemma_repository.find(dependency);
+           return lemma != nullptr && lemma->trusted && !lemma->invalidated;
+         }))) {
+      // Verification work is a first-class prerequisite.  A broad goal task
+      // must not starve the typed obligation/lemma verification queue.
       item.readiness = AgendaReadiness::OpenUnknown;
     }
     item.refresh_id();
@@ -156,6 +175,14 @@ void add_lemma_items(ResearchAgenda& agenda, const ResearchState& state,
     candidate.readiness = lemma.trusted ? AgendaReadiness::Completed :
                          lemma.lifecycle == LemmaLifecycleState::Unsupported
                              ? AgendaReadiness::Unsupported : dependency_status;
+    if (state.problem.policy.enable_evidence_preserving_closure && !lemma.trusted &&
+        lemma.lifecycle != LemmaLifecycleState::Unsupported &&
+        lemma.lifecycle != LemmaLifecycleState::Invalidated) {
+      // Candidate retention is an observable state, not runnable work.  The
+      // typed verification item is the only agenda action that may advance
+      // it, preventing a READY bookkeeping item from starving verification.
+      candidate.readiness = AgendaReadiness::Completed;
+    }
     candidate.refresh_id();
     agenda.add(std::move(candidate));
 
@@ -186,7 +213,7 @@ void add_lemma_items(ResearchAgenda& agenda, const ResearchState& state,
       reuse.relevance.downstream_fanout = lemma.consumers.size();
       reuse.relevance.trusted_premise_coverage = 1;
       fill_common(reuse, state, repository, {lemma.lemma_id}, lemma.branch_scope);
-      reuse.readiness = lemma_visible(state, repository, lemma, state.stable_id)
+      reuse.readiness = lemma_visible(state, repository, lemma, branch_scope(state))
                             ? AgendaReadiness::Ready : AgendaReadiness::BlockedAssumption;
       reuse.refresh_id();
       agenda.add(std::move(reuse));
@@ -207,7 +234,7 @@ void add_lemma_items(ResearchAgenda& agenda, const ResearchState& state,
       reuse.relevance.target_critical = goal_is_target(state, goal);
       reuse.relevance.downstream_fanout = lemma->consumers.size() + 1;
       reuse.relevance.trusted_premise_coverage = 1;
-      fill_common(reuse, state, repository, {dependency}, state.stable_id);
+      fill_common(reuse, state, repository, {dependency}, branch_scope(state));
       reuse.refresh_id();
       agenda.add(std::move(reuse));
     }
@@ -218,13 +245,52 @@ void add_obligation_items(ResearchAgenda& agenda, const ResearchState& state) {
   for (const auto& obligation : state.open_proof_obligations) {
     AgendaItem item;
     item.item_kind = AgendaItemKind::ProofObligation;
-    item.related_goal_ids = {obligation.origin_id};
+    if (state.problem.policy.enable_evidence_preserving_closure)
+      item.related_obligation_ids = {obligation.id};
+    const auto add_matching_goal = [&]() {
+      for (const auto& goal : state.active_goals) {
+        if ((!obligation.origin_id.empty() && goal.stable_id == obligation.origin_id) ||
+            goal.judgment.canonical() == obligation.target.canonical()) {
+          item.related_goal_ids = {goal.stable_id};
+          return;
+        }
+      }
+      for (const auto& goal : state.solved_goals) {
+        if ((!obligation.origin_id.empty() && goal.stable_id == obligation.origin_id) ||
+            goal.judgment.canonical() == obligation.target.canonical()) {
+          item.related_goal_ids = {goal.stable_id};
+          return;
+        }
+      }
+      for (const auto& goal : state.unresolved_goals) {
+        if ((!obligation.origin_id.empty() && goal.stable_id == obligation.origin_id) ||
+            goal.judgment.canonical() == obligation.target.canonical()) {
+          item.related_goal_ids = {goal.stable_id};
+          return;
+        }
+      }
+    };
+    add_matching_goal();
     item.related_state_ids = {state.stable_id};
     item.relevance.target_critical = std::any_of(state.active_goals.begin(), state.active_goals.end(),
-                                                 [&](const auto& goal) { return goal.stable_id == obligation.origin_id &&
+                                                 [&](const auto& goal) { return std::find(item.related_goal_ids.begin(),
+                                                                                         item.related_goal_ids.end(),
+                                                                                         goal.stable_id) != item.related_goal_ids.end() &&
                                                                                goal_is_target(state, goal); });
     item.resource_estimate.verification_requests = 1;
-    fill_common(item, state, state.lemma_repository, obligation.dependency_ids, state.stable_id);
+    fill_common(item, state, state.lemma_repository, obligation.dependency_ids, branch_scope(state));
+    if (state.problem.policy.enable_evidence_preserving_closure &&
+        state.problem.question.target_judgment &&
+        obligation.target.canonical() == state.problem.question.target_judgment->canonical() &&
+        std::any_of(state.open_proof_obligations.begin(), state.open_proof_obligations.end(),
+                    [&](const auto& other) {
+                      return other.id != obligation.id &&
+                             other.target.canonical() != state.problem.question.target_judgment->canonical();
+                    })) {
+      // A target obligation waits behind any explicitly open prerequisite;
+      // this is the temporal dependency boundary for positive repair.
+      item.readiness = AgendaReadiness::BlockedVerification;
+    }
     item.refresh_id();
     agenda.add(std::move(item));
   }
@@ -296,7 +362,8 @@ void add_frontier_items(ResearchAgenda& agenda, const ResearchState& state,
     item.dependency_ids = entry.unresolved_obligation_ids;
     item.relevance.branch_depth = entry.depth;
     item.relevance.accumulated_branch_cost = entry.accumulated_resource_cost.consumed_structural_budget;
-    item.relevance.target_critical = std::any_of(state.active_goals.begin(), state.active_goals.end(),
+    item.relevance.target_critical = !state.problem.policy.enable_evidence_preserving_closure &&
+                                     std::any_of(state.active_goals.begin(), state.active_goals.end(),
                                                  [&](const auto& goal) { return goal_is_target(state, goal); });
     item.resource_estimate.frontier_entries = 1;
     item.context = state.problem.context;
@@ -416,7 +483,7 @@ bool ResearchSchedulingPolicy::valid(std::string* reason) const {
 }
 
 std::string ResearchSchedulingPolicy::canonical() const {
-  return list("research_scheduling_policy", {
+  std::vector<std::string> fields = {
       std::to_string(max_scheduler_iterations), std::to_string(max_agenda_items),
       std::to_string(max_stall_iterations), std::to_string(fairness_age_threshold),
       std::to_string(max_deferrals), enable_fairness ? "fairness" : "no_fairness",
@@ -424,7 +491,9 @@ std::string ResearchSchedulingPolicy::canonical() const {
       allow_goal_tasks ? "goal_tasks" : "no_goal_tasks", allow_lemma_tasks ? "lemma_tasks" : "no_lemma_tasks",
       allow_frontier_tasks ? "frontier_tasks" : "no_frontier_tasks", allow_reuse_tasks ? "reuse_tasks" : "no_reuse_tasks",
       allow_counterexample_tasks ? "counterexample_tasks" : "no_counterexample_tasks", scope_id,
-      std::to_string(deterministic_seed)}, false);
+      std::to_string(deterministic_seed)};
+  if (enable_evidence_preserving_closure) fields.push_back("evidence_preserving_closure_v1");
+  return list("research_scheduling_policy", std::move(fields), false);
 }
 
 std::string ScheduleDecisionKey::canonical() const {

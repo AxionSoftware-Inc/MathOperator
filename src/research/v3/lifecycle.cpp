@@ -325,6 +325,10 @@ TransitionResult apply_command(const ResearchState& input, TransitionCommand com
         }
         if (!command.target_id.empty()) set_goal_status(state, command.target_id, GoalStatus::Proved,
                                                          {command.feedback->stable_id}, "verification discharged");
+        state.open_proof_obligations.erase(
+            std::remove_if(state.open_proof_obligations.begin(), state.open_proof_obligations.end(),
+                           [&](const auto& item) { return item.id == command.feedback->obligation_id; }),
+            state.open_proof_obligations.end());
       } else if (command.feedback->kind == VerificationFeedbackKind::CounterexampleFound) {
         std::string reason;
         if (!target_goal || !validate_exact_counterexample_feedback(state, *target_goal, *command.feedback, &reason)) {

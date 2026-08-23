@@ -2,6 +2,7 @@
 
 #include "opforge/research/v3/lifecycle.hpp"
 #include "opforge/research/v3/validation.hpp"
+#include "opforge/research/v3/verification_dispatch.hpp"
 
 #include <algorithm>
 #include <sstream>
@@ -41,6 +42,44 @@ const ProofRepairAction* find_pending_action(const ResearchState& state, const S
   const auto found = std::find_if(state.pending_repairs.begin(), state.pending_repairs.end(),
                                   [&](const auto& action) { return action.stable_id == id; });
   return found == state.pending_repairs.end() ? nullptr : &*found;
+}
+
+TransitionResult apply_feedback_with_evidence_plan(const ResearchState& state, const StableId& target_id,
+                                                   const VerificationFeedback& feedback) {
+  ResearchState current = state;
+  if (feedback.kind == VerificationFeedbackKind::ObligationDischarged) {
+    if (!feedback.verification_request || !feedback.verification_certificate ||
+        feedback.verification_certificate->validity != verification::CertificateValidity::Valid ||
+        feedback.verification_certificate->result != verification::VerificationResultKind::VerifiedAtDeclaredLevel) {
+      TransitionResult rejected;
+      rejected.status = TransitionStatus::EpistemicViolation;
+      rejected.reason = "positive repair closure requires a replay-valid Layer-19 certificate";
+      rejected.state = state;
+      return rejected;
+    }
+    const auto replay = verification::VerificationOrchestrator{}.replay_certificate(
+        *feedback.verification_certificate, *feedback.verification_request, state.problem.theory);
+    if (!replay.valid) {
+      TransitionResult rejected;
+      rejected.status = TransitionStatus::EpistemicViolation;
+      rejected.reason = "positive repair closure certificate replay failed";
+      rejected.state = state;
+      return rejected;
+    }
+    const auto has_plan = std::any_of(current.proof_plans.begin(), current.proof_plans.end(), [&](const auto& plan) {
+      return !plan.invalidated && std::find(plan.obligation_ids.begin(), plan.obligation_ids.end(),
+                                             feedback.obligation_id) != plan.obligation_ids.end();
+    });
+    if (!has_plan) {
+      ProofPlanRecord plan;
+      plan.obligation_ids = {feedback.obligation_id};
+      plan.refresh_id();
+      const auto planned = ResearchLifecycle::attach_proof_plan(current, target_id, plan);
+      if (!planned.applied()) return planned;
+      current = planned.state;
+    }
+  }
+  return ResearchLifecycle::record_verification_feedback(current, target_id, feedback);
 }
 
 bool terminal_target(const ResearchState& state, VerificationRepairTermination* termination) {
@@ -174,6 +213,11 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
     // Feedback is planned only at the beginning of a later loop. This makes
     // the temporal no-same-step-rewrite rule explicit in the trace.
     for (const auto& feedback : projected_input.feedback_events) {
+      // Positive evidence is consumed by the ordinary ProofObligation route
+      // after that obligation is selected.  Planning a repair action for an
+      // already discharged result would let bookkeeping starve the proof
+      // agenda and would blur proof with repair.
+      if (feedback.kind == VerificationFeedbackKind::ObligationDischarged) continue;
       const auto already_planned = std::any_of(state.repair_history.begin(), state.repair_history.end(),
                                                [&](const auto& action) { return action.feedback_id == feedback.stable_id; });
       if (already_planned || !repair_policy.repair_planning_enabled) continue;
@@ -234,19 +278,42 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
       const auto* feedback = next_feedback(projected_input, consumed_feedback,
                                            item->related_state_ids.empty() ? StableId{} :
                                                                                item->related_state_ids.front());
+      if (!item->related_obligation_ids.empty()) {
+        feedback = next_feedback(projected_input, consumed_feedback,
+                                 item->related_obligation_ids.front());
+      }
       if (!feedback) {
         const auto obligation = std::find_if(state.open_proof_obligations.begin(), state.open_proof_obligations.end(),
-                                              [&](const auto& value) { return value.origin_id ==
-                                                                               (item->related_goal_ids.empty() ? StableId{} :
-                                                                                                                item->related_goal_ids.front()); });
+                                              [&](const auto& value) {
+                                                if (!item->related_obligation_ids.empty())
+                                                  return value.id == item->related_obligation_ids.front();
+                                                return value.origin_id ==
+                                                       (item->related_goal_ids.empty() ? StableId{} :
+                                                        item->related_goal_ids.front());
+                                              });
         if (obligation != state.open_proof_obligations.end()) {
           feedback = next_feedback(projected_input, consumed_feedback, obligation->id);
         }
       }
+      std::optional<VerificationFeedback> generated_feedback;
+      if (!feedback && state.problem.policy.enable_evidence_preserving_closure &&
+          !item->related_obligation_ids.empty()) {
+        const auto obligation = std::find_if(state.open_proof_obligations.begin(), state.open_proof_obligations.end(),
+                                              [&](const auto& value) {
+                                                return value.id == item->related_obligation_ids.front();
+                                              });
+        if (obligation != state.open_proof_obligations.end()) {
+          const auto dispatched = dispatch_proof_obligation(state, *obligation);
+          if (dispatched.accepted_evidence || dispatched.exact_counterexample || dispatched.unsupported || dispatched.suspended) {
+            generated_feedback = dispatched.feedback;
+            feedback = &*generated_feedback;
+          }
+        }
+      }
       if (feedback && repair_policy.feedback_projection_enabled) {
         const auto target_id = item->related_goal_ids.empty() ? StableId{} : item->related_goal_ids.front();
-        const auto applied = ResearchLifecycle::record_verification_feedback(state, target_id, *feedback);
-        consumed_feedback.push_back(feedback->stable_id);
+        const auto applied = apply_feedback_with_evidence_plan(state, target_id, *feedback);
+        if (!generated_feedback) consumed_feedback.push_back(feedback->stable_id);
         result.feedback_events.push_back(*feedback);
         ++result.resources.verification_feedback_events;
         if (feedback->kind == VerificationFeedbackKind::CounterexampleFound) ++result.resources.exact_counterexample_events;
@@ -271,8 +338,36 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
         const auto action_id = action_copy.stable_id;
         ++result.resources.repair_attempts;
         if (action_copy.generated_obligation.has_value()) {
-          const auto opened = ResearchLifecycle::record_open_obligation(state, action_copy.goal_id,
-                                                                         *action_copy.generated_obligation);
+          auto generated = *action_copy.generated_obligation;
+          StableId obligation_goal_id = action_copy.goal_id;
+          const auto parent_matches = [&](const auto& goals) {
+            return std::any_of(goals.begin(), goals.end(), [&](const auto& goal) {
+              return goal.stable_id == action_copy.goal_id &&
+                     goal.judgment.canonical() != generated.target.canonical();
+            });
+          };
+          if (parent_matches(state.active_goals) || parent_matches(state.solved_goals) ||
+              parent_matches(state.unresolved_goals)) {
+            // A typed missing premise is a real subgoal, not a relabelled
+            // parent target.  It gets its own lifecycle identity so its
+            // certificate can be checked against the correct context/target.
+            GoalRecord premise_goal;
+            premise_goal.judgment = generated.target;
+            premise_goal.status = GoalStatus::Active;
+            premise_goal.reason = "repair opened typed missing premise";
+            premise_goal.refresh_id();
+            const auto added = ResearchLifecycle::add_subgoal(state, premise_goal);
+            if (!added.applied()) {
+              ++result.resources.repair_noops;
+              continue;
+            }
+            state = added.state;
+            obligation_goal_id = premise_goal.stable_id;
+            generated.origin_id = obligation_goal_id;
+            generated.refresh_id();
+          }
+          const auto opened = ResearchLifecycle::record_open_obligation(state, obligation_goal_id,
+                                                                         std::move(generated));
           if (opened.applied()) {
             state = opened.state;
             ++result.resources.successful_repairs;
@@ -301,6 +396,12 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
     step.after_state_id = state.stable_id;
     result.steps.push_back(std::move(step));
     previous_agenda = agenda;
+    VerificationRepairTermination reached;
+    if (terminal_target(state, &reached)) {
+      result.termination = reached;
+      result.termination_reason = "accepted evidence reached a terminal lifecycle target after the scheduled step";
+      break;
+    }
     if (result.resources.verification_feedback_events >= repair_policy.max_feedback_events ||
         result.resources.repair_attempts >= repair_policy.max_repair_attempts) {
       result.resources.repair_budget_exhausted++;

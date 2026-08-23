@@ -9,9 +9,10 @@ public:
   ConjectureGenerationResult generate(const ResearchState& state,
                                       const ConjectureGenerationPolicy& policy = {}) const;
 
-  // Materialization is explicit and separate from generation. It records
-  // accepted/open candidates, obligations, failure memory, and trace nodes;
-  // it never promotes a generated conjecture into accepted_derived_lemmas.
+  // Materialization is explicit and separate from generation.  When the
+  // caller declares the generic evidence-preserving closure policy, eligible
+  // conjectures additionally become GENERATED LemmaRecords.  They remain
+  // untrusted until an accepted verifier route promotes them.
   GenerationMaterialization materialize(const ResearchState& state,
                                          const ConjectureGenerationResult& result) const;
 };

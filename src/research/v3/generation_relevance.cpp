@@ -49,7 +49,9 @@ GenerationRelevanceSlice GenerationRelevanceAnalyzer::analyze(const ResearchStat
   std::vector<StableId> visible_assumptions;
   for (const auto& assumption : problem.context.assumptions) visible_assumptions.push_back(assumption.id);
   for (const auto* lemma : state.lemma_repository.available_trusted(
-           problem.context, problem.context.active_regime, visible_assumptions, state.stable_id)) {
+      problem.context, problem.context.active_regime, visible_assumptions,
+      problem.policy.enable_evidence_preserving_closure
+          ? evidence_preserving_branch_scope(problem) : state.stable_id)) {
     if (lemma) visible_facts.push_back(lemma->statement);
   }
 
