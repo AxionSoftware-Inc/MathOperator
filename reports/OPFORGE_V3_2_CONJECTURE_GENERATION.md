@@ -179,8 +179,9 @@ rejection.
 
 ## Fresh capability and evaluation-contract suite
 
-The dedicated executable contains 20 required capability checks plus explicit
-target-copy and budget controls. It uses the production
+The dedicated executable contains 20 required capability checks plus two
+explicit controls: target-copy and budget. `BRIDGE_LEMMA` is one of the 20
+required checks; it is not an extra control. The suite uses the production
 `ResearchProblemCodec`, `ResearchLifecycle::initialize`,
 `ConjectureGenerationPolicy`, `ConjectureGenerator::generate`, and explicit
 `materialize` API. The codec preserves opaque space/symbol/operator IDs, so
@@ -193,12 +194,50 @@ partial-fact firewalls, duplicate/equivalent novelty, relevance slicing,
 open-ended focus, materialization/trust separation, codec round-trip, opaque
 display-ID robustness, and deterministic replay.
 
+### Generation invocation reconciliation
+
+The executable prints one `V3.2_METRIC` record for each aggregate row. The
+metric aggregate therefore contains 22 records: 20 required checks (including
+`bridge_lemma`) plus the two extra controls (`target_copy_rejected` and
+`budget_ended`). The test source actually calls `ConjectureGenerator::generate`
+25 times: the deterministic-replay check performs four calls
+(`replay_one`, `replay_two`, `opaque_one`, and `opaque_two`) but prints only
+`replay_one`; the other 19 required checks and the two extra controls perform
+one call each. Both counts are retained explicitly so “22 metric records” is
+not confused with the 25 raw production API calls.
+
+| run_id | required_20 | extra_control | generator_invoked | API calls | metric records |
+|---|---:|---:|---:|---:|---:|
+| `composition` | 1 | 0 | 1 | 1 | 1 |
+| `target_copy_rejected` | 0 | 1 | 1 | 1 | 1 |
+| `budget_ended` | 0 | 1 | 1 | 1 | 1 |
+| `decomposition` | 1 | 0 | 1 | 1 | 1 |
+| `bad_typing` | 1 | 0 | 1 | 1 | 1 |
+| `linear_supported` | 1 | 0 | 1 | 1 | 1 |
+| `linear_open` | 1 | 0 | 1 | 1 | 1 |
+| `inverse_supported` | 1 | 0 | 1 | 1 | 1 |
+| `inverse_missing` | 1 | 0 | 1 | 1 | 1 |
+| `adjoint_supported` | 1 | 0 | 1 | 1 | 1 |
+| `adjoint_open` | 1 | 0 | 1 | 1 | 1 |
+| `indexed_supported` | 1 | 0 | 1 | 1 | 1 |
+| `indexed_wrong_successor` | 1 | 0 | 1 | 1 | 1 |
+| `commutation_supported` | 1 | 0 | 1 | 1 | 1 |
+| `analogy_negative` | 1 | 0 | 1 | 1 | 1 |
+| `partial_fact` | 1 | 0 | 1 | 1 | 1 |
+| `known_duplicate` | 1 | 0 | 1 | 1 | 1 |
+| `known_equivalent` | 1 | 0 | 1 | 1 | 1 |
+| `relevance_slice` | 1 | 0 | 1 | 1 | 1 |
+| `bridge_lemma` | 1 | 0 | 1 | 1 | 1 |
+| `open_ended` | 1 | 0 | 1 | 1 | 1 |
+| `deterministic_replay` | 1 | 0 | 1 | 4 | 1 |
+| **total** | **20** | **2** | **22** | **25** | **22** |
+
 ## Measured metrics
 
-The following totals are sums over 22 deterministic generation invocations:
-20 required capability checks plus target-copy, budget, and bridge controls. They are
-not a recall score and do not represent unique cases across repeated control
-runs.
+The following totals are sums over the 22 printed metric records: 20 required
+capability checks plus target-copy and budget controls. `bridge_lemma` is already
+inside the required 20. These totals are not a recall score and do not
+represent globally unique cases across repeated control runs.
 
 | Metric | Value |
 |---|---:|
@@ -221,6 +260,67 @@ runs.
 | relative-exhaustion runs | 16 |
 | incomplete-unknown runs | 4 |
 | invalid-problem runs | 1 |
+
+### Novelty and raw-proposal accounting
+
+`KNOWN_DUPLICATE` and `KNOWN_EQUIVALENT` are rejected/deduplicated proposals,
+not retained conjectures and not merely labels for a retained Theory lookup.
+The candidate is first classified against visible known statements; the
+generator then records a duplicate/equivalence attempt and returns before
+incrementing `generated_candidates` or `unique_conjectures`.
+
+The exact aggregate accounting is:
+
+| Category | Count | Meaning |
+|---|---:|---|
+| raw candidate proposals | 124 | `raw_constructor_attempts`; every `begin_attempt` call, excluding pre-generation skips |
+| retained candidate records | 28 | generated conjectures plus auxiliary lemmas |
+| unique retained conjectures | 28 | per-invocation unique records; not a global cross-run ID set |
+| known duplicate proposals rejected | 1 | `known_duplicate` control; quotient reduction |
+| equivalent proposals rejected | 1 | `known_equivalent` control; quotient reduction |
+| target/active-goal restatement rejected | 1 | separate target-copy firewall counter; not a quotient reduction |
+| syntactic variants rejected / retained | 0 / 0 | no such proposal in this suite |
+| retained `STRUCTURAL_NOVELTY_CANDIDATE` | 28 | all retained records; this is bounded structural novelty only |
+| retained `NOVELTY_UNKNOWN` | 0 | no retained candidate had unknown novelty |
+| retained `KNOWN_DUPLICATE` | 0 | known duplicates are rejected |
+| retained `KNOWN_EQUIVALENT` | 0 | known equivalents are rejected |
+| other rejected/budget/type/missing-premise terminals | 93 | residual raw attempts after the explicit categories above |
+
+The raw ledger reconciles exactly:
+
+```text
+124 raw proposals
+= 28 retained
++ 1 known duplicate rejected
++ 1 equivalent proposal rejected
++ 1 target restatement rejected
++ 93 other rejected/budget/type/missing-premise terminals
+```
+
+The novelty partition is intentionally not a partition of all raw proposals:
+the four `OPEN` candidates are a subset of the 28 retained structural
+candidates, and `pre_generation_branches_avoided=534` is a separate
+pre-expansion counter, not part of the 124 raw-attempt ledger. The two
+`quotient/dedup reductions` are exactly the known duplicate and known
+equivalent proposals; target copying is tracked separately.
+
+The representative known-equivalent run reports `generated=0` because its one
+candidate is rejected after safe reversed-equality classification. It therefore
+contributes `known_equivalent=1` and `quotient_reductions=1`, but contributes
+neither a retained candidate nor a generated candidate.
+
+Termination counts also reconcile to the 22 metric records:
+
+```text
+16 EXHAUSTED_RELATIVE_SCOPE + 1 BUDGET_ENDED
++ 4 INCOMPLETE_UNKNOWN + 1 INVALID_PROBLEM = 22
+```
+
+Proof obligations are one-for-one with retained candidate records (`28`), and
+the four OPEN candidates are the missing-linearity, missing-inner-product, and
+partial-fact records described above. Unsupported candidates, exact/formal
+verification, falsification, false trusted promotions, and negative-control
+violations are all zero for this generation-only suite.
 
 Representative deterministic records:
 

@@ -45,7 +45,37 @@
   },
   "fresh_suite": {
     "required_capability_checks": 20,
+    "required_checks_in_metric_aggregate": 20,
+    "extra_controls": [
+      "target_copy_rejected",
+      "budget_ended"
+    ],
     "generation_invocations_in_metric_aggregate": 22,
+    "metric_records": 22,
+    "actual_generator_api_invocations": 25,
+    "deterministic_replay_api_invocations": 4,
+    "required_check_ids": [
+      "composition",
+      "decomposition",
+      "bad_typing",
+      "linear_supported",
+      "linear_open",
+      "inverse_supported",
+      "inverse_missing",
+      "adjoint_supported",
+      "adjoint_open",
+      "indexed_supported",
+      "indexed_wrong_successor",
+      "commutation_supported",
+      "analogy_negative",
+      "partial_fact",
+      "known_duplicate",
+      "known_equivalent",
+      "relevance_slice",
+      "bridge_lemma",
+      "open_ended",
+      "deterministic_replay"
+    ],
     "opaque_id_display_name_rerun": "PASS",
     "codec_round_trip": "PASS",
     "deterministic_replay": "PASS"
@@ -53,8 +83,19 @@
   "aggregate_metrics": {
     "generated_candidates": 28,
     "unique_conjectures": 28,
+    "raw_candidate_proposals": 124,
+    "retained_candidate_records": 28,
+    "unique_retained_conjectures_per_invocation": 28,
     "known_duplicates": 1,
     "known_equivalent": 1,
+    "target_restatements_rejected": 1,
+    "syntactic_variants_rejected": 0,
+    "syntactic_variants_retained": 0,
+    "retained_structural_novelty_candidates": 28,
+    "retained_novelty_unknown": 0,
+    "retained_known_duplicates": 0,
+    "retained_known_equivalent": 0,
+    "other_rejected_or_terminal_attempts": 93,
     "structural_novelty_candidates": 28,
     "open_candidates": 4,
     "unsupported_candidates": 0,
@@ -68,6 +109,23 @@
     "relative_exhaustion_runs": 16,
     "incomplete_unknown_runs": 4,
     "invalid_problem_runs": 1
+  },
+  "reconciliation": {
+    "raw_proposal_ledger": "124=28 retained+1 known_duplicate+1 known_equivalent+1 target_restatement+93 other terminals",
+    "termination_ledger": "16 exhausted_relative_scope+1 budget_ended+4 incomplete_unknown+1 invalid_problem=22 metric records",
+    "known_duplicate_and_equivalent_are_retained": false,
+    "known_duplicate_and_equivalent_are_rejected_proposals": true,
+    "open_candidates_are_subset_of_retained_structural_candidates": true,
+    "pre_generation_branches_avoided_is_outside_raw_attempt_ledger": true,
+    "quotient_reductions_equal_known_duplicate_plus_known_equivalent": true,
+    "report_arithmetic_reconciles": true,
+    "status": "V3_2_METRICS_RECONCILED_CAPABILITY_VALID"
+  },
+  "production_scope": {
+    "commit": "a5c0ebd84277b300fd9ced385bf930fe6fd5857f",
+    "tree": "588718dbdf95be7e92a965eb911c992c1612fb57",
+    "working_tree_clean_at_audit": true,
+    "production_behavior_modified": false
   },
   "generation_digests": {
     "composition": "v3.2-generation.ffe5f432606e3fe6",
@@ -84,5 +142,5 @@
     "git_diff_check": "PASS",
     "historical_final_blind_benchmarks_rerun": false
   },
-  "final_commit": "recorded by Git handoff after report creation"
+  "final_commit": "a5c0ebd84277b300fd9ced385bf930fe6fd5857f"
 }
