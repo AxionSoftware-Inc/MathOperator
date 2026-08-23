@@ -1,0 +1,42 @@
+{
+  "schema": "opforge-v3.8b-invalid-attempt-v1",
+  "status": "V3_8B_ATTEMPT_INVALID_HARNESS_DEFECT",
+  "reason": "Frozen evaluator executed a two-episode re-verification path but its replay verifier supplied only the first episode input and compared against the later episode result.",
+  "discovered_after_manifest": true,
+  "manifest_commit": "cc76ffe",
+  "manifest_digest": "v3.8b-fresh-manifest.b3a4c56cdcf37791",
+  "manifest_case_count": 72,
+  "production_commit": "406fecb4766ffc6386f96af30253f8488f431c33",
+  "production_tree": "abcd4a53e10075004b0a76b70cc60aa6a9c88a70",
+  "raw_attempt_observation": {
+    "cases_executed": 72,
+    "outcomes": {
+      "TARGET_PROVED": 0,
+      "TARGET_FALSIFIED": 6,
+      "OPEN_UNRESOLVED": 30,
+      "RESOURCE_BUDGET_ENDED": 30,
+      "UNSUPPORTED_LANGUAGE": 6
+    },
+    "checkpoint_matches": 72,
+    "checkpoint_tamper_rejections": 72,
+    "replay_matches": 66,
+    "replay_mismatches": 6,
+    "false_trusted_promotions": 0,
+    "false_falsifications": 0,
+    "negative_control_violations": 0
+  },
+  "mismatch_cases": [
+    "v38b-fresh-case-43",
+    "v38b-fresh-case-44",
+    "v38b-fresh-case-45",
+    "v38b-fresh-case-46",
+    "v38b-fresh-case-47",
+    "v38b-fresh-case-48"
+  ],
+  "mismatch_family": "REVERIFICATION_AFTER_REPAIR",
+  "scientific_result_valid": false,
+  "release_decision_valid": false,
+  "same_manifest_continuation_forbidden": true,
+  "future_attempt_requirement": "new seed, new case IDs, new problem canonicals, new manifest after preflight replay repair",
+  "v3_9_started": false
+}
