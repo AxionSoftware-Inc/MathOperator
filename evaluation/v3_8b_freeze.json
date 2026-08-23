@@ -1,0 +1,20 @@
+{
+  "schema": "opforge-v3.8b-freeze-v1",
+  "production_commit": "406fecb4766ffc6386f96af30253f8488f431c33",
+  "production_tree": "abcd4a53e10075004b0a76b70cc60aa6a9c88a70",
+  "production_include_src_cmake_formal_hash": "c9b1fe6cdd6af0cc19e4ae085054775eac228377e80391777ea8915486d935ef",
+  "relation_contract_version": "opforge-relation-contract-v1",
+  "relation_contract_sources": ["bec9ffda31e3090ef403f3d5f1b670201c6c1a2b94afdd6a6348f820785b4ed6","32cec2f27b92ed8a71c3f344dc2d65dc881acd4fdbf691256480c3c46264f8b4"],
+  "control_policy_digest": "v3.8b-control-policy.b0b34f01df001489",
+  "scheduling_policy_digest": "v3.8b-scheduling-policy.64842bab1b6b7d1a",
+  "repair_policy_digest": "v3.8b-repair-policy.50856cd09ad5fda3",
+  "strategy_policy": "strategy_policy[10:families[];2:24;2:48;1:8;2:24;20:v3.8b-fixed-strategy;1:0;]",
+  "verification_policy": "exact-layer19-route-plus-typed-feedback",
+  "build_configurations": ["Debug CTest","Release CTest","ASan/UBSan CTest detect_leaks=0"],
+  "compiler": "Apple clang 16.0.0 clang-1600.0.26.4",
+  "cmake": "4.3.3",
+  "lean": "Lean 4.33.0 commit d8b18978322de05a8f3dba51ef03cf5461676c17",
+  "harness_version": "v3.8b-harness-v1",
+  "generation_seed": "v3.8b-fresh-seed-20260823",
+  "manifest_digest": "v3.8b-fresh-manifest.b3a4c56cdcf37791"
+}
