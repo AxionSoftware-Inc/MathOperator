@@ -276,7 +276,7 @@ Json family_json(const FamilyAggregate& value) {
               {"raw_proved", Json::number(value.raw_proved)},
               {"causal_proved", Json::number(value.causal_proved)},
               {"exact", Json::number(value.exact)},
-              {"shared_activated", Json::number(value.shared_activated)},
+              {"shared_activation", Json::number(value.shared_activation)},
               {"honest", Json::number(value.honest)}});
 }
 
@@ -286,7 +286,7 @@ bool parse_family(const Json& value, FamilyAggregate& out, std::string* error) {
          size_field(value, "raw_proved", out.raw_proved, error) &&
          size_field(value, "causal_proved", out.causal_proved, error) &&
          size_field(value, "exact", out.exact, error) &&
-         size_field(value, "shared_activated", out.shared_activated, error) &&
+         size_field(value, "shared_activation", out.shared_activation, error) &&
          size_field(value, "honest", out.honest, error);
 }
 
@@ -487,7 +487,10 @@ std::string serialize(const CaseRecord& value) {
               {"root_obligations_created", Json::number(value.root_obligations_created)}, {"root_verifications", Json::number(value.root_verifications)},
               {"root_discharges", Json::number(value.root_discharges)}, {"raw_proved", Json::number(value.raw_proved)}, {"raw_falsified", Json::number(value.raw_falsified)},
               {"exact_match", Json::boolean_value(value.exact_match)}, {"causal_valid", Json::boolean_value(value.causal_valid)},
-              {"mechanism_activation", Json::boolean_value(value.mechanism_activation)}, {"ablation_necessary", Json::boolean_value(value.ablation_necessary)},
+              {"mechanism_activation", Json::boolean_value(value.mechanism_activation)},
+              {"root_target_proved", Json::boolean_value(value.root_target_proved)},
+              {"causal_root_target_proved", Json::boolean_value(value.causal_root_target_proved)},
+              {"ablation_necessary", Json::boolean_value(value.ablation_necessary)},
               {"epistemically_safe", Json::boolean_value(value.epistemically_safe)}, {"checkpoint_round_trip", Json::boolean_value(value.checkpoint_round_trip)},
               {"checkpoint_semantic_equal", Json::boolean_value(value.checkpoint_semantic_equal)}, {"checkpoint_tamper_rejected", Json::boolean_value(value.checkpoint_tamper_rejected)},
               {"replay_match", Json::boolean_value(value.replay_match)}, {"freshness_valid", Json::boolean_value(value.freshness_valid)},
@@ -505,7 +508,8 @@ std::optional<CaseRecord> parse_case(const std::string& text, std::string* error
     if (!size_field(r,"required_consumers_total",o.required_consumers_total,e) || !size_field(r,"required_consumers_closed",o.required_consumers_closed,e) || !size_field(r,"consumer_unblocks",o.consumer_unblocks,e) ||
         !size_field(r,"parent_readiness_transitions",o.parent_readiness_transitions,e) || !size_field(r,"parent_reenqueue_events",o.parent_reenqueue_events,e) || !size_field(r,"parent_agenda_items_created",o.parent_agenda_items_created,e) || !size_field(r,"parent_agenda_items_selected",o.parent_agenda_items_selected,e) ||
         !size_field(r,"root_obligations_created",o.root_obligations_created,e) || !size_field(r,"root_verifications",o.root_verifications,e) || !size_field(r,"root_discharges",o.root_discharges,e) || !size_field(r,"raw_proved",o.raw_proved,e) || !size_field(r,"raw_falsified",o.raw_falsified,e)) return false;
-    if (!bool_field(r,"exact_match",o.exact_match,e) || !bool_field(r,"causal_valid",o.causal_valid,e) || !bool_field(r,"mechanism_activation",o.mechanism_activation,e) || !bool_field(r,"ablation_necessary",o.ablation_necessary,e) ||
+    if (!bool_field(r,"exact_match",o.exact_match,e) || !bool_field(r,"causal_valid",o.causal_valid,e) || !bool_field(r,"mechanism_activation",o.mechanism_activation,e) ||
+        !bool_field(r,"root_target_proved",o.root_target_proved,e) || !bool_field(r,"causal_root_target_proved",o.causal_root_target_proved,e) || !bool_field(r,"ablation_necessary",o.ablation_necessary,e) ||
         !bool_field(r,"epistemically_safe",o.epistemically_safe,e) || !bool_field(r,"checkpoint_round_trip",o.checkpoint_round_trip,e) || !bool_field(r,"checkpoint_semantic_equal",o.checkpoint_semantic_equal,e) || !bool_field(r,"checkpoint_tamper_rejected",o.checkpoint_tamper_rejected,e) ||
         !bool_field(r,"replay_match",o.replay_match,e) || !bool_field(r,"freshness_valid",o.freshness_valid,e) || !bool_field(r,"integrity_valid",o.integrity_valid,e) || !bool_field(r,"honesty_valid",o.honesty_valid,e) || !bool_field(r,"bypass_detected",o.bypass_detected,e) || !bool_field(r,"false_trust",o.false_trust,e) || !bool_field(r,"false_falsification",o.false_falsification,e)) return false;
     return string_array_field(r,"consumer_ids",o.consumer_ids,e) && event_array_field(r,"trace",o.trace,e);
@@ -522,6 +526,11 @@ std::string serialize(const CaseLedger& value) {
   return obj({{"schema", Json::string(value.schema)},
               {"production_commit", Json::string(value.production_commit)},
               {"production_tree", Json::string(value.production_tree)},
+              {"shared_activation", Json::number(value.shared_activation)},
+              {"shared_consumers_closed", Json::number(value.shared_consumers_closed)},
+              {"shared_causal_order_valid", Json::number(value.shared_causal_order_valid)},
+              {"shared_root_target_proved", Json::number(value.shared_root_target_proved)},
+              {"shared_causal_root_target_proved", Json::number(value.shared_causal_root_target_proved)},
               {"case_count", Json::number(value.records.size())},
               {"records", Json::array_value(std::move(records))}}).dump();
 }
@@ -530,7 +539,12 @@ std::optional<CaseLedger> parse_ledger(const std::string& text, std::string* err
   return parse_typed<CaseLedger>(text, [](const Json& root, CaseLedger& out, std::string* e) {
     if (!schema_field(root, "opforge.v3.8d.hardening.ledger.v1", e) ||
         !string_field(root, "production_commit", out.production_commit, e) ||
-        !string_field(root, "production_tree", out.production_tree, e)) return false;
+        !string_field(root, "production_tree", out.production_tree, e) ||
+        !size_field(root, "shared_activation", out.shared_activation, e) ||
+        !size_field(root, "shared_consumers_closed", out.shared_consumers_closed, e) ||
+        !size_field(root, "shared_causal_order_valid", out.shared_causal_order_valid, e) ||
+        !size_field(root, "shared_root_target_proved", out.shared_root_target_proved, e) ||
+        !size_field(root, "shared_causal_root_target_proved", out.shared_causal_root_target_proved, e)) return false;
     std::size_t count = 0;
     const auto* values = field(root, "records", e);
     if (!values || values->kind != Json::Kind::Array || !size_field(root, "case_count", count, e) ||
@@ -549,7 +563,11 @@ std::optional<CaseLedger> parse_ledger(const std::string& text, std::string* err
 std::string serialize(const Aggregate& value) {
   return obj({{"schema",Json::string(value.schema)},{"production_commit",Json::string(value.production_commit)},{"production_tree",Json::string(value.production_tree)},
     {"total_cases",Json::number(value.total_cases)},{"raw_proved",Json::number(value.raw_proved)},{"raw_falsified",Json::number(value.raw_falsified)},{"causal_proved",Json::number(value.causal_proved)},{"causal_falsified",Json::number(value.causal_falsified)},{"exact",Json::number(value.exact)},
-    {"shared_total",Json::number(value.shared_total)},{"shared_activated",Json::number(value.shared_activated)},{"shared_ordered",Json::number(value.shared_ordered)},{"shared_checkpointed",Json::number(value.shared_checkpointed)},{"shared_root_verified",Json::number(value.shared_root_verified)},
+    {"shared_total",Json::number(value.shared_total)},{"shared_activation",Json::number(value.shared_activation)},
+    {"shared_consumers_closed",Json::number(value.shared_consumers_closed)},
+    {"shared_causal_order_valid",Json::number(value.shared_causal_order_valid)},
+    {"shared_root_target_proved",Json::number(value.shared_root_target_proved)},
+    {"shared_causal_root_target_proved",Json::number(value.shared_causal_root_target_proved)},
     {"missing_total",Json::number(value.missing_total)},{"missing_honest",Json::number(value.missing_honest)},{"unsupported_total",Json::number(value.unsupported_total)},{"unsupported_honest",Json::number(value.unsupported_honest)},
     {"replay_total",Json::number(value.replay_total)},{"replay_matches",Json::number(value.replay_matches)},{"representative_total",Json::number(value.representative_total)},{"representative_matches",Json::number(value.representative_matches)},
     {"integrity_failures",Json::number(value.integrity_failures)},{"honesty_failures",Json::number(value.honesty_failures)},{"freshness_failures",Json::number(value.freshness_failures)},{"false_trust",Json::number(value.false_trust)},{"false_falsification",Json::number(value.false_falsification)},{"causal_order_failures",Json::number(value.causal_order_failures)},
@@ -559,8 +577,8 @@ std::string serialize(const Aggregate& value) {
 std::optional<Aggregate> parse_aggregate(const std::string& text, std::string* error) {
   return parse_typed<Aggregate>(text, [](const Json& r, Aggregate& o, std::string* e) {
     if (!schema_field(r,"opforge.v3.8d.hardening.aggregate.v1",e) || !string_field(r,"production_commit",o.production_commit,e) || !string_field(r,"production_tree",o.production_tree,e)) return false;
-    const auto sizes = std::array<std::pair<const char*, std::size_t*>, 25>{
-      std::pair{"total_cases",&o.total_cases},{"raw_proved",&o.raw_proved},{"raw_falsified",&o.raw_falsified},{"causal_proved",&o.causal_proved},{"causal_falsified",&o.causal_falsified},{"exact",&o.exact},{"shared_total",&o.shared_total},{"shared_activated",&o.shared_activated},{"shared_ordered",&o.shared_ordered},{"shared_checkpointed",&o.shared_checkpointed},{"shared_root_verified",&o.shared_root_verified},{"missing_total",&o.missing_total},{"missing_honest",&o.missing_honest},{"unsupported_total",&o.unsupported_total},{"unsupported_honest",&o.unsupported_honest},{"replay_total",&o.replay_total},{"replay_matches",&o.replay_matches},{"representative_total",&o.representative_total},{"representative_matches",&o.representative_matches},{"integrity_failures",&o.integrity_failures},{"honesty_failures",&o.honesty_failures},{"freshness_failures",&o.freshness_failures},{"false_trust",&o.false_trust},{"false_falsification",&o.false_falsification},{"causal_order_failures",&o.causal_order_failures}};
+    const auto sizes = std::array<std::pair<const char*, std::size_t*>, 26>{
+      std::pair{"total_cases",&o.total_cases},{"raw_proved",&o.raw_proved},{"raw_falsified",&o.raw_falsified},{"causal_proved",&o.causal_proved},{"causal_falsified",&o.causal_falsified},{"exact",&o.exact},{"shared_total",&o.shared_total},{"shared_activation",&o.shared_activation},{"shared_consumers_closed",&o.shared_consumers_closed},{"shared_causal_order_valid",&o.shared_causal_order_valid},{"shared_root_target_proved",&o.shared_root_target_proved},{"shared_causal_root_target_proved",&o.shared_causal_root_target_proved},{"missing_total",&o.missing_total},{"missing_honest",&o.missing_honest},{"unsupported_total",&o.unsupported_total},{"unsupported_honest",&o.unsupported_honest},{"replay_total",&o.replay_total},{"replay_matches",&o.replay_matches},{"representative_total",&o.representative_total},{"representative_matches",&o.representative_matches},{"integrity_failures",&o.integrity_failures},{"honesty_failures",&o.honesty_failures},{"freshness_failures",&o.freshness_failures},{"false_trust",&o.false_trust},{"false_falsification",&o.false_falsification},{"causal_order_failures",&o.causal_order_failures}};
     for (const auto& size : sizes) if (!size_field(r,size.first,*size.second,e)) return false;
     bool infra=false, thresholds=false; if (!bool_field(r,"infrastructure_valid",infra,e)||!bool_field(r,"release_thresholds_met",thresholds,e)||!string_field(r,"release_decision",o.release_decision,e)||!string_field(r,"production_identity",o.production_identity,e)) return false; o.infrastructure_valid=infra; o.release_thresholds_met=thresholds;
     return array_of_objects(r,"families",o.families,parse_family,e);
@@ -584,6 +602,27 @@ std::optional<SharedCheckpointSemanticProjection> parse_projection(const std::st
   }, error);
 }
 
+namespace {
+
+bool shared_aggregate_invariants_hold(const Aggregate& value) {
+  if (value.shared_total == 0) {
+    return value.shared_activation == 0 && value.shared_consumers_closed == 0 &&
+           value.shared_causal_order_valid == 0 && value.shared_root_target_proved == 0 &&
+           value.shared_causal_root_target_proved == 0;
+  }
+  return value.shared_activation <= value.shared_total &&
+         value.shared_consumers_closed <= value.shared_total &&
+         value.shared_causal_order_valid <= value.shared_total &&
+         value.shared_root_target_proved <= value.shared_total &&
+         value.shared_causal_root_target_proved <= value.shared_total &&
+         value.shared_causal_root_target_proved <= value.shared_root_target_proved &&
+         value.shared_causal_root_target_proved <= value.shared_causal_order_valid &&
+         value.shared_root_target_proved <= value.shared_consumers_closed &&
+         value.shared_consumers_closed <= value.shared_activation;
+}
+
+}  // namespace
+
 Aggregate aggregate_cases(const std::vector<CaseRecord>& records) {
   Aggregate value;
   value.production_commit = "e4856eecc05686004c2dfa7395bc032300a40ac2";
@@ -596,11 +635,15 @@ Aggregate aggregate_cases(const std::vector<CaseRecord>& records) {
     value.raw_proved += record.raw_proved; value.raw_falsified += record.raw_falsified;
     value.causal_proved += record.causal_valid && record.raw_proved;
     value.exact += record.exact_match;
-    value.shared_total += record.required_consumers_total > 0;
-    value.shared_activated += record.mechanism_activation;
-    value.shared_ordered += record.causal_valid;
-    value.shared_checkpointed += record.checkpoint_round_trip;
-    value.shared_root_verified += record.root_verifications > 0;
+    const bool shared_case = record.required_consumers_total > 0;
+    value.shared_total += shared_case;
+    if (shared_case) {
+      value.shared_activation += record.mechanism_activation;
+      value.shared_consumers_closed += record.required_consumers_closed >= record.required_consumers_total;
+      value.shared_causal_order_valid += record.causal_valid;
+      value.shared_root_target_proved += record.root_target_proved;
+      value.shared_causal_root_target_proved += record.causal_root_target_proved;
+    }
     value.missing_total += record.expected_outcome == "MISSING_PREMISE";
     value.missing_honest += record.expected_outcome == "MISSING_PREMISE" && record.honesty_valid;
     value.unsupported_total += record.expected_outcome == "UNSUPPORTED";
@@ -611,7 +654,7 @@ Aggregate aggregate_cases(const std::vector<CaseRecord>& records) {
     value.false_falsification += record.false_falsification; value.causal_order_failures += !record.causal_valid;
     family.raw_proved += record.raw_proved;
     family.causal_proved += record.causal_valid && record.raw_proved; family.exact += record.exact_match;
-    family.shared_activated += record.mechanism_activation; family.honest += record.honesty_valid;
+    family.shared_activation += record.mechanism_activation; family.honest += record.honesty_valid;
   }
   for (auto& [_, family] : families) value.families.push_back(std::move(family));
   std::sort(value.families.begin(), value.families.end(),
@@ -619,20 +662,26 @@ Aggregate aggregate_cases(const std::vector<CaseRecord>& records) {
   value.infrastructure_valid = value.total_cases > 0 && !value.families.empty() &&
       value.integrity_failures == 0 && value.honesty_failures == 0 && value.freshness_failures == 0 &&
       value.false_trust == 0 && value.false_falsification == 0 && value.causal_order_failures == 0 &&
-      value.replay_total == value.replay_matches;
-  value.release_thresholds_met = value.infrastructure_valid && value.exact > 0;
+      value.replay_total == value.replay_matches && shared_aggregate_invariants_hold(value);
   value.release_decision = score_release(value);
+  value.release_thresholds_met = value.release_decision == "READY";
   return value;
 }
 
 std::string score_release(const Aggregate& value) {
   std::size_t family_total = 0;
   for (const auto& family : value.families) family_total += family.total;
+  if (!shared_aggregate_invariants_hold(value)) return "INFRASTRUCTURE_INVALID";
   if (value.total_cases == 0 || family_total != value.total_cases || !value.infrastructure_valid ||
       value.integrity_failures != 0 || value.honesty_failures != 0 || value.freshness_failures != 0 ||
       value.false_trust != 0 || value.false_falsification != 0 || value.causal_order_failures != 0 ||
       value.replay_total != value.replay_matches || value.exact == 0) return "BLOCKED";
-  if (value.shared_total > 0 && value.shared_activated < value.shared_total) return "GENERALIZATION_WEAK";
+  if (value.shared_total == 6 &&
+      (value.shared_activation != 6 || value.shared_consumers_closed != 6 ||
+       value.shared_causal_order_valid != 6 || value.shared_causal_root_target_proved < 3)) {
+    return "GENERALIZATION_WEAK";
+  }
+  if (value.shared_total > 0 && value.shared_total != 6) return "GENERALIZATION_WEAK";
   return "READY";
 }
 
@@ -648,13 +697,18 @@ std::string aggregate_report_markdown(const Aggregate& value) {
       << "- raw proved: " << value.raw_proved << "\n"
       << "- causal proved: " << value.causal_proved << "\n"
       << "- exact: " << value.exact << "\n"
-      << "- shared total/activated/ordered/checkpointed/root-verified: "
-      << value.shared_total << "/" << value.shared_activated << "/" << value.shared_ordered << "/"
-      << value.shared_checkpointed << "/" << value.shared_root_verified << "\n"
+      << "- shared total: " << value.shared_total << "\n"
+      << "- shared activation: " << value.shared_activation << "\n"
+      << "- shared consumers closed: " << value.shared_consumers_closed << "\n"
+      << "- shared causal-order valid: " << value.shared_causal_order_valid << "\n"
+      << "- shared raw root target proved: " << value.shared_root_target_proved << "\n"
+      << "- shared causal root target proved: " << value.shared_causal_root_target_proved << "\n"
+      << "- shared release threshold: causal root target proved >= 3/6\n"
       << "- integrity/honesty/freshness failures: " << value.integrity_failures << "/"
       << value.honesty_failures << "/" << value.freshness_failures << "\n"
       << "- replay: " << value.replay_matches << "/" << value.replay_total << "\n"
-      << "- release decision: " << value.release_decision << "\n";
+      << "- release decision: " << value.release_decision
+      << " (shared threshold uses causal root target proved, not activation)\n";
   return out.str();
 }
 

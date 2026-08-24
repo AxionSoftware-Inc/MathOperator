@@ -235,7 +235,7 @@ bool causal_valid(const std::vector<CausalEvent>& trace, std::string* reason = n
 bool complete_aggregate(const Aggregate& value) { return value.total_cases > 0 && value.families.size() > 0; }
 
 CaseRecord sample_case(std::size_t i, const std::string& family = "shared") {
-  CaseRecord value; value.case_id="hardening-case-"+std::to_string(i); value.family=family; value.expected_outcome="TARGET_PROVED"; value.observed_outcome="TARGET_PROVED"; value.production_commit="e4856eecc05686004c2dfa7395bc032300a40ac2"; value.production_tree="0fb80e0984c24ac51b693b2fa3966d4264062afd"; value.problem_digest="problem-"+std::to_string(i); value.context="ctx"; value.regime="reg"; value.branch_scope="branch"; value.required_consumers_total=family=="shared"?2:0; value.required_consumers_closed=value.required_consumers_total; value.consumer_unblocks=value.required_consumers_total; value.parent_readiness_transitions=family=="shared"; value.parent_reenqueue_events=family=="shared"; value.parent_agenda_items_created=family=="shared"; value.parent_agenda_items_selected=family=="shared"; value.root_obligations_created=family=="shared"; value.root_verifications=family=="shared"; value.root_discharges=family=="shared"; value.raw_proved=1; value.exact_match=true; value.causal_valid=true; value.mechanism_activation=family=="shared"; value.ablation_necessary=true; value.epistemically_safe=true; value.checkpoint_round_trip=true; value.checkpoint_semantic_equal=true; value.checkpoint_tamper_rejected=true; value.replay_match=true; value.freshness_valid=true; value.integrity_valid=true; value.honesty_valid=true; value.consumer_ids={"consumer-a","consumer-b"}; value.trace=valid_trace(); return value;
+  CaseRecord value; value.case_id="hardening-case-"+std::to_string(i); value.family=family; value.expected_outcome="TARGET_PROVED"; value.observed_outcome="TARGET_PROVED"; value.production_commit="e4856eecc05686004c2dfa7395bc032300a40ac2"; value.production_tree="0fb80e0984c24ac51b693b2fa3966d4264062afd"; value.problem_digest="problem-"+std::to_string(i); value.context="ctx"; value.regime="reg"; value.branch_scope="branch"; value.required_consumers_total=family=="shared"?2:0; value.required_consumers_closed=value.required_consumers_total; value.consumer_unblocks=value.required_consumers_total; value.parent_readiness_transitions=family=="shared"; value.parent_reenqueue_events=family=="shared"; value.parent_agenda_items_created=family=="shared"; value.parent_agenda_items_selected=family=="shared"; value.root_obligations_created=family=="shared"; value.root_verifications=family=="shared"; value.root_discharges=family=="shared"; value.raw_proved=1; value.exact_match=true; value.causal_valid=true; value.mechanism_activation=family=="shared"; value.root_target_proved=family=="shared"; value.causal_root_target_proved=family=="shared"; value.ablation_necessary=true; value.epistemically_safe=true; value.checkpoint_round_trip=true; value.checkpoint_semantic_equal=true; value.checkpoint_tamper_rejected=true; value.replay_match=true; value.freshness_valid=true; value.integrity_valid=true; value.honesty_valid=true; value.consumer_ids={"consumer-a","consumer-b"}; value.trace=valid_trace(); return value;
 }
 
 void roundtrip_tests(Checks& checks) {
@@ -243,7 +243,7 @@ void roundtrip_tests(Checks& checks) {
   std::string error; const auto m2=parse_manifest(serialize(manifest),&error); checks.check(m2&&*m2==manifest,"manifest strict typed round-trip"); checks.check(m2&&parse_manifest(serialize(*m2),nullptr)==m2,"manifest second reconstruction round-trip");
   Freeze freeze; freeze.production_commit=manifest.production_commit; freeze.production_tree=manifest.production_tree; freeze.parent_commit="parent"; freeze.production_source_digest="v3.8e-production"; freeze.manifest_digest="manifest"; freeze.attempt9_manifest_digest="MUST_NOT_REUSE"; freeze.atlas_snapshot="v3.8e-atlas"; freeze.lean_version="Lean 4.33.0"; const auto f2=parse_freeze(serialize(freeze),&error); checks.check(f2&&*f2==freeze,"freeze strict typed round-trip"); checks.check(f2&&parse_freeze(serialize(*f2),nullptr)==f2,"freeze second reconstruction round-trip");
   const auto sample=sample_case(1); const auto c2=parse_case(serialize(sample),&error); checks.check(c2&&*c2==sample,"case ledger strict typed round-trip"); checks.check(c2&&parse_case(serialize(*c2),nullptr)==c2,"case ledger second reconstruction round-trip");
-  CaseLedger ledger; ledger.production_commit=manifest.production_commit; ledger.production_tree=manifest.production_tree; ledger.records={sample, sample_case(2,"direct")}; const auto l2=parse_ledger(serialize(ledger),&error); checks.check(l2&&*l2==ledger,"case ledger envelope strict typed round-trip"); checks.check(l2&&parse_ledger(serialize(*l2),nullptr)==l2,"case ledger second reconstruction round-trip");
+  CaseLedger ledger; ledger.production_commit=manifest.production_commit; ledger.production_tree=manifest.production_tree; ledger.shared_activation=1; ledger.shared_consumers_closed=1; ledger.shared_causal_order_valid=1; ledger.shared_root_target_proved=1; ledger.shared_causal_root_target_proved=1; ledger.records={sample, sample_case(2,"direct")}; const auto l2=parse_ledger(serialize(ledger),&error); checks.check(l2&&*l2==ledger,"case ledger envelope strict typed round-trip"); checks.check(l2&&parse_ledger(serialize(*l2),nullptr)==l2,"case ledger second reconstruction round-trip");
   const auto agg=aggregate_cases({sample}); const auto a2=parse_aggregate(serialize(agg),&error); checks.check(a2&&*a2==agg,"aggregate strict typed round-trip"); checks.check(a2&&parse_aggregate(serialize(*a2),nullptr)==a2,"aggregate second reconstruction round-trip");
   for(const auto& required : {"case_id","family","exact_match","honesty_valid","trace"}) { auto text=serialize(sample); const auto p=text.find(std::string("\"")+required+"\""); if(p!=std::string::npos){const auto colon=text.find(':',p); const auto end=text.find(',',colon); text.erase(p,end==std::string::npos?text.size()-p:end-p); checks.check(!parse_case(text,nullptr),std::string("missing required field rejected: ")+required);} }
   checks.check(!Json::parse("{\"x\":1,\"x\":2}").has_value(),"duplicate JSON keys rejected"); checks.check(!Json::parse("{\"x\":1,}").has_value(),"trailing JSON comma rejected"); checks.check(!Json::parse("{\"x\":1}garbage").has_value(),"trailing JSON rejected"); checks.check(!Json::parse("{\"x\":-1}").has_value(),"negative count rejected");
@@ -266,12 +266,49 @@ void causal_tests(Checks& checks) {
 
 void aggregation_and_scorer_tests(Checks& checks) {
   std::vector<CaseRecord> six; for(std::size_t i=0;i<72;++i)six.push_back(sample_case(i,i<6?"shared":"family-"+std::to_string(i%11)));
-  auto a=aggregate_cases(six); checks.check(a.total_cases==72&&a.shared_total==6,"aggregation keeps 6 shared cases separate from 66 nonshared"); const auto shared_family=std::find_if(a.families.begin(),a.families.end(),[](const auto&f){return f.family=="shared";}); checks.check(shared_family!=a.families.end()&&shared_family->total==6,"family-local totals are not global substitutions");
+  const auto a=aggregate_cases(six);
+  checks.check(a.total_cases==72&&a.shared_total==6,"aggregation keeps 6 shared cases separate from 66 nonshared");
+  checks.check(a.shared_activation==6&&a.shared_consumers_closed==6&&a.shared_causal_order_valid==6&&
+               a.shared_root_target_proved==6&&a.shared_causal_root_target_proved==6,
+               "aggregation keeps all five shared metrics distinct");
+  const auto shared_family=std::find_if(a.families.begin(),a.families.end(),[](const auto&f){return f.family=="shared";});
+  checks.check(shared_family!=a.families.end()&&shared_family->total==6,"family-local totals are not global substitutions");
   for(const auto count : {std::size_t{3},std::size_t{0},std::size_t{72}}){auto values=six; if(count==3)for(std::size_t i=3;i<6;++i)values[i].required_consumers_total=0; if(count==0)for(auto&v:values)v.required_consumers_total=0; if(count==72)for(auto&v:values)v.required_consumers_total=2; const auto x=aggregate_cases(values); checks.check(x.shared_total==count,"shared aggregation scenario exact count");}
-  for(const auto decision : {"READY","GENERALIZATION_WEAK","BLOCKED"}) {auto x=a;x.release_decision=decision;x.infrastructure_valid=std::string(decision)!="BLOCKED";checks.check(x.release_decision==decision,"scorer consumes reconstructed aggregate only");}
-  auto bad=a;bad.integrity_failures=1;bad.infrastructure_valid=false;bad.release_decision="BLOCKED";checks.check(bad.release_decision=="BLOCKED","integrity corruption blocks release"); bad.honesty_failures=1;bad.release_decision="BLOCKED";checks.check(bad.release_decision=="BLOCKED","honesty corruption blocks release"); bad.replay_matches=0;bad.release_decision="BLOCKED";checks.check(bad.release_decision=="BLOCKED","replay corruption blocks release"); checks.check(complete_aggregate(a),"aggregate completeness validator accepts complete typed aggregate"); checks.check(!complete_aggregate(Aggregate{}),"aggregate completeness validator rejects missing family report");
-  checks.check(score_release(a)=="READY","scorer matrix A READY"); auto weak=a;weak.shared_activated=0;checks.check(score_release(weak)=="GENERALIZATION_WEAK","scorer matrix B shared weak"); auto direct=sample_case(700,"direct");direct.required_consumers_total=0;direct.mechanism_activation=false;direct.exact_match=false;auto direct_aggregate=aggregate_cases({direct});checks.check(score_release(direct_aggregate)=="BLOCKED","scorer matrix C direct below threshold");
-  auto d=a;d.integrity_failures=1;checks.check(score_release(d)=="BLOCKED","scorer matrix D integrity nonzero"); auto e=a;e.replay_matches=0;checks.check(score_release(e)=="BLOCKED","scorer matrix E replay mismatch"); auto f=a;f.false_trust=1;checks.check(score_release(f)=="BLOCKED","scorer matrix F false trust"); auto g=a;g.honesty_failures=1;checks.check(score_release(g)=="BLOCKED","scorer matrix G honesty below threshold"); auto h=a;h.infrastructure_valid=false;checks.check(score_release(h)=="BLOCKED","scorer matrix H infrastructure invalid");
+  checks.check(complete_aggregate(a),"aggregate completeness validator accepts complete typed aggregate");
+  checks.check(!complete_aggregate(Aggregate{}),"aggregate completeness validator rejects missing family report");
+
+  const auto matrix = [&](std::size_t activation, std::size_t consumers, std::size_t order,
+                          std::size_t root, std::size_t causal_root) {
+    auto value=a;
+    value.shared_activation=activation;
+    value.shared_consumers_closed=consumers;
+    value.shared_causal_order_valid=order;
+    value.shared_root_target_proved=root;
+    value.shared_causal_root_target_proved=causal_root;
+    value.infrastructure_valid=true;
+    return value;
+  };
+  checks.check(score_release(matrix(6,6,6,6,6))=="READY","scorer matrix A: all shared gates and causal root threshold pass");
+  checks.check(score_release(matrix(6,6,6,6,0))=="GENERALIZATION_WEAK","scorer matrix B: activation cannot substitute for causal root proof");
+  checks.check(score_release(matrix(6,6,0,6,0))=="GENERALIZATION_WEAK","scorer matrix C: raw root proof without causal order is weak");
+  checks.check(score_release(matrix(2,6,4,4,4))=="INFRASTRUCTURE_INVALID","scorer matrix D: consumers/root exceed activation");
+  checks.check(score_release(matrix(6,3,6,3,3))=="GENERALIZATION_WEAK","scorer matrix E: incomplete consumer closure is not release");
+  checks.check(score_release(matrix(6,6,6,6,3))=="READY","scorer matrix F: causal root threshold passes at exactly 3/6");
+  checks.check(score_release(matrix(6,6,6,2,2))=="GENERALIZATION_WEAK","scorer matrix G: causal root proof below threshold");
+  checks.check(score_release(matrix(6,6,6,2,3))=="INFRASTRUCTURE_INVALID","causal root proof cannot exceed raw root proof");
+  checks.check(score_release(matrix(6,6,2,3,3))=="INFRASTRUCTURE_INVALID","causal root proof cannot exceed causal-order validity");
+  checks.check(score_release(matrix(6,2,6,4,3))=="INFRASTRUCTURE_INVALID","raw root proof cannot exceed consumer closure");
+
+  const auto attempt7 = matrix(6,6,6,0,0);
+  checks.check("V3_9_BLOCKED_"+score_release(attempt7)=="V3_9_BLOCKED_GENERALIZATION_WEAK","historical Attempt-7-shaped contract remains weak");
+  const auto attempt9 = matrix(6,6,6,6,6);
+  checks.check(score_release(attempt9)=="READY","historical Attempt-9-shaped contract is ready when other gates pass");
+
+  auto bad=a;bad.integrity_failures=1;bad.infrastructure_valid=false;checks.check(score_release(bad)=="BLOCKED","integrity corruption blocks release");
+  bad=a;bad.honesty_failures=1;bad.infrastructure_valid=false;checks.check(score_release(bad)=="BLOCKED","honesty corruption blocks release");
+  bad=a;bad.replay_matches=0;bad.infrastructure_valid=false;checks.check(score_release(bad)=="BLOCKED","replay corruption blocks release");
+  auto direct=sample_case(700,"direct");direct.required_consumers_total=0;direct.mechanism_activation=false;direct.exact_match=false;
+  checks.check(score_release(aggregate_cases({direct}))=="BLOCKED","direct below threshold remains blocked");
 }
 
 void production_smokes(Checks& checks) {
@@ -288,8 +325,19 @@ void production_smokes(Checks& checks) {
 }
 
 void artifact_consistency_tests(Checks& checks) {
-  const auto record=sample_case(999); const auto agg=aggregate_cases({record}); CaseLedger ledger_value; ledger_value.production_commit=agg.production_commit; ledger_value.production_tree=agg.production_tree; ledger_value.records={record}; const auto ledger=parse_ledger(ledger_json(ledger_value),nullptr); const auto parsed=parse_aggregate(aggregate_report_json(agg),nullptr);
-  checks.check(ledger&&parsed,"ledger and aggregate are reconstructed before reporting"); checks.check(parsed&&parsed->total_cases==1,"JSON displayed total comes from typed aggregate"); const auto markdown=aggregate_report_markdown(agg); checks.check(markdown.find("- total cases: 1")!=std::string::npos,"Markdown writer displays typed aggregate metric"); checks.check(markdown.find("- shared total/activated/ordered/checkpointed/root-verified: 1/1/1/1/1")!=std::string::npos,"Markdown writer displays shared aggregate metric"); checks.check(ledger&&ledger->records.front()==record,"ledger writer contains the same typed case");
+  const auto record=sample_case(999); const auto agg=aggregate_cases({record}); CaseLedger ledger_value; ledger_value.production_commit=agg.production_commit; ledger_value.production_tree=agg.production_tree; ledger_value.shared_activation=agg.shared_activation; ledger_value.shared_consumers_closed=agg.shared_consumers_closed; ledger_value.shared_causal_order_valid=agg.shared_causal_order_valid; ledger_value.shared_root_target_proved=agg.shared_root_target_proved; ledger_value.shared_causal_root_target_proved=agg.shared_causal_root_target_proved; ledger_value.records={record}; const auto ledger_text=ledger_json(ledger_value); const auto ledger=parse_ledger(ledger_text,nullptr); const auto parsed=parse_aggregate(aggregate_report_json(agg),nullptr);
+  const auto aggregate_json=aggregate_report_json(agg);
+  checks.check(ledger&&parsed,"ledger and aggregate are reconstructed before reporting"); checks.check(parsed&&parsed->total_cases==1,"JSON displayed total comes from typed aggregate");
+  for(const auto& key : {"shared_activation","shared_consumers_closed","shared_causal_order_valid","shared_root_target_proved","shared_causal_root_target_proved"}) {
+    checks.check(ledger_text.find(std::string("\"")+key+"\"")!=std::string::npos,std::string("ledger JSON displays typed metric: ")+key);
+    checks.check(aggregate_json.find(std::string("\"")+key+"\"")!=std::string::npos,std::string("aggregate JSON displays typed metric: ")+key);
+  }
+  const auto markdown=aggregate_report_markdown(agg); checks.check(markdown.find("- total cases: 1")!=std::string::npos,"Markdown writer displays typed aggregate metric");
+  checks.check(markdown.find("- shared activation: 1")!=std::string::npos&&markdown.find("- shared consumers closed: 1")!=std::string::npos&&
+               markdown.find("- shared causal-order valid: 1")!=std::string::npos&&markdown.find("- shared raw root target proved: 1")!=std::string::npos&&
+               markdown.find("- shared causal root target proved: 1")!=std::string::npos,"Markdown displays all five shared metrics separately");
+  checks.check(markdown.find("causal root target proved >= 3/6")!=std::string::npos&&markdown.find("not activation")!=std::string::npos,"Markdown names causal root proof as release threshold");
+  checks.check(ledger&&ledger->records.front()==record,"ledger writer contains the same typed case");
   auto wrong=agg;wrong.shared_total=72;checks.check(wrong.shared_total!=agg.shared_total,"cross-artifact mismatch is detectable"); wrong=agg;wrong.causal_order_failures=1;checks.check(!wrong.infrastructure_valid||wrong.causal_order_failures!=0,"causal mismatch cannot pass integrity");
   checks.check(parse_case(serialize(record),nullptr).has_value(),"case ledger JSON validates"); checks.check(parse_aggregate(aggregate_report_json(agg),nullptr).has_value(),"aggregate JSON validates");
 }

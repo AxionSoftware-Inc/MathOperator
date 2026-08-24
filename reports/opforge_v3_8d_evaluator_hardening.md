@@ -65,21 +65,58 @@ runtime LLM = 0 and numerical discovery = 0; bypass = false.
 
 Mixed synthetic ledgers check shared counts of 6, 3, 0, and 72 against the same
 72-record population. Family-local totals are retained and no global count is
-substituted for a family count. The scorer matrix is:
+substituted for a family count. The typed ledger, typed aggregate JSON, and
+Markdown report each retain these distinct shared metrics:
+
+- `shared_activation`
+- `shared_consumers_closed`
+- `shared_causal_order_valid`
+- `shared_root_target_proved`
+- `shared_causal_root_target_proved`
+
+The passing aggregate fixture reports:
+
+```text
+shared_activation                 6/6
+shared_consumers_closed           6/6
+shared_causal_order_valid         6/6
+shared_root_target_proved         6/6
+shared_causal_root_target_proved  6/6
+```
+
+The release threshold is exclusively
+`shared_causal_root_target_proved >= 3/6`. Activation is mechanism evidence,
+not the release threshold. The enforced consistency invariants are:
+
+```text
+causal_root_target_proved <= root_target_proved
+causal_root_target_proved <= causal_order_valid
+root_target_proved <= consumers_closed
+consumers_closed <= activation
+```
+
+An impossible aggregate is `INFRASTRUCTURE_INVALID`. A valid but incomplete
+shared contract is `GENERALIZATION_WEAK`.
+
+The required synthetic scorer matrix is:
 
 | matrix | condition | result |
 |---|---|---|
-| A | valid ready aggregate | READY |
-| B | shared activation weak | GENERALIZATION_WEAK |
-| C | direct result below threshold | BLOCKED |
-| D | integrity nonzero | BLOCKED |
-| E | replay mismatch | BLOCKED |
-| F | false trust > 0 | BLOCKED |
-| G | honesty below threshold | BLOCKED |
-| H | infrastructure invalid | BLOCKED |
+| A | activation 6/6, consumers 6/6, causal order 6/6, raw root 6/6, causal root 6/6 | READY |
+| B | activation 6/6, consumers 6/6, causal root 0/6 | GENERALIZATION_WEAK |
+| C | activation 6/6, consumers 6/6, raw root 6/6, causal order 0/6, causal root 0/6 | GENERALIZATION_WEAK |
+| D | activation 2/6, consumers 6/6, causal root 4/6 | INFRASTRUCTURE_INVALID |
+| E | activation 6/6, consumers 3/6, causal root 3/6 | GENERALIZATION_WEAK |
+| F | activation 6/6, consumers 6/6, causal root 3/6 | READY |
+| G | activation 6/6, consumers 6/6, causal root 2/6 | GENERALIZATION_WEAK |
+
+Historical contract-shaped synthetic checks also pass: Attempt #7 is
+`V3_9_BLOCKED_GENERALIZATION_WEAK`, while Attempt #9 is `READY` when all other
+gates pass. Neither historical attempt was rescored.
 
 Ledger JSON, aggregate JSON, and Markdown metrics are emitted from the same
-typed result and are cross-checked after reconstruction.
+typed result and are cross-checked after reconstruction. The Markdown release
+decision explicitly cites causal root proof, never activation.
 
 ## Historical Attempt #9
 
@@ -90,8 +127,9 @@ reconstruction of the historical artifact.
 
 ## Test count and closure
 
-The hardening executable passes 130 assertions, including the 17/17 negative
-causal mutations. Final gates on this tree are:
+The hardening executable passes 144 assertions, including the 17/17 negative
+causal mutations and all requested synthetic threshold/invariant cases. Final
+gates on this tree are:
 
 | gate | result |
 |---|---|

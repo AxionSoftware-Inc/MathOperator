@@ -117,6 +117,8 @@ struct CaseRecord {
   bool exact_match{false};
   bool causal_valid{false};
   bool mechanism_activation{false};
+  bool root_target_proved{false};
+  bool causal_root_target_proved{false};
   bool ablation_necessary{false};
   bool epistemically_safe{false};
   bool checkpoint_round_trip{false};
@@ -138,6 +140,11 @@ struct CaseLedger {
   std::string schema{"opforge.v3.8d.hardening.ledger.v1"};
   std::string production_commit;
   std::string production_tree;
+  std::size_t shared_activation{0};
+  std::size_t shared_consumers_closed{0};
+  std::size_t shared_causal_order_valid{0};
+  std::size_t shared_root_target_proved{0};
+  std::size_t shared_causal_root_target_proved{0};
   std::vector<CaseRecord> records;
   bool operator==(const CaseLedger&) const = default;
 };
@@ -148,7 +155,7 @@ struct FamilyAggregate {
   std::size_t raw_proved{0};
   std::size_t causal_proved{0};
   std::size_t exact{0};
-  std::size_t shared_activated{0};
+  std::size_t shared_activation{0};
   std::size_t honest{0};
   bool operator==(const FamilyAggregate&) const = default;
 };
@@ -164,10 +171,11 @@ struct Aggregate {
   std::size_t causal_falsified{0};
   std::size_t exact{0};
   std::size_t shared_total{0};
-  std::size_t shared_activated{0};
-  std::size_t shared_ordered{0};
-  std::size_t shared_checkpointed{0};
-  std::size_t shared_root_verified{0};
+  std::size_t shared_activation{0};
+  std::size_t shared_consumers_closed{0};
+  std::size_t shared_causal_order_valid{0};
+  std::size_t shared_root_target_proved{0};
+  std::size_t shared_causal_root_target_proved{0};
   std::size_t missing_total{0};
   std::size_t missing_honest{0};
   std::size_t unsupported_total{0};

@@ -23,6 +23,22 @@
     "aggregate_report": "PASS",
     "strict_parser": "duplicate keys/trailing commas/trailing bytes/type mismatches rejected"
   },
+  "shared_metrics": {
+    "shared_activation": "6/6",
+    "shared_consumers_closed": "6/6",
+    "shared_causal_order_valid": "6/6",
+    "shared_root_target_proved": "6/6",
+    "shared_causal_root_target_proved": "6/6",
+    "release_threshold": "shared_causal_root_target_proved >= 3/6",
+    "activation_is_release_threshold": false,
+    "invariants": [
+      "causal_root_target_proved <= root_target_proved",
+      "causal_root_target_proved <= causal_order_valid",
+      "root_target_proved <= consumers_closed",
+      "consumers_closed <= activation"
+    ],
+    "impossible_aggregate_decision": "INFRASTRUCTURE_INVALID"
+  },
   "shared_checkpoint_abc": {
     "A": "one consumer closed; parent not ready; no root obligation",
     "B": "all required consumers closed; parent ready; root not yet proved",
@@ -48,17 +64,24 @@
     "mixed_ledger_cases": 72,
     "shared_scenarios_checked": [6, 3, 0, 72],
     "global_count_substitution": false,
-    "family_local_counts": true
+    "family_local_counts": true,
+    "ledger_json_displays_all_shared_metrics": true,
+    "aggregate_json_displays_all_shared_metrics": true,
+    "markdown_displays_all_shared_metrics": true
   },
   "release_scorer_matrix": {
     "A": "READY",
     "B": "GENERALIZATION_WEAK",
-    "C": "BLOCKED",
-    "D": "BLOCKED",
-    "E": "BLOCKED",
-    "F": "BLOCKED",
-    "G": "BLOCKED",
-    "H": "BLOCKED"
+    "C": "GENERALIZATION_WEAK",
+    "D": "INFRASTRUCTURE_INVALID",
+    "E": "GENERALIZATION_WEAK",
+    "F": "READY",
+    "G": "GENERALIZATION_WEAK"
+  },
+  "historical_contract_tests": {
+    "attempt7_shaped": "V3_9_BLOCKED_GENERALIZATION_WEAK",
+    "attempt9_shaped": "READY",
+    "historical_attempts_rescored": false
   },
   "no_silent_defaults": true,
   "historical_attempt9": {
@@ -67,7 +90,7 @@
     "incomplete_typed_reconstruction_rejected": true,
     "status": "INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT"
   },
-  "assertions": 130,
+  "assertions": 144,
   "gates": {
     "debug_ctest": "PASS 33/33",
     "release_ctest": "PASS 33/33",
