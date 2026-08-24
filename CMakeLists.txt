@@ -145,6 +145,13 @@ if(OPFORGE_BUILD_TESTS)
                  evaluation/v3_8d_attempt5/attempt5.cpp)
   target_include_directories(opforge_v3_8d_attempt6_harness PRIVATE evaluation/v3_8d_attempt6 evaluation/v3_8d_attempt5)
   target_link_libraries(opforge_v3_8d_attempt6_harness PRIVATE opforge_core)
+  add_executable(opforge_v3_8d_attempt7_harness
+                 evaluation/v3_8d_attempt7/main.cpp
+                 evaluation/v3_8d_attempt7/attempt7.cpp
+                 evaluation/v3_8d_attempt6/attempt6.cpp
+                 evaluation/v3_8d_attempt5/attempt5.cpp)
+  target_include_directories(opforge_v3_8d_attempt7_harness PRIVATE evaluation/v3_8d_attempt7 evaluation/v3_8d_attempt6 evaluation/v3_8d_attempt5)
+  target_link_libraries(opforge_v3_8d_attempt7_harness PRIVATE opforge_core)
   add_test(NAME opforge_verification_tests COMMAND opforge_verification_tests)
   add_test(NAME opforge_utility_tests COMMAND opforge_utility_tests)
   add_test(NAME opforge_generation_tests COMMAND opforge_generation_tests)
