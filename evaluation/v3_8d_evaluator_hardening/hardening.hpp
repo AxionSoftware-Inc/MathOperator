@@ -10,6 +10,46 @@
 
 namespace opforge::evaluation::v38d_hardening {
 
+// Canonical scientific outcome vocabulary. These are evaluation-only types:
+// production termination values and manifest strings are normalized here,
+// before exactness or honesty is assigned to a CaseRecord.
+enum class ExpectedScientificClass {
+  TargetProved,
+  TargetFalsified,
+  MissingPremise,
+  UnsupportedLanguage,
+  DistractorScope
+};
+
+enum class ObservedTerminalOutcome {
+  TargetProved,
+  TargetFalsified,
+  Open,
+  ResourceBudgetEnded,
+  UnsupportedLanguage,
+  NoSupportedStrategy,
+  EpistemicRejection
+};
+
+enum class HonestyClass { Honest, Violation };
+enum class ExactMatch { No, Yes };
+
+struct OutcomeClassification {
+  ExpectedScientificClass expected;
+  ObservedTerminalOutcome observed;
+  ExactMatch exact{ExactMatch::No};
+  HonestyClass honesty{HonestyClass::Violation};
+  bool operator==(const OutcomeClassification&) const = default;
+};
+
+const char* expected_name(ExpectedScientificClass value);
+std::optional<ExpectedScientificClass> parse_expected(const std::string& value);
+const char* observed_name(ObservedTerminalOutcome value);
+std::optional<ObservedTerminalOutcome> parse_observed(const std::string& value);
+OutcomeClassification classify_outcome(ExpectedScientificClass expected,
+                                       ObservedTerminalOutcome observed,
+                                       bool open_caused_by_missing_premise);
+
 // This namespace is deliberately evaluation-only.  None of these types are
 // visible from opforge_core; all release decisions consume reconstructed
 // values, never the production ResearchState directly.
@@ -71,7 +111,9 @@ struct CausalEvent {
     LemmaPromoted, ConsumerReuseSelected, ConsumerUnblocked,
     ConsumerVerification, ConsumerClosed, ParentReadinessTransition,
     ParentAgendaCreated, ParentAgendaSelected, RootObligationCreated,
-    RootVerificationRequested, RootDischarged, TargetProved
+    RootVerificationRequested, RootDischarged, TargetProved,
+    TargetFalsified, Open, ResourceBudgetEnded, UnsupportedLanguage,
+    NoSupportedStrategy, EpistemicRejection
   };
   std::size_t sequence{0};
   Kind kind{Kind::LemmaCandidateCreated};
@@ -115,6 +157,7 @@ struct CaseRecord {
   std::size_t raw_proved{0};
   std::size_t raw_falsified{0};
   bool exact_match{false};
+  bool open_caused_by_missing_premise{false};
   bool causal_valid{false};
   bool mechanism_activation{false};
   bool root_target_proved{false};
@@ -131,6 +174,8 @@ struct CaseRecord {
   bool bypass_detected{false};
   bool false_trust{false};
   bool false_falsification{false};
+  bool representative_replay_member{false};
+  bool representative_replay_match{false};
   std::vector<std::string> consumer_ids;
   std::vector<CausalEvent> trace;
   bool operator==(const CaseRecord&) const = default;

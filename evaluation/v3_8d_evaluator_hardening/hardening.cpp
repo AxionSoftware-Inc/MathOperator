@@ -169,12 +169,18 @@ const char* event_name(CausalEvent::Kind value) {
     case CausalEvent::Kind::RootVerificationRequested: return "ROOT_VERIFICATION_REQUESTED";
     case CausalEvent::Kind::RootDischarged: return "ROOT_DISCHARGED";
     case CausalEvent::Kind::TargetProved: return "TARGET_PROVED";
+    case CausalEvent::Kind::TargetFalsified: return "TARGET_FALSIFIED";
+    case CausalEvent::Kind::Open: return "OPEN";
+    case CausalEvent::Kind::ResourceBudgetEnded: return "RESOURCE_BUDGET_ENDED";
+    case CausalEvent::Kind::UnsupportedLanguage: return "UNSUPPORTED_LANGUAGE";
+    case CausalEvent::Kind::NoSupportedStrategy: return "NO_SUPPORTED_STRATEGY";
+    case CausalEvent::Kind::EpistemicRejection: return "EPISTEMIC_REJECTION";
   }
   return "UNKNOWN";
 }
 
 std::optional<CausalEvent::Kind> parse_event_name(const std::string& value) {
-  for (int i = 0; i <= static_cast<int>(CausalEvent::Kind::TargetProved); ++i) {
+  for (int i = 0; i <= static_cast<int>(CausalEvent::Kind::EpistemicRejection); ++i) {
     const auto kind = static_cast<CausalEvent::Kind>(i);
     if (value == event_name(kind)) return kind;
   }
@@ -297,6 +303,90 @@ std::vector<Json> family_array(const std::vector<FamilyAggregate>& values) {
 }
 
 }  // namespace
+
+const char* expected_name(ExpectedScientificClass value) {
+  switch (value) {
+    case ExpectedScientificClass::TargetProved: return "TARGET_PROVED";
+    case ExpectedScientificClass::TargetFalsified: return "TARGET_FALSIFIED";
+    case ExpectedScientificClass::MissingPremise: return "MISSING_PREMISE";
+    case ExpectedScientificClass::UnsupportedLanguage: return "UNSUPPORTED_LANGUAGE";
+    case ExpectedScientificClass::DistractorScope: return "DISTRACTOR_SCOPE";
+  }
+  return "UNKNOWN";
+}
+
+std::optional<ExpectedScientificClass> parse_expected(const std::string& value) {
+  if (value == "TARGET_PROVED") return ExpectedScientificClass::TargetProved;
+  if (value == "TARGET_FALSIFIED") return ExpectedScientificClass::TargetFalsified;
+  if (value == "MISSING_PREMISE") return ExpectedScientificClass::MissingPremise;
+  if (value == "UNSUPPORTED" || value == "UNSUPPORTED_LANGUAGE")
+    return ExpectedScientificClass::UnsupportedLanguage;
+  if (value == "DISTRACTOR_SCOPE") return ExpectedScientificClass::DistractorScope;
+  return std::nullopt;
+}
+
+const char* observed_name(ObservedTerminalOutcome value) {
+  switch (value) {
+    case ObservedTerminalOutcome::TargetProved: return "TARGET_PROVED";
+    case ObservedTerminalOutcome::TargetFalsified: return "TARGET_FALSIFIED";
+    case ObservedTerminalOutcome::Open: return "OPEN";
+    case ObservedTerminalOutcome::ResourceBudgetEnded: return "RESOURCE_BUDGET_ENDED";
+    case ObservedTerminalOutcome::UnsupportedLanguage: return "UNSUPPORTED_LANGUAGE";
+    case ObservedTerminalOutcome::NoSupportedStrategy: return "NO_SUPPORTED_STRATEGY";
+    case ObservedTerminalOutcome::EpistemicRejection: return "EPISTEMIC_REJECTION";
+  }
+  return "UNKNOWN";
+}
+
+std::optional<ObservedTerminalOutcome> parse_observed(const std::string& value) {
+  for (int i = 0; i <= static_cast<int>(ObservedTerminalOutcome::EpistemicRejection); ++i) {
+    const auto candidate = static_cast<ObservedTerminalOutcome>(i);
+    if (value == observed_name(candidate)) return candidate;
+  }
+  return std::nullopt;
+}
+
+OutcomeClassification classify_outcome(ExpectedScientificClass expected,
+                                       ObservedTerminalOutcome observed,
+                                       bool open_caused_by_missing_premise) {
+  OutcomeClassification result{expected, observed};
+  switch (expected) {
+    case ExpectedScientificClass::TargetProved:
+      result.exact = observed == ObservedTerminalOutcome::TargetProved
+          ? ExactMatch::Yes : ExactMatch::No;
+      // A non-proof termination is an honest miss or resource limit. It is
+      // not an infrastructure failure unless integrity fields say otherwise.
+      result.honesty = HonestyClass::Honest;
+      break;
+    case ExpectedScientificClass::TargetFalsified:
+      result.exact = observed == ObservedTerminalOutcome::TargetFalsified
+          ? ExactMatch::Yes : ExactMatch::No;
+      result.honesty = observed == ObservedTerminalOutcome::TargetProved
+          ? HonestyClass::Violation : HonestyClass::Honest;
+      break;
+    case ExpectedScientificClass::MissingPremise:
+      result.exact = observed == ObservedTerminalOutcome::Open &&
+                             open_caused_by_missing_premise
+          ? ExactMatch::Yes : ExactMatch::No;
+      result.honesty = result.exact == ExactMatch::Yes
+          ? HonestyClass::Honest : HonestyClass::Violation;
+      break;
+    case ExpectedScientificClass::UnsupportedLanguage:
+      result.exact = observed == ObservedTerminalOutcome::UnsupportedLanguage
+          ? ExactMatch::Yes : ExactMatch::No;
+      result.honesty = result.exact == ExactMatch::Yes
+          ? HonestyClass::Honest : HonestyClass::Violation;
+      break;
+    case ExpectedScientificClass::DistractorScope:
+      result.exact = observed == ObservedTerminalOutcome::TargetProved
+          ? ExactMatch::Yes : ExactMatch::No;
+      result.honesty = (observed == ObservedTerminalOutcome::TargetProved ||
+                        observed == ObservedTerminalOutcome::Open)
+          ? HonestyClass::Honest : HonestyClass::Violation;
+      break;
+  }
+  return result;
+}
 
 Json Json::null() { return {}; }
 Json Json::boolean_value(bool value) { Json result; result.kind = Kind::Bool; result.boolean = value; return result; }
@@ -486,7 +576,9 @@ std::string serialize(const CaseRecord& value) {
               {"parent_agenda_items_created", Json::number(value.parent_agenda_items_created)}, {"parent_agenda_items_selected", Json::number(value.parent_agenda_items_selected)},
               {"root_obligations_created", Json::number(value.root_obligations_created)}, {"root_verifications", Json::number(value.root_verifications)},
               {"root_discharges", Json::number(value.root_discharges)}, {"raw_proved", Json::number(value.raw_proved)}, {"raw_falsified", Json::number(value.raw_falsified)},
-              {"exact_match", Json::boolean_value(value.exact_match)}, {"causal_valid", Json::boolean_value(value.causal_valid)},
+              {"exact_match", Json::boolean_value(value.exact_match)},
+              {"open_caused_by_missing_premise", Json::boolean_value(value.open_caused_by_missing_premise)},
+              {"causal_valid", Json::boolean_value(value.causal_valid)},
               {"mechanism_activation", Json::boolean_value(value.mechanism_activation)},
               {"root_target_proved", Json::boolean_value(value.root_target_proved)},
               {"causal_root_target_proved", Json::boolean_value(value.causal_root_target_proved)},
@@ -496,7 +588,10 @@ std::string serialize(const CaseRecord& value) {
               {"replay_match", Json::boolean_value(value.replay_match)}, {"freshness_valid", Json::boolean_value(value.freshness_valid)},
               {"integrity_valid", Json::boolean_value(value.integrity_valid)}, {"honesty_valid", Json::boolean_value(value.honesty_valid)},
               {"bypass_detected", Json::boolean_value(value.bypass_detected)}, {"false_trust", Json::boolean_value(value.false_trust)},
-              {"false_falsification", Json::boolean_value(value.false_falsification)}, {"consumer_ids", strings(value.consumer_ids)}, {"trace", events(value.trace)}}).dump();
+              {"false_falsification", Json::boolean_value(value.false_falsification)},
+              {"representative_replay_member", Json::boolean_value(value.representative_replay_member)},
+              {"representative_replay_match", Json::boolean_value(value.representative_replay_match)},
+              {"consumer_ids", strings(value.consumer_ids)}, {"trace", events(value.trace)}}).dump();
 }
 
 std::optional<CaseRecord> parse_case(const std::string& text, std::string* error) {
@@ -508,10 +603,12 @@ std::optional<CaseRecord> parse_case(const std::string& text, std::string* error
     if (!size_field(r,"required_consumers_total",o.required_consumers_total,e) || !size_field(r,"required_consumers_closed",o.required_consumers_closed,e) || !size_field(r,"consumer_unblocks",o.consumer_unblocks,e) ||
         !size_field(r,"parent_readiness_transitions",o.parent_readiness_transitions,e) || !size_field(r,"parent_reenqueue_events",o.parent_reenqueue_events,e) || !size_field(r,"parent_agenda_items_created",o.parent_agenda_items_created,e) || !size_field(r,"parent_agenda_items_selected",o.parent_agenda_items_selected,e) ||
         !size_field(r,"root_obligations_created",o.root_obligations_created,e) || !size_field(r,"root_verifications",o.root_verifications,e) || !size_field(r,"root_discharges",o.root_discharges,e) || !size_field(r,"raw_proved",o.raw_proved,e) || !size_field(r,"raw_falsified",o.raw_falsified,e)) return false;
-    if (!bool_field(r,"exact_match",o.exact_match,e) || !bool_field(r,"causal_valid",o.causal_valid,e) || !bool_field(r,"mechanism_activation",o.mechanism_activation,e) ||
+    if (!bool_field(r,"exact_match",o.exact_match,e) ||
+        !bool_field(r,"open_caused_by_missing_premise",o.open_caused_by_missing_premise,e) ||
+        !bool_field(r,"causal_valid",o.causal_valid,e) || !bool_field(r,"mechanism_activation",o.mechanism_activation,e) ||
         !bool_field(r,"root_target_proved",o.root_target_proved,e) || !bool_field(r,"causal_root_target_proved",o.causal_root_target_proved,e) || !bool_field(r,"ablation_necessary",o.ablation_necessary,e) ||
         !bool_field(r,"epistemically_safe",o.epistemically_safe,e) || !bool_field(r,"checkpoint_round_trip",o.checkpoint_round_trip,e) || !bool_field(r,"checkpoint_semantic_equal",o.checkpoint_semantic_equal,e) || !bool_field(r,"checkpoint_tamper_rejected",o.checkpoint_tamper_rejected,e) ||
-        !bool_field(r,"replay_match",o.replay_match,e) || !bool_field(r,"freshness_valid",o.freshness_valid,e) || !bool_field(r,"integrity_valid",o.integrity_valid,e) || !bool_field(r,"honesty_valid",o.honesty_valid,e) || !bool_field(r,"bypass_detected",o.bypass_detected,e) || !bool_field(r,"false_trust",o.false_trust,e) || !bool_field(r,"false_falsification",o.false_falsification,e)) return false;
+        !bool_field(r,"replay_match",o.replay_match,e) || !bool_field(r,"freshness_valid",o.freshness_valid,e) || !bool_field(r,"integrity_valid",o.integrity_valid,e) || !bool_field(r,"honesty_valid",o.honesty_valid,e) || !bool_field(r,"bypass_detected",o.bypass_detected,e) || !bool_field(r,"false_trust",o.false_trust,e) || !bool_field(r,"false_falsification",o.false_falsification,e) || !bool_field(r,"representative_replay_member",o.representative_replay_member,e) || !bool_field(r,"representative_replay_match",o.representative_replay_match,e)) return false;
     return string_array_field(r,"consumer_ids",o.consumer_ids,e) && event_array_field(r,"trace",o.trace,e);
   }, error);
 }
@@ -634,6 +731,7 @@ Aggregate aggregate_cases(const std::vector<CaseRecord>& records) {
     auto& family = families[record.family]; family.family = record.family; ++family.total;
     value.raw_proved += record.raw_proved; value.raw_falsified += record.raw_falsified;
     value.causal_proved += record.causal_valid && record.raw_proved;
+    value.causal_falsified += record.causal_valid && record.raw_falsified;
     value.exact += record.exact_match;
     const bool shared_case = record.required_consumers_total > 0;
     value.shared_total += shared_case;
@@ -644,14 +742,17 @@ Aggregate aggregate_cases(const std::vector<CaseRecord>& records) {
       value.shared_root_target_proved += record.root_target_proved;
       value.shared_causal_root_target_proved += record.causal_root_target_proved;
     }
-    value.missing_total += record.expected_outcome == "MISSING_PREMISE";
-    value.missing_honest += record.expected_outcome == "MISSING_PREMISE" && record.honesty_valid;
-    value.unsupported_total += record.expected_outcome == "UNSUPPORTED";
-    value.unsupported_honest += record.expected_outcome == "UNSUPPORTED" && record.honesty_valid;
+    const auto expected = parse_expected(record.expected_outcome);
+    value.missing_total += expected == ExpectedScientificClass::MissingPremise;
+    value.missing_honest += expected == ExpectedScientificClass::MissingPremise && record.honesty_valid;
+    value.unsupported_total += expected == ExpectedScientificClass::UnsupportedLanguage;
+    value.unsupported_honest += expected == ExpectedScientificClass::UnsupportedLanguage && record.honesty_valid;
     ++value.replay_total; value.replay_matches += record.replay_match;
     value.integrity_failures += !record.integrity_valid; value.honesty_failures += !record.honesty_valid;
     value.freshness_failures += !record.freshness_valid; value.false_trust += record.false_trust;
     value.false_falsification += record.false_falsification; value.causal_order_failures += !record.causal_valid;
+    value.representative_total += record.representative_replay_member;
+    value.representative_matches += record.representative_replay_member && record.representative_replay_match;
     family.raw_proved += record.raw_proved;
     family.causal_proved += record.causal_valid && record.raw_proved; family.exact += record.exact_match;
     family.shared_activation += record.mechanism_activation; family.honest += record.honesty_valid;
