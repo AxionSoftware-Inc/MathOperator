@@ -1,0 +1,80 @@
+{
+  "schema": "opforge.v3.8d.evaluator-hardening.report.v1",
+  "hardening_scope": "evaluator/test/report infrastructure only",
+  "production_commit": "e4856eecc05686004c2dfa7395bc032300a40ac2",
+  "production_tree": "0fb80e0984c24ac51b693b2fa3966d4264062afd",
+  "production_source_changed": false,
+  "blind_72_case_evaluation_run": false,
+  "attempt10_started": false,
+  "v39_started": false,
+  "typed_architecture": {
+    "evaluated_case": true,
+    "case_ledger": true,
+    "shared_checkpoint_semantic_projection": true,
+    "typed_causal_event": true,
+    "typed_aggregate": true,
+    "release_scorer_input": "reconstructed typed aggregate only",
+    "report_writers_input": "same typed ledger/aggregate result"
+  },
+  "round_trip": {
+    "manifest": "PASS",
+    "freeze": "PASS",
+    "case_ledger": "PASS",
+    "aggregate_report": "PASS",
+    "strict_parser": "duplicate keys/trailing commas/trailing bytes/type mismatches rejected"
+  },
+  "shared_checkpoint_abc": {
+    "A": "one consumer closed; parent not ready; no root obligation",
+    "B": "all required consumers closed; parent ready; root not yet proved",
+    "C": "root obligation materialized; parent ProofPending; root open before verification",
+    "critical_field_tamper": "PASS"
+  },
+  "causal": {
+    "positive_typed_traces": 1,
+    "negative_mutations_executed": 17,
+    "negative_mutations_rejected": 17,
+    "repeated_repair_suppression_distinct_from_cycle_suppression": true,
+    "scorer_or_gold_shortcut": false
+  },
+  "production_smoke": {
+    "excluded_v38e_shared_root_smoke_cases": 1,
+    "fresh_opaque_development_topologies": 3,
+    "solver_visible_target_or_gold_access": false,
+    "bypass": false,
+    "runtime_llm": 0,
+    "numerical_discovery": 0
+  },
+  "aggregation": {
+    "mixed_ledger_cases": 72,
+    "shared_scenarios_checked": [6, 3, 0, 72],
+    "global_count_substitution": false,
+    "family_local_counts": true
+  },
+  "release_scorer_matrix": {
+    "A": "READY",
+    "B": "GENERALIZATION_WEAK",
+    "C": "BLOCKED",
+    "D": "BLOCKED",
+    "E": "BLOCKED",
+    "F": "BLOCKED",
+    "G": "BLOCKED",
+    "H": "BLOCKED"
+  },
+  "no_silent_defaults": true,
+  "historical_attempt9": {
+    "manifest_reused": false,
+    "diagnostic_parse_only": true,
+    "incomplete_typed_reconstruction_rejected": true,
+    "status": "INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT"
+  },
+  "assertions": 130,
+  "gates": {
+    "debug_ctest": "PASS 33/33",
+    "release_ctest": "PASS 33/33",
+    "asan_ubsan_ctest": "PASS 33/33; ASAN_OPTIONS=detect_leaks=0",
+    "lean": "PASS Lean 4.33.0; toolchain leanprover/lean4:v4.33.0; commit d8b18978322de05a8f3dba51ef03cf5461676c17",
+    "git_diff_check": "PASS"
+  },
+  "test_result": "PASS",
+  "verdict": "V3_8D_EVALUATOR_RELEASE_GRADE_HARDENING_DEMONSTRATED"
+}
