@@ -1,0 +1,19 @@
+{
+  "schema": "opforge-v3.8d-attempt10-freeze-v1",
+  "base_commit": "e4856eecc05686004c2dfa7395bc032300a40ac2",
+  "base_tree": "0fb80e0984c24ac51b693b2fa3966d4264062afd",
+  "base_parent": "aa7a5ad4ad52dac8468640bc88af7e11a4455cb4",
+  "evaluator_hardening_commit": "ac0b771a40a3382b486b51f28df15e82d3df8715",
+  "evaluator_hardening_tree": "06693fd6f569bbbd6fd21fbd9d001ee00eee88bf",
+  "manifest_commit": "8c3d24dae7e97679f8af58590a963017cd6b8652",
+  "manifest_tree": "4f2bb2a98ade3512f637622942cb77cdda87c993",
+  "evaluation_binary_sha256": "24dbd4c029f4c78b6f143969dabdf86c2f8228297a414b5211fb716ba6bd1ebe",
+  "generation_seed": "opforge-v3.8d-attempt10-fresh-seed-5e91c7b2-20260824",
+  "manifest_digest": "v3.8d-attempt10-fresh-manifest.174267cd1c5b066b",
+  "production_hash": "v3.8e-production-source.4121733e483e792a2a7b87a7519641af98a89814922ed83bcce2b864b18c3b09",
+  "lean": "Lean 4.33.0 commit d8b18978322de05a8f3dba51ef03cf5461676c17",
+  "solver_entrypoint": "ResearchController::run_autonomous_research",
+  "post_manifest_executable_edits": 0,
+  "production_changes": 0,
+  "evaluator_semantic_changes_after_a2": 0
+}
