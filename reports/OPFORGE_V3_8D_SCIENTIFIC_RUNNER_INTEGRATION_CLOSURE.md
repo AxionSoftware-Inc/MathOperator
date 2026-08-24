@@ -51,8 +51,8 @@ Canonical exactness maps manifest expectations before classification: `UNSUPPORT
 |---|---|
 | frozen production commit | e4856eecc05686004c2dfa7395bc032300a40ac2 |
 | frozen production tree | 0fb80e0984c24ac51b693b2fa3966d4264062afd |
-| runner integration closure commit | UNCOMMITTED |
-| runner integration closure tree | UNCOMMITTED |
+| runner integration closure commit | 6d2f5c462aac9bb3f85613f96e68b4124768c122 |
+| runner integration closure tree | a1efe1ee9493dfe909f8e2e0cd02e2920f1d49b9 |
 | integration assertions | 59 |
 | integration failures | 0 |
 | Debug CTest | 34/34 PASS |
