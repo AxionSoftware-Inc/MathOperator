@@ -1,0 +1,14 @@
+{
+  "schema": "opforge-v3.8d-attempt11-a2-freeze-v1",
+  "base_commit": "e4856eecc05686004c2dfa7395bc032300a40ac2",
+  "base_tree": "0fb80e0984c24ac51b693b2fa3966d4264062afd",
+  "a1_commit": "67198c1268202b03ab57f80b55d8a5afb94106e4",
+  "a1_tree": "9cfa7ecefa8e28b50f3aed3bca4b7ec1cd3b6dd6",
+  "binary_sha256": "545e8a788addb86488eb79aa4e4420d3de25a9e45f96d038da3dcd225410ca54",
+  "generation_seed": "opforge-v3.8d-attempt11-fresh-seed-9c8e2f41-20260825",
+  "manifest_digest": "v3.8d-attempt11-fresh-manifest.bbb280b767c1aacf",
+  "lean": "Lean 4.33.0 commit d8b18978322de05a8f3dba51ef03cf5461676c17",
+  "a1_to_a2_executable_diff": 0,
+  "post_freeze_semantic_edits": 0,
+  "production_changes": 0
+}
