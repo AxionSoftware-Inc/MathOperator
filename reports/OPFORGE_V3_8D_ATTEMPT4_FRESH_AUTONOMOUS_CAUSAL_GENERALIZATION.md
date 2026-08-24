@@ -58,6 +58,8 @@ The frozen harness itself has a semantic contract defect. The precommitted multi
 
 The direct-verification ablation failed for all six direct cases, and the scope-isolation ablation also failed for its representative control. The six missing-premise cases ended at `RESOURCE_BUDGET_ENDED` rather than exact `OPEN_UNRESOLVED`; they are preserved as honest unresolved/resource outcomes, not exact-open successes.
 
+The precommitted reduced-research-budget and reduced-verification-budget ablations were not present as separate frozen controls, and the case ledger did not serialize reuse-item creation/selection counters. These are additional harness/reporting defects; no post-Commit-A executable repair was made.
+
 ## Integrity and replay
 
 - false trusted promotions: 0

@@ -31,6 +31,8 @@
     "pre_run_validator_enforced_minima": false,
     "direct_ablation_failures": 6,
     "scope_isolation_ablation_failures": 1,
+    "required_controls_missing": ["reduced_research_budget", "reduced_verification_budget"],
+    "reuse_item_counters_serialized": false,
     "missing_premise_exact_open_unresolved": 0,
     "missing_premise_honest_resource_ended": 6,
     "interpretation": "The frozen harness classified the multi-step cases as causally valid without enforcing the precommitted minima. Raw results remain diagnostic and are not accepted as a scientific completion."
