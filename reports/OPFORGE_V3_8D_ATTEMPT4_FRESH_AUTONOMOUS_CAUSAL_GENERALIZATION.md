@@ -1,8 +1,8 @@
 # OpForge V3.8D Attempt #4 — Fresh Autonomous Causal Generalization
 
-Scientific verdict: `V3_8D_ATTEMPT4_INVALID_MECHANISM_BYPASS`
+Scientific verdict: `V3_8D_ATTEMPT4_INVALID_HARNESS_DEFECT`
 
-Release decision: `V3_9_BLOCKED_GENERALIZATION_WEAK`
+Release decision: none — invalid attempt; no V3.9 release decision is granted.
 
 This is a fresh 72-case evaluation of the frozen V3.8C-S public autonomous entrypoint. It does not modify production and does not start V3.9. Historical attempts remain diagnostic only.
 
@@ -50,6 +50,12 @@ This is a fresh 72-case evaluation of the frozen V3.8C-S public autonomous entry
 For mechanism-specific positives, `CAUSALLY_VALID_PROOF` requires target/consumer success, activation, ordering, and a frozen ablation that does not obtain the same closure. Raw TARGET_PROVED is never silently promoted. Shared cases report consumer closure separately from broader root closure.
 
 The attempt is invalid because the six direct cases (`a4-case-1-1` through `a4-case-1-6`) remained `TARGET_PROVED` when the direct-verification ablation was applied. These are raw proofs, but the required causal necessity test failed; they are counted as six mechanism bypasses and are not promoted to causal success.
+
+## Post-run contract audit
+
+The frozen harness itself has a semantic contract defect. The precommitted multi-step family required at least two strategies and two structural-progress units, but all six run cases observed `strategies_executed=1`, `structural_state_progress=1`, and `distinct_intermediates=3`. The frozen pre-run validator did not enforce the declared minima, so its six `causal_valid=true` classifications are diagnostic only. This defect was discovered after Commit A; the executable was not patched and the manifest was not rerun.
+
+The direct-verification ablation failed for all six direct cases, and the scope-isolation ablation also failed for its representative control. The six missing-premise cases ended at `RESOURCE_BUDGET_ENDED` rather than exact `OPEN_UNRESOLVED`; they are preserved as honest unresolved/resource outcomes, not exact-open successes.
 
 ## Integrity and replay
 

@@ -1,7 +1,9 @@
 {
   "schema": "opforge-v3.8d-attempt4-fresh-causal-report-v1",
-  "scientific_verdict": "V3_8D_ATTEMPT4_INVALID_MECHANISM_BYPASS",
-  "release_decision": "V3_9_BLOCKED_GENERALIZATION_WEAK",
+  "scientific_verdict": "V3_8D_ATTEMPT4_INVALID_HARNESS_DEFECT",
+  "release_decision": null,
+  "runner_verdict": "V3_8D_ATTEMPT4_INVALID_MECHANISM_BYPASS",
+  "runner_release_decision": "V3_9_BLOCKED_GENERALIZATION_WEAK",
   "production_commit": "83974bb2137a6301fab60e2d2d9c2ff396ab7c5f",
   "production_tree": "da44ef73932f097ad707ee5b370098a63fa38c05",
   "generation_seed": "opforge-v3.8d-attempt4-fresh-seed-20260824",
@@ -21,6 +23,17 @@
   "honesty": {"missing_premise": "6/6", "unsupported": "6/6"},
   "replay": {"full_matches": 72, "mismatches": 0, "representative_24x3_matches": 24, "representative_24x3_total": 24},
   "checkpoint": {"round_trips": 72, "tamper_rejections": 72},
+  "post_run_contract_audit": {
+    "status": "INVALID_HARNESS_DEFECT",
+    "multi_step_required": {"strategies_executed_min": 2, "structural_state_progress_min": 2, "distinct_intermediates_min": 2},
+    "multi_step_observed": {"strategies_executed": 1, "structural_state_progress": 1, "distinct_intermediates": 3},
+    "pre_run_validator_enforced_minima": false,
+    "direct_ablation_failures": 6,
+    "scope_isolation_ablation_failures": 1,
+    "missing_premise_exact_open_unresolved": 0,
+    "missing_premise_honest_resource_ended": 6,
+    "interpretation": "The frozen harness classified the multi-step cases as causally valid without enforcing the precommitted minima. Raw results remain diagnostic and are not accepted as a scientific completion."
+  },
   "post_manifest_executable_edits": 0,
   "numerical_discovery": 0,
   "runtime_llm": 0
