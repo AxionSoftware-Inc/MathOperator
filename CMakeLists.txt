@@ -204,6 +204,17 @@ if(OPFORGE_BUILD_TESTS)
                              evaluation/v3_8d_runner_integration
                              evaluation/v3_8d_evaluator_hardening)
   target_link_libraries(opforge_v3_8d_scientific_runner_integration_tests PRIVATE opforge_core)
+  add_executable(opforge_v3_8d_attempt11_harness
+                 evaluation/v3_8d_attempt11/main.cpp
+                 evaluation/v3_8d_attempt11/attempt11.cpp
+                 evaluation/v3_8d_runner_integration/runner_integration.cpp
+                 evaluation/v3_8d_evaluator_hardening/hardening.cpp
+                 evaluation/v3_8d_evaluator_hardening/tests.cpp)
+  target_include_directories(opforge_v3_8d_attempt11_harness PRIVATE
+                             evaluation/v3_8d_attempt11
+                             evaluation/v3_8d_runner_integration
+                             evaluation/v3_8d_evaluator_hardening)
+  target_link_libraries(opforge_v3_8d_attempt11_harness PRIVATE opforge_core)
   add_test(NAME opforge_verification_tests COMMAND opforge_verification_tests)
   add_test(NAME opforge_utility_tests COMMAND opforge_utility_tests)
   add_test(NAME opforge_generation_tests COMMAND opforge_generation_tests)
@@ -240,6 +251,8 @@ if(OPFORGE_BUILD_TESTS)
   add_test(NAME opforge_v3_8d_evaluator_hardening COMMAND opforge_v3_8d_evaluator_hardening)
   add_test(NAME opforge_v3_8d_scientific_runner_integration
            COMMAND opforge_v3_8d_scientific_runner_integration --self-test)
+  add_test(NAME opforge_v3_8d_attempt11_preflight
+           COMMAND opforge_v3_8d_attempt11_harness --preflight)
   set_tests_properties(opforge_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_semantic_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_quotient_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
@@ -273,5 +286,7 @@ if(OPFORGE_BUILD_TESTS)
   set_tests_properties(opforge_v3_8d_attempt8_harness_smoke PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8d_attempt9_harness_smoke PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8d_scientific_runner_integration
+                       PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(opforge_v3_8d_attempt11_preflight
                        PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 endif()
