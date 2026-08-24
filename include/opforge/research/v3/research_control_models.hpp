@@ -67,6 +67,9 @@ struct ResearchControlPolicy {
   bool detect_cycles{true};
   bool avoid_equivalent_states{true};
   bool retain_abandoned_branches{true};
+  // Opt-in orchestration edge used by the single V3.8C-S autonomous
+  // entrypoint. Historical scheduled controllers keep their prior behavior.
+  bool enable_autonomous_goal_bootstrap{false};
   std::string scope_id{"v3.4-bounded-research"};
   std::uint64_t deterministic_seed{0};
   StrategyPolicy strategy_policy;

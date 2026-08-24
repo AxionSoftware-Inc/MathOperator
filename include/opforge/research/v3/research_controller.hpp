@@ -1,6 +1,7 @@
 #pragma once
 
 #include "opforge/research/v3/research_frontier.hpp"
+#include "opforge/research/v3/autonomous_research.hpp"
 #include "opforge/research/v3/scheduling_episode.hpp"
 #include "opforge/research/v3/verification_repair_episode.hpp"
 #include "opforge/research/v3/strategy_executor.hpp"
@@ -11,6 +12,19 @@ namespace opforge::research::v3 {
 
 class ResearchController {
 public:
+  // Single evaluator-independent production entrypoint.  The caller supplies
+  // only a ResearchProblem and ordinary bounded policies; all lifecycle,
+  // agenda, strategy, verification, and repair setup happens internally.
+  AutonomousResearchResult run_autonomous_research(
+      const ResearchProblem& problem,
+      const AutonomousResearchPolicy& policy = {}) const;
+
+  bool replay_autonomous_research_matches(
+      const ResearchProblem& problem,
+      const AutonomousResearchPolicy& policy,
+      const AutonomousResearchResult& expected,
+      std::string* reason = nullptr) const;
+
   ResearchEpisodeResult run_bounded(const ResearchState& initial_state,
                                     const ResearchControlPolicy& policy = {}) const;
 

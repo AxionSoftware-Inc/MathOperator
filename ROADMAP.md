@@ -810,3 +810,22 @@ theory, learned strategies, numerical discovery, runtime LLM behavior, or a
 new evaluation claim. The original V3.8 cases are diagnostic only after this
 change. The next permitted research step is V3.8B with a new untouched
 manifest; V3.9 remains unopened.
+
+## V3.8C / V3.8C-R / V3.8C-S — Positive closure and autonomous bootstrap remediation
+
+V3.8C demonstrates an evidence-preserving positive closure pipeline, V3.8C-R
+connects recorded verification feedback to bounded repair, and V3.8C-S closes
+the missing `ResearchProblem -> root goal -> agenda/frontier` production edge.
+The accepted V3.8C-S DEVELOPMENT verdict is
+`V3_8C_S_AUTONOMOUS_RESEARCH_BOOTSTRAP_DEMONSTRATED`.
+
+The single public autonomous entrypoint now starts direct verification,
+structural planning/execution, decomposition, auxiliary-lemma promotion/reuse,
+explicit prerequisite scheduling, bounded backtracking, and later repair from
+only a typed problem and bounded policies. Unsupported, blocked, no-strategy,
+no-new-work, and resource-ended outcomes remain explicit and honest. This is
+not new blind evidence and does not authorize V3.9.
+
+After V3.8C-S acceptance, the next permitted evaluation is a new V3.8D Attempt
+#4 with a new seed, case IDs, problem/target canonicals, and manifest. It must
+not reuse or rewrite Attempts #1/#2/#3.

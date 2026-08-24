@@ -129,6 +129,11 @@ ValidationResult ResearchProblemValidator::validate(const ResearchProblem& probl
 
   if (has_forbidden_overlap(problem.knowledge)) invalid("forbidden assumption appears in trusted knowledge");
   if (has_known_open_overlap(problem.knowledge)) invalid("known and unresolved knowledge categories conflict");
+  for (const auto& dependency : problem.knowledge.goal_dependencies) {
+    std::string dependency_reason;
+    if (!dependency.valid_for(problem.context, &dependency_reason))
+      invalid("invalid goal dependency: " + dependency_reason);
+  }
   if (!problem.knowledge.open_obligations.empty() && problem.knowledge.trusted_facts.empty() &&
       problem.knowledge.axioms.empty() && problem.knowledge.derived_trusted_facts.empty()) {
     unknown("open obligations have no trusted knowledge context");

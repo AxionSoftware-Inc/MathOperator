@@ -341,7 +341,28 @@ semantic::ProofObligation make_obligation(const GeneratorContext& context, const
   obligation.target = conjecture.statement;
   obligation.reason = std::move(reason);
   obligation.provenance = conjecture.provenance;
-  obligation.dependency_ids = conjecture.dependencies;
+  // Conjecture dependencies also contain typed operator identities used to
+  // construct the expression. Those are structural inputs, not unproved
+  // premises. Only explicit trusted facts or repository lemmas may block a
+  // proof-obligation agenda item.
+  for (const auto& dependency : conjecture.dependencies) {
+    const auto trusted_fact = [&](const auto& facts) {
+      return std::any_of(facts.begin(), facts.end(), [&](const auto& fact) {
+        return fact.id == dependency &&
+               (fact.status == semantic::EpistemicStatus::StructuralDerivation ||
+                fact.status == semantic::EpistemicStatus::SymbolicVerification ||
+                fact.status == semantic::EpistemicStatus::FormalVerification);
+      });
+    };
+    const auto* lemma = context.state.lemma_repository.find(dependency);
+    if (trusted_fact(context.state.problem.knowledge.axioms) ||
+        trusted_fact(context.state.problem.knowledge.trusted_facts) ||
+        trusted_fact(context.state.problem.knowledge.derived_trusted_facts) ||
+        trusted_fact(context.state.problem.theory.facts) ||
+        (lemma && lemma->trusted && !lemma->invalidated)) {
+      obligation.dependency_ids.push_back(dependency);
+    }
+  }
   obligation.origin_id = conjecture.stable_id;
   obligation.context = context.state.problem.context;
   obligation.regime = context.state.problem.context.active_regime;

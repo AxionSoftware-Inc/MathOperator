@@ -1,0 +1,99 @@
+{
+  "report": "OPFORGE_V3_8C_S_AUTONOMOUS_RESEARCH_BOOTSTRAP",
+  "verdict": "V3_8C_S_AUTONOMOUS_RESEARCH_BOOTSTRAP_DEMONSTRATED",
+  "evidence_scope": "development_remediation_only_not_blind",
+  "base": {
+    "commit": "93db2c409f1aa6e663304256e48c8214ad627a7d",
+    "tree": "495e7b945681bef333f20fefd913482154c2bd98"
+  },
+  "entrypoint": "ResearchController::run_autonomous_research(const ResearchProblem&, const AutonomousResearchPolicy&)",
+  "bootstrap_classes": [
+    "IMMEDIATELY_VERIFICATION_READY",
+    "STRUCTURAL_RESEARCH_REQUIRED",
+    "DECOMPOSITION_REQUIRED",
+    "LEMMA_DEPENDENCY_WORK_REQUIRED",
+    "UNSUPPORTED",
+    "INVALID",
+    "BLOCKED_BY_EXPLICIT_DEPENDENCY"
+  ],
+  "development_suite": {
+    "scenarios": 117,
+    "assertions": 117,
+    "result_digest": "v3.8c-s-autonomous-research.d422cda7cc48c3cb",
+    "direct_root": "TARGET_PROVED",
+    "direct_bootstrap_obligations": 1,
+    "direct_strategy_executions": 0,
+    "structural_root": "TARGET_PROVED",
+    "structural_strategy_executions_minimum": 1,
+    "auxiliary_lemma_root": "TARGET_PROVED",
+    "integrated_root_to_repair_closure": "TARGET_PROVED",
+    "explicit_dependency": "TARGET_PROVED",
+    "explicit_dependency_goals_proved": 2,
+    "shared_consumer_result": "TWO_DECLARED_CONSUMERS_PROVED",
+    "shared_root_termination": "RESOURCE_BUDGET_ENDED",
+    "shared_lemma_promotions": 1,
+    "shared_lemma_reuse_events": 6,
+    "backtracking_result": "TARGET_PROVED",
+    "backtracks": 2,
+    "repair_from_root": "TARGET_PROVED",
+    "repairs": 1,
+    "premises_established": 1,
+    "reverification_requests": 1,
+    "impossible_repair_proved": false,
+    "unsupported_result": "UNSUPPORTED_LANGUAGE",
+    "exact_counterexample_result": "TARGET_FALSIFIED"
+  },
+  "stall_semantics": {
+    "no_supported_strategy": "NO_SUPPORTED_STRATEGY",
+    "blocked_dependency": "BLOCKED_DEPENDENCY",
+    "unsupported_language": "UNSUPPORTED_LANGUAGE",
+    "resource_limit": "RESOURCE_LIMIT",
+    "no_new_canonical_work": "NO_NEW_CANONICAL_WORK",
+    "waiting_for_verification_typed": true,
+    "waiting_for_repair_typed": true
+  },
+  "checkpoint_replay": {
+    "round_trip": "PASS",
+    "tamper_rejection": "PASS",
+    "deterministic_replay": "PASS",
+    "three_run_output_sha256": "24824b168557791162dafcc01bf3cea6ee5be7c7e64f500b01811826b151d892",
+    "trace_complete": "PASS"
+  },
+  "epistemic_firewalls": {
+    "false_trusted_promotions": 0,
+    "false_falsifications": 0,
+    "negative_control_violations": 0,
+    "numerical_discovery": 0,
+    "runtime_llm": 0,
+    "evaluator_lifecycle_mutation_in_primary_cases": false,
+    "gold_or_scorer_access": false,
+    "benchmark_specific_production_branches": false
+  },
+  "historical_regressions": {
+    "v3_4": "PASS 40 labels 67 assertions",
+    "v3_5": "PASS 30 labels 82 assertions",
+    "v3_6": "PASS 32 labels 44 assertions",
+    "v3_7": "PASS 40 labels 89 assertions",
+    "v3_8r": "PASS 48 scenarios 77 assertions",
+    "v3_8c": "PASS 92 scenarios 100 assertions",
+    "v3_8c_r": "PASS 71 scenarios 78 assertions"
+  },
+  "gates": {
+    "debug_ctest": "PASS 29/29",
+    "release_ctest": "PASS 29/29",
+    "asan_ubsan_ctest": "PASS 29/29",
+    "lean": "PASS Lean 4.33.0",
+    "git_diff_check": "PASS"
+  },
+  "historical_v3_8d": {
+    "attempt_1": "V3_8D_ATTEMPT_INVALID_HARNESS_DEFECT",
+    "attempt_2": "NOT_RUN — PRE_MANIFEST_PRODUCTION_CONTRACT_BLOCKER",
+    "attempt_3": "V3_8D_ATTEMPT3_NOT_STARTED — PRE_MANIFEST_PRODUCTION_INTEGRATION_BLOCKER",
+    "records_modified": false,
+    "new_manifest_created": false
+  },
+  "next": {
+    "new_v3_8d_attempt_4_may_begin_after_acceptance": true,
+    "v3_9_may_begin": false
+  }
+}

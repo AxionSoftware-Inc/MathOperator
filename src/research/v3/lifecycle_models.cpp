@@ -99,6 +99,7 @@ std::string ProofPlanRecord::canonical() const {
 const char* to_string(TransitionKind value) {
   switch (value) {
     case TransitionKind::AddSubgoal: return "add_subgoal";
+    case TransitionKind::RecordGoalDependency: return "record_goal_dependency";
     case TransitionKind::RecordStructuralSolution: return "record_structural_solution";
     case TransitionKind::RecordOpenObligation: return "record_open_obligation";
     case TransitionKind::AttachProofPlan: return "attach_proof_plan";

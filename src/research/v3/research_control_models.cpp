@@ -150,7 +150,7 @@ bool ResearchControlPolicy::valid(std::string* reason) const {
 }
 
 std::string ResearchControlPolicy::canonical() const {
-  return list("research_control_policy", {
+  std::vector<std::string> fields = {
       std::to_string(max_research_steps), std::to_string(max_frontier_states),
       std::to_string(max_backtracks), std::to_string(max_strategy_attempts),
       std::to_string(max_conjectures_generated), std::to_string(max_active_goals),
@@ -160,7 +160,10 @@ std::string ResearchControlPolicy::canonical() const {
       avoid_equivalent_states ? "avoid_equivalent_states" : "allow_equivalent_states",
       retain_abandoned_branches ? "retain_abandoned" : "drop_abandoned", scope_id,
       std::to_string(deterministic_seed), strategy_policy.canonical(), selection_policy.canonical(),
-      execution_policy.canonical()}, false);
+      execution_policy.canonical()};
+  if (enable_autonomous_goal_bootstrap)
+    fields.push_back("autonomous_goal_bootstrap_v1");
+  return list("research_control_policy", std::move(fields), false);
 }
 
 std::string ResearchProgressRecord::canonical() const {

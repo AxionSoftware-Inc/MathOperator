@@ -10,6 +10,10 @@ add_library(opforge_core src/atlas/atlas.cpp src/atlas/validation.cpp src/atlas/
 target_sources(opforge_core PRIVATE ${OPFORGE_V3_8R_RELATION_CONTRACT_SOURCE})
 target_sources(opforge_core PRIVATE src/research/v3/verification_dispatch.cpp)
 target_sources(opforge_core PRIVATE src/research/v3/verification_repair_handoff.cpp)
+target_sources(opforge_core PRIVATE
+  src/research/v3/goal_dependency.cpp
+  src/research/v3/goal_bootstrap.cpp
+  src/research/v3/autonomous_research.cpp)
 if(OPFORGE_LEAN_EXECUTABLE)
   target_compile_definitions(opforge_core PUBLIC OPFORGE_LEAN_EXECUTABLE_DEFAULT="${OPFORGE_LEAN_EXECUTABLE}")
 endif()
@@ -86,6 +90,9 @@ if(OPFORGE_BUILD_TESTS)
   add_executable(opforge_v3_8c_r_autonomous_verification_repair_handoff_tests
                  tests/v3_8c_r_autonomous_verification_repair_handoff_tests.cpp)
   target_link_libraries(opforge_v3_8c_r_autonomous_verification_repair_handoff_tests PRIVATE opforge_core)
+  add_executable(opforge_v3_8c_s_autonomous_research_bootstrap_tests
+                 tests/v3_8c_s_autonomous_research_bootstrap_tests.cpp)
+  target_link_libraries(opforge_v3_8c_s_autonomous_research_bootstrap_tests PRIVATE opforge_core)
   add_executable(opforge_v3_8b_harness
                  evaluation/v3_8b/main.cpp
                  evaluation/v3_8b/evaluator.cpp
@@ -146,6 +153,8 @@ if(OPFORGE_BUILD_TESTS)
   add_test(NAME opforge_v3_8c_positive_closure_pipeline_tests COMMAND opforge_v3_8c_positive_closure_pipeline_tests)
   add_test(NAME opforge_v3_8c_r_autonomous_verification_repair_handoff_tests
            COMMAND opforge_v3_8c_r_autonomous_verification_repair_handoff_tests)
+  add_test(NAME opforge_v3_8c_s_autonomous_research_bootstrap_tests
+           COMMAND opforge_v3_8c_s_autonomous_research_bootstrap_tests)
   add_test(NAME opforge_v3_8b_harness_smoke COMMAND opforge_v3_8b_harness_smoke)
   add_test(NAME opforge_v3_8b_attempt2_harness_smoke COMMAND opforge_v3_8b_attempt2_harness_smoke)
   add_test(NAME opforge_v3_8d_harness_smoke COMMAND opforge_v3_8d_harness_smoke --smoke run)
@@ -174,6 +183,7 @@ if(OPFORGE_BUILD_TESTS)
   set_tests_properties(opforge_v3_8r_integration_remediation_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8c_positive_closure_pipeline_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8c_r_autonomous_verification_repair_handoff_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(opforge_v3_8c_s_autonomous_research_bootstrap_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8b_harness_smoke PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8b_attempt2_harness_smoke PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8d_harness_smoke PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})

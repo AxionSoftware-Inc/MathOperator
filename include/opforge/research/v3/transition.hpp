@@ -16,6 +16,7 @@ namespace opforge::research::v3 {
 
 enum class TransitionKind {
   AddSubgoal,
+  RecordGoalDependency,
   RecordStructuralSolution,
   RecordOpenObligation,
   AttachProofPlan,

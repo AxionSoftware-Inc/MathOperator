@@ -35,6 +35,9 @@ public:
   static InitializationResult initialize(const ResearchProblem& problem);
 
   static TransitionResult add_subgoal(const ResearchState& state, GoalRecord goal);
+  static TransitionResult record_goal_dependency(const ResearchState& state,
+                                                 const StableId& goal_id,
+                                                 StableId dependency_id);
   static TransitionResult record_structural_solution(const ResearchState& state,
                                                       const StableId& goal_id,
                                                       std::vector<StableId> evidence_refs);

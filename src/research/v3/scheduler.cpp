@@ -41,6 +41,22 @@ bool contains(const std::vector<StableId>& ids, const StableId& value) {
   return std::find(ids.begin(), ids.end(), value) != ids.end();
 }
 
+bool solved_goal_dependency(const ResearchState& state, const StableId& dependency) {
+  return std::any_of(state.solved_goals.begin(), state.solved_goals.end(),
+                     [&](const auto& goal) {
+                       return goal.status == GoalStatus::Proved &&
+                              (goal.stable_id == dependency || goal.judgment.id == dependency);
+                     });
+}
+
+bool open_goal_dependency(const ResearchState& state, const StableId& dependency) {
+  const auto matches = [&](const auto& goal) {
+    return goal.stable_id == dependency || goal.judgment.id == dependency;
+  };
+  return std::any_of(state.active_goals.begin(), state.active_goals.end(), matches) ||
+         std::any_of(state.unresolved_goals.begin(), state.unresolved_goals.end(), matches);
+}
+
 bool goal_is_target(const ResearchState& state, const GoalRecord& goal) {
   return state.problem.question.target_judgment.has_value() &&
          goal.judgment.canonical() == state.problem.question.target_judgment->canonical();
@@ -64,6 +80,13 @@ AgendaReadiness dependency_readiness(const ResearchState& state,
     if (contains(state.invalidated_dependencies, dependency)) {
       if (blocked_by) blocked_by->push_back(dependency);
       return AgendaReadiness::Invalidated;
+    }
+    if (solved_goal_dependency(state, dependency)) {
+      continue;
+    }
+    if (open_goal_dependency(state, dependency)) {
+      if (blocked_by) blocked_by->push_back(dependency);
+      return AgendaReadiness::BlockedDependency;
     }
     if (const auto* lemma = repository.find(dependency)) {
       if (lemma->invalidated || !lemma->trusted) {
@@ -243,6 +266,26 @@ void add_lemma_items(ResearchAgenda& agenda, const ResearchState& state,
 
 void add_obligation_items(ResearchAgenda& agenda, const ResearchState& state) {
   for (const auto& obligation : state.open_proof_obligations) {
+    const auto matches_goal = [&](const auto& goals) {
+      return std::any_of(goals.begin(), goals.end(), [&](const auto& goal) {
+        return (!obligation.origin_id.empty() && goal.stable_id == obligation.origin_id) ||
+               goal.judgment.canonical() == obligation.target.canonical();
+      });
+    };
+    const bool lemma_owned = std::any_of(
+        state.lemma_repository.records_view().begin(),
+        state.lemma_repository.records_view().end(), [&](const auto& lemma) {
+          return std::any_of(lemma.proof_obligations.begin(), lemma.proof_obligations.end(),
+                             [&](const auto& item) { return item.id == obligation.id; });
+        });
+    if (state.problem.policy.enable_evidence_preserving_closure && lemma_owned &&
+        !matches_goal(state.active_goals) && !matches_goal(state.solved_goals) &&
+        !matches_goal(state.unresolved_goals)) {
+      // A lemma's own typed verifier item owns this obligation. Scheduling a
+      // second generic obligation with no lifecycle goal would create a
+      // non-progressing duplicate and could starve lemma promotion.
+      continue;
+    }
     AgendaItem item;
     item.item_kind = AgendaItemKind::ProofObligation;
     if (state.problem.policy.enable_evidence_preserving_closure)
@@ -280,12 +323,42 @@ void add_obligation_items(ResearchAgenda& agenda, const ResearchState& state) {
     item.resource_estimate.verification_requests = 1;
     fill_common(item, state, state.lemma_repository, obligation.dependency_ids, branch_scope(state));
     if (state.problem.policy.enable_evidence_preserving_closure &&
+        !item.related_goal_ids.empty() && item.readiness == AgendaReadiness::Ready) {
+      const auto goal_id = item.related_goal_ids.front();
+      for (const auto& dependency : obligation.dependency_ids) {
+        const auto* lemma = state.lemma_repository.find(dependency);
+        if (!lemma || !lemma->trusted || lemma->invalidated) continue;
+        const bool consumed = std::any_of(lemma->consumers.begin(), lemma->consumers.end(),
+                                          [&](const auto& consumer) {
+                                            return consumer.goal_id == goal_id;
+                                          });
+        if (!consumed) {
+          // Trust availability and consumer application are separate
+          // temporal events. Force the explicit LemmaReuse agenda transition
+          // before the dependent proof obligation can run.
+          item.readiness = AgendaReadiness::BlockedDependency;
+          item.blocked_by_ids.push_back(dependency);
+          break;
+        }
+      }
+    }
+    if (state.problem.policy.enable_evidence_preserving_closure &&
         state.problem.question.target_judgment &&
         obligation.target.canonical() == state.problem.question.target_judgment->canonical() &&
         std::any_of(state.open_proof_obligations.begin(), state.open_proof_obligations.end(),
                     [&](const auto& other) {
-                      return other.id != obligation.id &&
-                             other.target.canonical() != state.problem.question.target_judgment->canonical();
+                      if (other.id == obligation.id ||
+                          other.target.canonical() ==
+                              state.problem.question.target_judgment->canonical()) return false;
+                      const auto owner = std::find_if(
+                          state.lemma_repository.records_view().begin(),
+                          state.lemma_repository.records_view().end(), [&](const auto& lemma) {
+                            return std::any_of(
+                                lemma.proof_obligations.begin(), lemma.proof_obligations.end(),
+                                [&](const auto& item) { return item.id == other.id; });
+                          });
+                      return owner == state.lemma_repository.records_view().end() ||
+                             !owner->trusted || owner->invalidated;
                     })) {
       // A target obligation waits behind any explicitly open prerequisite;
       // this is the temporal dependency boundary for positive repair.

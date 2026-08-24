@@ -149,7 +149,7 @@ std::string ResearchPolicy::canonical() const {
 }
 
 std::string ResearchKnowledge::canonical() const {
-  return list("knowledge", {canonical_values("axioms", axioms, [](const auto& value) { return value.canonical(); }),
+  std::vector<std::string> fields = {canonical_values("axioms", axioms, [](const auto& value) { return value.canonical(); }),
                              canonical_values("trusted", trusted_facts, [](const auto& value) { return value.canonical(); }),
                              canonical_values("derived_trusted", derived_trusted_facts,
                                                [](const auto& value) { return value.canonical(); }),
@@ -158,7 +158,14 @@ std::string ResearchKnowledge::canonical() const {
                              canonical_values("unresolved", unresolved_propositions,
                                                [](const auto& value) { return value.canonical(); }),
                              canonical_values("forbidden", forbidden_assumptions,
-                                               [](const auto& value) { return value.canonical(); })}, false);
+                                               [](const auto& value) { return value.canonical(); })};
+  // Preserve all historical problem identities when no V3.8C-S declaration
+  // is present.
+  if (!goal_dependencies.empty()) {
+    fields.push_back(canonical_values("goal_dependencies", goal_dependencies,
+                                      [](const auto& value) { return value.canonical(); }));
+  }
+  return list("knowledge", std::move(fields), false);
 }
 
 void ResearchProblem::refresh_id() { stable_id = semantic::deterministic_id("research-problem", canonical()); }
@@ -198,6 +205,9 @@ bool ResearchProblem::valid(std::string* reason) const {
     return false;
   }
   if (!relation_contracts_valid(*this, reason)) return false;
+  for (const auto& dependency : knowledge.goal_dependencies) {
+    if (!dependency.valid_for(context, reason)) return false;
+  }
   if (reason) reason->clear();
   return true;
 }

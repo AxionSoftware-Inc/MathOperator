@@ -129,6 +129,70 @@ TransitionResult apply_dispatch_feedback(const ResearchState& state,
   return ResearchLifecycle::record_verification_feedback(state, dispatch.goal_id, dispatch.feedback);
 }
 
+bool dependency_established(const ResearchState& state, const StableId& dependency) {
+  if (std::find(state.trusted_knowledge_references.begin(),
+                state.trusted_knowledge_references.end(), dependency) !=
+      state.trusted_knowledge_references.end()) return true;
+  const auto* lemma = state.lemma_repository.find(dependency);
+  if (lemma && lemma->trusted && !lemma->invalidated) return true;
+  return std::any_of(state.solved_goals.begin(), state.solved_goals.end(),
+                     [&](const auto& goal) {
+                       return goal.status == GoalStatus::Proved &&
+                              (goal.stable_id == dependency || goal.judgment.id == dependency);
+                     });
+}
+
+std::optional<semantic::Judgment> declared_verification_premise(
+    const ResearchProblem& problem, const semantic::Judgment& target) {
+  for (const auto& declaration : problem.knowledge.goal_dependencies) {
+    if (declaration.kind == GoalDependencyKind::VerificationPremise &&
+        declaration.consumer.canonical() == target.canonical()) {
+      return declaration.prerequisite;
+    }
+  }
+  return std::nullopt;
+}
+
+TransitionResult open_dependency_ready_obligation(const ResearchState& state,
+                                                  const StableId& goal_id) {
+  const auto goal = std::find_if(state.active_goals.begin(), state.active_goals.end(),
+                                 [&](const auto& value) { return value.stable_id == goal_id; });
+  if (goal == state.active_goals.end() ||
+      !std::all_of(goal->dependencies.begin(), goal->dependencies.end(),
+                   [&](const auto& dependency) {
+                     return dependency_established(state, dependency);
+                   })) {
+    TransitionResult unchanged;
+    unchanged.state = state;
+    unchanged.reason = "goal dependencies are not all established";
+    return unchanged;
+  }
+  if (std::any_of(state.open_proof_obligations.begin(), state.open_proof_obligations.end(),
+                  [&](const auto& obligation) {
+                    return obligation.target.canonical() == goal->judgment.canonical();
+                  })) {
+    TransitionResult unchanged;
+    unchanged.state = state;
+    unchanged.reason = "matching proof obligation is already open";
+    return unchanged;
+  }
+  semantic::ProofObligation obligation;
+  obligation.label = "trusted-dependency-reuse-target-verification";
+  obligation.origin_id = goal->stable_id;
+  obligation.target = goal->judgment;
+  obligation.context = state.problem.context;
+  obligation.regime = state.problem.context.active_regime;
+  obligation.required_evidence = "exact-or-formal-verification";
+  obligation.dependency_ids = goal->dependencies;
+  obligation.missing_premise = declared_verification_premise(state.problem, goal->judgment);
+  obligation.provenance.entries.push_back(
+      {state.problem.stable_id, "research_problem", state.problem.theory.version,
+       "v3.8c-s|trusted-dependency-reuse|verification"});
+  obligation.refresh_id();
+  return ResearchLifecycle::record_open_obligation(state, goal->stable_id,
+                                                    std::move(obligation));
+}
+
 StepExecution execute_item(const ResearchState& input, const AgendaItem& item,
                             const ResearchControlPolicy& control_policy,
                             const ScheduledResearchInput& scheduled_input) {
@@ -270,6 +334,14 @@ StepExecution execute_item(const ResearchState& input, const AgendaItem& item,
       result.state = reused.state;
       result.action = "trusted lemma reused through lifecycle audit";
       result.scheduled_reuse = true;
+      if (control_policy.enable_autonomous_goal_bootstrap && !consumer.goal_id.empty()) {
+        const auto opened = open_dependency_ready_obligation(result.state,
+                                                              consumer.goal_id);
+        if (opened.applied()) {
+          result.state = opened.state;
+          result.action += "; dependency-ready target verification materialized";
+        }
+      }
     } else {
       result.action = "compatible trusted lemma was not reusable in this scope";
     }
@@ -285,7 +357,10 @@ StepExecution execute_item(const ResearchState& input, const AgendaItem& item,
   StrategyPolicy strategy_policy = control_policy.strategy_policy;
   strategy_policy.max_candidates = std::min(strategy_policy.max_candidates,
                                              control_policy.max_alternatives_per_state * 8);
-  const auto candidates = StrategyPlanner{}.enumerate(result.state, strategy_policy);
+  const auto candidates = item.related_goal_ids.empty()
+                              ? StrategyPlanner{}.enumerate(result.state, strategy_policy)
+                              : StrategyPlanner{}.enumerate_for_goal(
+                                    result.state, item.related_goal_ids.front(), strategy_policy);
   result.exact_repeats_suppressed = std::count_if(
       candidates.rejected.begin(), candidates.rejected.end(),
       [](const auto& candidate) { return candidate.failure_memory_blocked; });
@@ -468,7 +543,16 @@ ScheduledResearchEpisodeResult ResearchController::run_scheduled_bounded(
   StrategyPolicy root_strategy_policy = control_policy.strategy_policy;
   root_strategy_policy.max_candidates = std::min(root_strategy_policy.max_candidates,
                                                   control_policy.max_alternatives_per_state * 8);
-  root.alternatives_remaining = StrategyPlanner{}.enumerate(state, root_strategy_policy).candidates;
+  const bool root_dependencies_ready = state.active_goals.empty() ||
+      std::all_of(state.active_goals.front().dependencies.begin(),
+                  state.active_goals.front().dependencies.end(),
+                  [&](const auto& dependency) {
+                    return dependency_established(state, dependency);
+                  });
+  if (root_dependencies_ready) {
+    root.alternatives_remaining =
+        StrategyPlanner{}.enumerate(state, root_strategy_policy).candidates;
+  }
   root.refresh_id();
   if (frontier.push(root)) ++result.resources.frontier_entries;
   ResearchScheduler scheduler;

@@ -673,3 +673,40 @@ Full details are in
 [reports/OPFORGE_V3_8C_POSITIVE_CLOSURE_PIPELINE.md](reports/OPFORGE_V3_8C_POSITIVE_CLOSURE_PIPELINE.md)
 and [reports/opforge_v3_8c_positive_closure_pipeline.json](reports/opforge_v3_8c_positive_closure_pipeline.json).
 V3.9 has not started.
+
+## V3.8C-R autonomous verification-to-repair handoff
+
+V3.8C-R is closed as DEVELOPMENT remediation evidence with verdict
+`V3_8C_R_AUTONOMOUS_VERIFICATION_REPAIR_HANDOFF_DEMONSTRATED`. It connects
+ordinary recorded verification feedback to the existing bounded repair planner
+without evaluator-supplied repair input. Its integrated positive route records
+`MissingPremise`, schedules a typed premise repair, verifies the premise, and
+re-verifies the target in a later step. The open control remains open/resource-
+ended. This is not blind evidence and V3.9 has not started. Details are in
+[reports/OPFORGE_V3_8C_R_AUTONOMOUS_VERIFICATION_REPAIR_HANDOFF.md](reports/OPFORGE_V3_8C_R_AUTONOMOUS_VERIFICATION_REPAIR_HANDOFF.md).
+
+## V3.8C-S autonomous research bootstrap
+
+V3.8C-S is closed as DEVELOPMENT remediation evidence with verdict
+`V3_8C_S_AUTONOMOUS_RESEARCH_BOOTSTRAP_DEMONSTRATED`. The public
+`ResearchController::run_autonomous_research` entrypoint now accepts a
+`ResearchProblem` plus bounded policies and autonomously performs lifecycle
+initialization, typed root classification, agenda/frontier materialization,
+existing strategy execution, lifecycle-generated obligations, verification,
+lemma promotion/reuse, bounded backtracking, and V3.8C-R repair handoff.
+
+The fresh suite has 117 non-vacuous production-API assertion groups. Direct,
+structural, auxiliary-lemma, integrated repair, and explicit-dependency roots
+reach `TARGET_PROVED`; a decomposed shared-consumer case promotes one lemma and
+unblocks both declared consumers while its broader root ends honestly at its
+resource bound. False trusted promotions, false falsifications, negative-
+control violations, numerical discovery, and runtime LLM use are zero.
+Checkpoint round-trip, tamper rejection, deterministic replay, Debug/Release/
+ASan/UBSan 29/29, and Lean 4.33.0 pass.
+
+This closes the pre-manifest production integration blocker only. Historical
+V3.8D Attempt #1/#2/#3 records remain unchanged, no blind manifest was created,
+and no fresh blind generalization claim is made. After acceptance, a new
+V3.8D Attempt #4 may begin only with a new seed, case IDs, problem/target
+canonicals, and manifest. V3.9 may not begin. Details are in
+[reports/OPFORGE_V3_8C_S_AUTONOMOUS_RESEARCH_BOOTSTRAP.md](reports/OPFORGE_V3_8C_S_AUTONOMOUS_RESEARCH_BOOTSTRAP.md).

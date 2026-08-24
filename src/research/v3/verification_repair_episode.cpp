@@ -283,6 +283,7 @@ VerificationRepairEpisodeResult run_verification_feedback_repair_bounded(
           VerificationRepairLineage lineage;
           lineage.initial_verification_request_id = feedback.request_id;
           lineage.feedback_id = feedback.stable_id;
+          lineage.target_obligation_id = feedback.obligation_id;
           result.lineage = std::move(lineage);
         }
         if (result.lineage->repair_plan_id.empty() &&

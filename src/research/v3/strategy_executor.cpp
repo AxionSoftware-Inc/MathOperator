@@ -80,6 +80,13 @@ StrategyExecutionResult StrategyExecutor::execute_step(const ResearchState& stat
   result.consumed_trusted_facts = candidate.required_fact_ids;
   result.strategy_selection_digest_before_verification =
       semantic::deterministic_id("v3.3-selection-before-verification", candidate.canonical());
+  std::vector<semantic::Judgment> selected_goal_judgments;
+  for (const auto& goal : current.active_goals) {
+    if (std::find(candidate.applicable_goal_ids.begin(), candidate.applicable_goal_ids.end(),
+                  goal.stable_id) != candidate.applicable_goal_ids.end()) {
+      selected_goal_judgments.push_back(goal.judgment);
+    }
+  }
 
   std::optional<FailureReason> final_failure;
   std::string final_failure_detail;
@@ -232,6 +239,24 @@ StrategyExecutionResult StrategyExecutor::execute_step(const ResearchState& stat
                                     generated.proof_obligations.end());
     const auto materialized = ConjectureGenerator{}.materialize(current, generated);
     if (materialized.applied) current = materialized.state;
+    if (candidate.family == StrategyFamily::AuxiliaryLemma) {
+      // An auxiliary strategy creates a typed dependency edge from its
+      // originating goal to the generated lemma identity. The edge does not
+      // trust or prove either statement; it merely makes later verification
+      // and reuse causally visible to the scheduler.
+      for (const auto& lemma_id : materialized.generated_lemma_ids) {
+        for (const auto& judgment : selected_goal_judgments) {
+          const auto goal = std::find_if(current.active_goals.begin(), current.active_goals.end(),
+                                         [&](const auto& value) {
+                                           return value.judgment.canonical() == judgment.canonical();
+                                         });
+          if (goal == current.active_goals.end()) continue;
+          const auto linked = ResearchLifecycle::record_goal_dependency(
+              current, goal->stable_id, lemma_id);
+          if (linked.applied()) current = linked.state;
+        }
+      }
+    }
     // A target-shaped structural construction changes the lifecycle to
     // SolvedStructurally, while its generated proof obligation remains open.
     // No generated status or string match can close the target here.

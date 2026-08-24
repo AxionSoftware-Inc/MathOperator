@@ -1,6 +1,7 @@
 #pragma once
 
 #include "opforge/research/v3/model.hpp"
+#include "opforge/research/v3/goal_dependency.hpp"
 #include "opforge/research/v3/relation_contract.hpp"
 
 #include <optional>
@@ -54,6 +55,9 @@ struct ResearchKnowledge {
   std::vector<semantic::ProofObligation> open_obligations;
   std::vector<semantic::Judgment> unresolved_propositions;
   std::vector<semantic::Judgment> forbidden_assumptions;
+  // Explicit typed edges only.  Ordinary co-visible facts are never inferred
+  // to be prerequisites merely because they occur in the same problem.
+  std::vector<GoalDependencyDeclaration> goal_dependencies;
 
   std::string canonical() const;
 };

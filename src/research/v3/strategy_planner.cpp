@@ -17,6 +17,17 @@ const GoalRecord* primary_goal(const ResearchState& state) {
   return nullptr;
 }
 
+const GoalRecord* goal_with_id(const ResearchState& state, const StableId& goal_id) {
+  const auto find = [&](const auto& goals) -> const GoalRecord* {
+    const auto found = std::find_if(goals.begin(), goals.end(), [&](const auto& goal) {
+      return goal.stable_id == goal_id;
+    });
+    return found == goals.end() ? nullptr : &*found;
+  };
+  if (const auto* goal = find(state.active_goals)) return goal;
+  return find(state.unresolved_goals);
+}
+
 bool unsafe_fact(const semantic::Judgment& fact) {
   if (fact.status == semantic::EpistemicStatus::NumericalSupport ||
       fact.status == semantic::EpistemicStatus::Falsified) return true;
@@ -472,10 +483,10 @@ const std::array<StrategyFamily, 11> all_families = {
 
 }  // namespace
 
-StrategyCandidateSet StrategyPlanner::enumerate(const ResearchState& state, const StrategyPolicy& policy) const {
+StrategyCandidateSet enumerate_for(const ResearchState& state, const StrategyPolicy& policy,
+                                   const GoalRecord* goal) {
   StrategyCandidateSet result;
   result.scope_id = policy.scope_id;
-  const auto* goal = primary_goal(state);
   if (!goal) {
     result.branches_avoided = all_families.size();
     result.candidate_digest = semantic::deterministic_id("v3.3-strategy-candidates", result.canonical());
@@ -498,6 +509,17 @@ StrategyCandidateSet StrategyPlanner::enumerate(const ResearchState& state, cons
   }
   result.candidate_digest = semantic::deterministic_id("v3.3-strategy-candidates", result.canonical());
   return result;
+}
+
+StrategyCandidateSet StrategyPlanner::enumerate(const ResearchState& state,
+                                                const StrategyPolicy& policy) const {
+  return enumerate_for(state, policy, primary_goal(state));
+}
+
+StrategyCandidateSet StrategyPlanner::enumerate_for_goal(const ResearchState& state,
+                                                         const StableId& goal_id,
+                                                         const StrategyPolicy& policy) const {
+  return enumerate_for(state, policy, goal_with_id(state, goal_id));
 }
 
 }  // namespace opforge::research::v3

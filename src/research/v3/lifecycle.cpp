@@ -241,6 +241,28 @@ TransitionResult apply_command(const ResearchState& input, TransitionCommand com
                                        TraceEdgeKind::GeneratedFrom});
       break;
     }
+    case TransitionKind::RecordGoalDependency: {
+      auto* goal = find_goal(state, command.target_id);
+      if (!goal || command.dependencies.size() != 1 || command.dependencies.front().empty()) {
+        return rejected(state, TransitionStatus::InvalidPrerequisite,
+                        "goal and one typed dependency identity are required");
+      }
+      const auto& dependency = command.dependencies.front();
+      if (contains_dependency(goal->dependencies, dependency)) {
+        return rejected(state, TransitionStatus::InvalidPrerequisite,
+                        "goal dependency is already recorded");
+      }
+      const auto previous_goal_id = goal->stable_id;
+      goal->dependencies.push_back(dependency);
+      std::sort(goal->dependencies.begin(), goal->dependencies.end());
+      goal->refresh_id();
+      state.provenance_graph.add_node({"", TraceNodeKind::Goal, goal->stable_id});
+      state.provenance_graph.add_edge({"", previous_goal_id, goal->stable_id,
+                                       TraceEdgeKind::DependsOn});
+      state.provenance_graph.add_edge({"", goal->stable_id, dependency,
+                                       TraceEdgeKind::DependsOn});
+      break;
+    }
     case TransitionKind::RecordStructuralSolution: {
       auto* goal = find_goal(state, command.target_id);
       if (!goal) return rejected(state, TransitionStatus::InvalidPrerequisite, "goal does not exist");
@@ -634,12 +656,81 @@ InitializationResult ResearchLifecycle::initialize(const ResearchProblem& proble
     root.judgment.legacy_payload = problem.question.subject;
     root.judgment.refresh_id();
   }
+  std::vector<semantic::Judgment> declared_prerequisites;
+  std::vector<GoalRecord> declared_consumers;
+  const auto dependency_identity = [&](const GoalDependencyDeclaration& dependency) {
+    if (dependency.kind != GoalDependencyKind::SharedLemma)
+      return dependency.prerequisite.id;
+    LemmaRecord lemma;
+    lemma.statement = dependency.prerequisite;
+    lemma.context = problem.context;
+    lemma.regime = problem.context.active_regime;
+    for (const auto& assumption : problem.context.assumptions)
+      lemma.assumption_scope.push_back(assumption.id);
+    lemma.branch_scope = dependency.branch_scope.empty()
+                               ? evidence_preserving_branch_scope(problem)
+                               : dependency.branch_scope;
+    lemma.refresh_id();
+    return lemma.lemma_id;
+  };
+  for (const auto& dependency : problem.knowledge.goal_dependencies) {
+    if (dependency.kind == GoalDependencyKind::VerificationPremise) continue;
+    const auto id = dependency_identity(dependency);
+    if (dependency.consumer.canonical() == root.judgment.canonical()) {
+      root.dependencies.push_back(id);
+    } else {
+      auto consumer = std::find_if(declared_consumers.begin(), declared_consumers.end(),
+                                   [&](const auto& value) {
+                                     return value.judgment.canonical() ==
+                                            dependency.consumer.canonical();
+                                   });
+      if (consumer == declared_consumers.end()) {
+        GoalRecord goal;
+        goal.judgment = dependency.consumer;
+        goal.reason = "explicit typed consumer declared by ResearchProblem";
+        declared_consumers.push_back(std::move(goal));
+        consumer = std::prev(declared_consumers.end());
+      }
+      consumer->dependencies.push_back(id);
+    }
+    if (dependency.kind == GoalDependencyKind::GoalPrerequisite &&
+        std::none_of(declared_prerequisites.begin(), declared_prerequisites.end(),
+                     [&](const auto& value) {
+                       return value.canonical() == dependency.prerequisite.canonical();
+                     })) {
+      declared_prerequisites.push_back(dependency.prerequisite);
+    }
+  }
+  std::sort(root.dependencies.begin(), root.dependencies.end());
+  root.dependencies.erase(std::unique(root.dependencies.begin(), root.dependencies.end()),
+                          root.dependencies.end());
   root.refresh_id();
   result.state.active_goals.push_back(root);
-  result.state.resources.active_goals = 1;
+  for (auto& consumer : declared_consumers) {
+    std::sort(consumer.dependencies.begin(), consumer.dependencies.end());
+    consumer.dependencies.erase(
+        std::unique(consumer.dependencies.begin(), consumer.dependencies.end()),
+        consumer.dependencies.end());
+    consumer.refresh_id();
+    result.state.active_goals.push_back(std::move(consumer));
+  }
+  for (const auto& prerequisite : declared_prerequisites) {
+    GoalRecord goal;
+    goal.judgment = prerequisite;
+    goal.reason = "explicit typed prerequisite declared by ResearchProblem";
+    goal.refresh_id();
+    result.state.active_goals.push_back(goal);
+  }
+  result.state.resources.active_goals = result.state.active_goals.size();
   result.state.provenance_graph.add_node({"", TraceNodeKind::Goal, root.stable_id});
   result.state.provenance_graph.add_edge({"", result.state.problem.stable_id, root.stable_id,
                                           TraceEdgeKind::GeneratedFrom});
+  for (std::size_t index = 1; index < result.state.active_goals.size(); ++index) {
+    const auto& goal = result.state.active_goals[index];
+    result.state.provenance_graph.add_node({"", TraceNodeKind::Goal, goal.stable_id});
+    result.state.provenance_graph.add_edge({"", root.stable_id, goal.stable_id,
+                                            TraceEdgeKind::DependsOn});
+  }
   for (const auto& obligation : result.state.open_proof_obligations) {
     result.state.provenance_graph.add_node({"", TraceNodeKind::ProofPlan, obligation.id});
     result.state.provenance_graph.add_edge({"", root.stable_id, obligation.id, TraceEdgeKind::DependsOn});
@@ -656,6 +747,16 @@ TransitionResult ResearchLifecycle::add_subgoal(const ResearchState& state, Goal
   TransitionCommand command;
   command.kind = TransitionKind::AddSubgoal;
   command.goal = std::move(goal);
+  return apply_command(state, std::move(command));
+}
+
+TransitionResult ResearchLifecycle::record_goal_dependency(const ResearchState& state,
+                                                           const StableId& goal_id,
+                                                           StableId dependency_id) {
+  TransitionCommand command;
+  command.kind = TransitionKind::RecordGoalDependency;
+  command.target_id = goal_id;
+  command.dependencies = {std::move(dependency_id)};
   return apply_command(state, std::move(command));
 }
 
