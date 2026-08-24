@@ -348,7 +348,13 @@ LemmaReuseResult LemmaRepository::record_reuse(const StableId& lemma_id,
     return result;
   }
   if (std::find_if(record->consumers.begin(), record->consumers.end(), [&](const auto& item) {
-        return item.canonical() == consumer.canonical();
+        // state_id is an event provenance value and changes after every
+        // lifecycle transition.  Consumer identity is the stable mathematical
+        // edge (goal, strategy, branch); otherwise the same closure can be
+        // re-enqueued indefinitely under fresh state IDs.
+        return item.goal_id == consumer.goal_id &&
+               item.strategy_id == consumer.strategy_id &&
+               item.branch_scope == consumer.branch_scope;
       }) != record->consumers.end()) {
     result.reason = "duplicate lemma reuse event";
     return result;

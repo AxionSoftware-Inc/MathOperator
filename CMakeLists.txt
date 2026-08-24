@@ -12,6 +12,7 @@ target_sources(opforge_core PRIVATE src/research/v3/verification_dispatch.cpp)
 target_sources(opforge_core PRIVATE src/research/v3/verification_repair_handoff.cpp)
 target_sources(opforge_core PRIVATE
   src/research/v3/goal_dependency.cpp
+  src/research/v3/dependency_closure.cpp
   src/research/v3/goal_bootstrap.cpp
   src/research/v3/autonomous_research.cpp)
 if(OPFORGE_LEAN_EXECUTABLE)
@@ -93,6 +94,9 @@ if(OPFORGE_BUILD_TESTS)
   add_executable(opforge_v3_8c_s_autonomous_research_bootstrap_tests
                  tests/v3_8c_s_autonomous_research_bootstrap_tests.cpp)
   target_link_libraries(opforge_v3_8c_s_autonomous_research_bootstrap_tests PRIVATE opforge_core)
+  add_executable(opforge_v3_8e_shared_consumer_root_closure_tests
+                 tests/v3_8e_shared_consumer_root_closure_tests.cpp)
+  target_link_libraries(opforge_v3_8e_shared_consumer_root_closure_tests PRIVATE opforge_core)
   add_executable(opforge_v3_8b_harness
                  evaluation/v3_8b/main.cpp
                  evaluation/v3_8b/evaluator.cpp
@@ -178,6 +182,8 @@ if(OPFORGE_BUILD_TESTS)
            COMMAND opforge_v3_8c_r_autonomous_verification_repair_handoff_tests)
   add_test(NAME opforge_v3_8c_s_autonomous_research_bootstrap_tests
            COMMAND opforge_v3_8c_s_autonomous_research_bootstrap_tests)
+  add_test(NAME opforge_v3_8e_shared_consumer_root_closure_tests
+           COMMAND opforge_v3_8e_shared_consumer_root_closure_tests)
   add_test(NAME opforge_v3_8b_harness_smoke COMMAND opforge_v3_8b_harness_smoke)
   add_test(NAME opforge_v3_8b_attempt2_harness_smoke COMMAND opforge_v3_8b_attempt2_harness_smoke)
   add_test(NAME opforge_v3_8d_harness_smoke COMMAND opforge_v3_8d_harness_smoke --smoke run)
@@ -207,6 +213,7 @@ if(OPFORGE_BUILD_TESTS)
   set_tests_properties(opforge_v3_8c_positive_closure_pipeline_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8c_r_autonomous_verification_repair_handoff_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8c_s_autonomous_research_bootstrap_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(opforge_v3_8e_shared_consumer_root_closure_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8b_harness_smoke PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8b_attempt2_harness_smoke PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8d_harness_smoke PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})

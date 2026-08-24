@@ -58,6 +58,11 @@ public:
                                         LemmaPromotionEvidence evidence);
   static TransitionResult record_lemma_reuse(const ResearchState& state, const StableId& lemma_id,
                                              LemmaConsumerReference consumer);
+  // Materialize a parent proof obligation only after its declared child
+  // closure is ready.  The resulting state still requires ordinary
+  // verification; this helper never marks the parent proved.
+  static TransitionResult materialize_ready_parent_obligation(
+      const ResearchState& state, const StableId& parent_goal_id);
   static TransitionResult record_repair_action(const ResearchState& state, ProofRepairAction action);
   static TransitionResult invalidate_dependency(const ResearchState& state, const StableId& dependency_id);
   static TransitionResult consume_resources(const ResearchState& state, ResourceUsage usage);

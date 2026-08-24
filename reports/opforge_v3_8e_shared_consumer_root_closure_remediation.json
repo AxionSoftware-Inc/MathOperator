@@ -1,0 +1,132 @@
+{
+  "schema": "opforge.v3.8e.shared_consumer_root_closure_remediation.v1",
+  "status": "V3_8E_SHARED_CONSUMER_ROOT_CLOSURE_REMEDIATION_DEMONSTRATED",
+  "development_branch": "development/math-core-v3-8r",
+  "accepted_base": {
+    "production_commit": "83974bb2137a6301fab60e2d2d9c2ff396ab7c5f",
+    "production_tree": "da44ef73932f097ad707ee5b370098a63fa38c05"
+  },
+  "attempt7_immutable": {
+    "root_target_proof": "0/6",
+    "root_termination": "RESOURCE_BUDGET_ENDED",
+    "reexecuted": false
+  },
+  "diagnosis": {
+    "first_missing_transition": "E",
+    "first_missing_transition_detail": "parent/root ProofObligation was not materialized after declared consumer closure",
+    "secondary_resource_symptom": "H",
+    "pre_fix": {
+      "termination": "RESOURCE_BUDGET_ENDED",
+      "phases": 1,
+      "shared_lemma_reuse": 10,
+      "proved_non_root": 3,
+      "open_obligations": 0,
+      "target_status": "active",
+      "obligation_created": 17,
+      "obligation_selected": 3,
+      "verification_discharged": 4,
+      "dependency_progress": 2,
+      "ready_transitions": 3
+    },
+    "post_fix": {
+      "termination": "TARGET_PROVED",
+      "shared_lemma_reuse": 2,
+      "proved_non_root": 3,
+      "open_obligations": 0,
+      "obligation_created": 18,
+      "obligation_selected": 4,
+      "verification_discharged": 5,
+      "dependency_progress": 2,
+      "ready_transitions": 2
+    }
+  },
+  "dependency_contract": {
+    "aggregation": ["ALL_OF", "ANY_OF", "OPTIONAL"],
+    "typed_kinds": ["SharedLemma", "Decomposition"],
+    "optional_children_block_parent": false,
+    "any_of_requires_closed_witness": true,
+    "child_proof_shortcut": false
+  },
+  "successful_metrics": {
+    "required_consumers_total": 3,
+    "required_consumers_closed": 3,
+    "parent_readiness_transitions": 1,
+    "parent_reenqueue_events": 1,
+    "parent_agenda_items_created": 1,
+    "parent_agenda_items_selected": 1,
+    "root_obligations_created_after_consumer_closure": 1,
+    "root_verifications_after_consumer_closure": 1,
+    "root_discharges_after_consumer_closure": 1,
+    "redundant_work_suppressed_after_dependency_completion": 1,
+    "post_consumer_budget_spend": 4,
+    "shared_lemma_reuse_events": 2
+  },
+  "scenarios": {
+    "labels": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P"],
+    "count": 16,
+    "assertions": 101,
+    "failures": 0,
+    "two_consumer": "TARGET_PROVED",
+    "three_consumer": "TARGET_PROVED",
+    "unresolved_consumer": "OPEN_NO_ROOT_PROOF",
+    "wrong_context": "REJECTED",
+    "wrong_regime": "REJECTED",
+    "wrong_branch": "REJECTED",
+    "failed_root_verification": "PROOF_PENDING_OPEN",
+    "optional_consumer": "TARGET_PROVED_NONBLOCKING",
+    "duplicate_closure": "REJECTED_WAKE_ONCE",
+    "untrusted_and_invalidated": "REJECTED",
+    "tiny_budget": "RESOURCE_BUDGET_ENDED"
+  },
+  "resource_accounting": {
+    "after_decomposition": {"structural": 2, "verification_requests": 0, "strategy_attempts": 1},
+    "after_lemma_verification": {"structural": 2, "verification_requests": 0, "strategy_attempts": 1},
+    "after_first_consumer_reuse": {"structural": 2, "verification_requests": 0, "strategy_attempts": 1},
+    "after_second_consumer_reuse": {"structural": 2, "verification_requests": 2, "strategy_attempts": 1},
+    "after_first_post_closure_obligation": {"structural": 2, "verification_requests": 3, "strategy_attempts": 1},
+    "after_root_finalization": {"structural": 2, "verification_requests": 4, "strategy_attempts": 1},
+    "post_consumer_budget_spend": 4,
+    "tiny_budget_termination": "RESOURCE_BUDGET_ENDED"
+  },
+  "temporal_trace": [
+    "FRONTIER_BRANCH:decompose_target",
+    "LEMMA_VERIFICATION:lemma_promoted",
+    "LEMMA_REUSE:consumer_A_unblocked",
+    "PROOF_OBLIGATION:consumer_A_verified",
+    "PROOF_OBLIGATION:consumer_A_closed",
+    "LEMMA_REUSE:consumer_B_unblocked",
+    "PROOF_OBLIGATION:consumer_B_verified",
+    "PROOF_OBLIGATION:root_closed_TARGET_PROVED"
+  ],
+  "checkpoint_replay": {
+    "before_promotion_round_trip": true,
+    "after_promotion_round_trip": true,
+    "after_first_consumer_round_trip": true,
+    "after_all_consumers_before_root_verification_round_trip": true,
+    "tamper_rejection": true,
+    "three_run_deterministic_digest": true,
+    "production_replay_api": true,
+    "suffix_resume_claimed": false
+  },
+  "firewalls": {
+    "false_trusted_promotions": 0,
+    "false_falsifications": 0,
+    "negative_control_violations": 0,
+    "numeric_discovery": 0,
+    "runtime_llm": 0,
+    "scorer_or_gold_access": false,
+    "attempt7_target_branch": false,
+    "changed_v3_8e_module_forbidden_string_matches": 0
+  },
+  "gates": {
+    "debug_ctest": "PASS 30/30",
+    "release_ctest": "PASS 30/30",
+    "asan_ubsan_ctest": "PASS 30/30; ASAN_OPTIONS=detect_leaks=0; LeakSanitizer not separately tested",
+    "lean": "PASS Lean 4.33.0",
+    "git_diff_check": "PASS"
+  },
+  "attempt7_runner_reexecuted": false,
+  "v3_9_started": false,
+  "fresh_post_remediation_evaluation_authorized": true,
+  "release_decision": "NOT_AUTHORIZED_BY_THIS_DEVELOPMENT_REPORT"
+}

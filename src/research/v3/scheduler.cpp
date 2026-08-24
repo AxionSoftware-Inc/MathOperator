@@ -70,6 +70,20 @@ bool lemma_visible(const ResearchState& state, const LemmaRepository& repository
                                        assumptions, branch_scope).empty();
 }
 
+bool goal_has_dependency(const ResearchState& state, const StableId& goal_id,
+                         const StableId& dependency_id) {
+  const auto matches = [&](const auto& goals) {
+    const auto it = std::find_if(goals.begin(), goals.end(), [&](const auto& goal) {
+      return goal.stable_id == goal_id;
+    });
+    return it != goals.end() &&
+           std::find(it->dependencies.begin(), it->dependencies.end(), dependency_id) !=
+               it->dependencies.end();
+  };
+  return matches(state.active_goals) || matches(state.solved_goals) ||
+         matches(state.unresolved_goals);
+}
+
 AgendaReadiness dependency_readiness(const ResearchState& state,
                                      const LemmaRepository& repository,
                                      const std::vector<StableId>& dependencies,
@@ -189,10 +203,12 @@ void add_lemma_items(ResearchAgenda& agenda, const ResearchState& state,
     candidate.item_kind = AgendaItemKind::LemmaCandidate;
     candidate.related_lemma_ids = {lemma.lemma_id};
     for (const auto& dependency : lemma.dependencies) candidate.dependency_ids.push_back(dependency.dependency_id);
-    candidate.consumer_ids.reserve(lemma.consumers.size());
-    for (const auto& consumer : lemma.consumers) candidate.consumer_ids.push_back(consumer.goal_id);
-    candidate.relevance.downstream_fanout = lemma.consumers.size();
-    candidate.relevance.blocked_consumers = lemma.consumers.size();
+    for (const auto& consumer : lemma.consumers) {
+      if (goal_has_dependency(state, consumer.goal_id, lemma.lemma_id))
+        candidate.consumer_ids.push_back(consumer.goal_id);
+    }
+    candidate.relevance.downstream_fanout = candidate.consumer_ids.size();
+    candidate.relevance.blocked_consumers = candidate.consumer_ids.size();
     fill_common(candidate, state, repository, candidate.dependency_ids, lemma.branch_scope);
     const auto dependency_status = candidate.readiness;
     candidate.readiness = lemma.trusted ? AgendaReadiness::Completed :
@@ -229,11 +245,12 @@ void add_lemma_items(ResearchAgenda& agenda, const ResearchState& state,
       agenda.add(std::move(verification));
     }
 
-    if (lemma.trusted && policy.allow_reuse_tasks) {
+    if (lemma.trusted && policy.allow_reuse_tasks && !candidate.consumer_ids.empty()) {
       AgendaItem reuse;
       reuse.item_kind = AgendaItemKind::LemmaReuse;
       reuse.related_lemma_ids = {lemma.lemma_id};
-      reuse.relevance.downstream_fanout = lemma.consumers.size();
+      reuse.consumer_ids = candidate.consumer_ids;
+      reuse.relevance.downstream_fanout = candidate.consumer_ids.size();
       reuse.relevance.trusted_premise_coverage = 1;
       fill_common(reuse, state, repository, {lemma.lemma_id}, lemma.branch_scope);
       reuse.readiness = lemma_visible(state, repository, lemma, branch_scope(state))
@@ -350,6 +367,16 @@ void add_obligation_items(ResearchAgenda& agenda, const ResearchState& state) {
                       if (other.id == obligation.id ||
                           other.target.canonical() ==
                               state.problem.question.target_judgment->canonical()) return false;
+                      const auto optional_origin = [&](const auto& goals) {
+                        return std::any_of(goals.begin(), goals.end(), [&](const auto& goal) {
+                          return goal.stable_id == other.origin_id &&
+                                 !goal.parent_goal_id.empty() &&
+                                 goal.parent_aggregation == GoalDependencyAggregation::Optional;
+                        });
+                      };
+                      if (optional_origin(state.active_goals) ||
+                          optional_origin(state.solved_goals) ||
+                          optional_origin(state.unresolved_goals)) return false;
                       const auto owner = std::find_if(
                           state.lemma_repository.records_view().begin(),
                           state.lemma_repository.records_view().end(), [&](const auto& lemma) {

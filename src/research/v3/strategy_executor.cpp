@@ -166,6 +166,11 @@ StrategyExecutionResult StrategyExecutor::execute_step(const ResearchState& stat
       GoalRecord goal;
       goal.judgment = shape;
       goal.dependencies = candidate.required_fact_ids;
+      if (candidate.applicable_goal_ids.size() == 1) {
+        goal.parent_goal_id = candidate.applicable_goal_ids.front();
+        goal.parent_dependency_kind = GoalDependencyKind::Decomposition;
+        goal.parent_aggregation = GoalDependencyAggregation::AllOf;
+      }
       goal.reason = candidate.expected_structural_effect;
       const auto added = ResearchLifecycle::add_subgoal(current, goal);
       if (!added.applied()) return false;

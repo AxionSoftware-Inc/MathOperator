@@ -11,6 +11,7 @@
 #include "opforge/research/v3/failure.hpp"
 #include "opforge/research/v3/goal.hpp"
 #include "opforge/research/v3/goal_dependency.hpp"
+#include "opforge/research/v3/dependency_closure.hpp"
 #include "opforge/research/v3/goal_bootstrap.hpp"
 #include "opforge/research/v3/autonomous_research.hpp"
 #include "opforge/research/v3/lifecycle.hpp"

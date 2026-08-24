@@ -48,8 +48,15 @@ const char* to_string(GoalStatus value) {
 }
 
 std::string GoalRecord::identity_canonical() const {
-  return list("goal_identity", {judgment.canonical(), canonical_values("dependencies", dependencies,
-                                                                        [](const auto& value) { return value; })}, false);
+  std::vector<std::string> fields = {
+      judgment.canonical(), canonical_values("dependencies", dependencies,
+                                             [](const auto& value) { return value; })};
+  if (!parent_goal_id.empty()) {
+    fields.push_back(parent_goal_id);
+    fields.push_back(to_string(parent_dependency_kind));
+    fields.push_back(to_string(parent_aggregation));
+  }
+  return list("goal_identity", std::move(fields), false);
 }
 
 void GoalRecord::refresh_id() { stable_id = semantic::deterministic_id("research-goal", identity_canonical()); }

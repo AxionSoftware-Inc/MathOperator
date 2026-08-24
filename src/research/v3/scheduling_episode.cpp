@@ -1,6 +1,7 @@
 #include "opforge/research/v3/research_controller.hpp"
 
 #include "opforge/research/v3/lifecycle.hpp"
+#include "opforge/research/v3/dependency_closure.hpp"
 #include "opforge/research/v3/strategy_executor.hpp"
 #include "opforge/research/v3/strategy_planner.hpp"
 #include "opforge/research/v3/strategy_selector.hpp"
@@ -82,6 +83,44 @@ struct StepExecution {
   std::size_t verification_requests{0};
   std::size_t exact_repeats_suppressed{0};
 };
+
+const GoalRecord* goal_by_id(const ResearchState& state, const StableId& id) {
+  const auto find = [&](const auto& goals) -> const GoalRecord* {
+    const auto it = std::find_if(goals.begin(), goals.end(),
+                                 [&](const auto& goal) { return goal.stable_id == id; });
+    return it == goals.end() ? nullptr : &*it;
+  };
+  if (const auto* goal = find(state.active_goals)) return goal;
+  if (const auto* goal = find(state.solved_goals)) return goal;
+  return find(state.unresolved_goals);
+}
+
+const GoalRecord* target_goal(const ResearchState& state) {
+  if (!state.problem.question.target_judgment) return nullptr;
+  const auto target = state.problem.question.target_judgment->canonical();
+  const auto find = [&](const auto& goals) -> const GoalRecord* {
+    const auto it = std::find_if(goals.begin(), goals.end(), [&](const auto& goal) {
+      return goal.judgment.canonical() == target;
+    });
+    return it == goals.end() ? nullptr : &*it;
+  };
+  if (const auto* goal = find(state.active_goals)) return goal;
+  if (const auto* goal = find(state.solved_goals)) return goal;
+  return find(state.unresolved_goals);
+}
+
+ParentClosureAssessment target_parent_assessment(const ResearchState& state) {
+  const auto* parent = target_goal(state);
+  return parent ? assess_parent_closure(state, *parent) : ParentClosureAssessment{};
+}
+
+bool is_target_parent_obligation(const ResearchState& state, const AgendaItem& item) {
+  if (item.item_kind != AgendaItemKind::ProofObligation || item.related_goal_ids.empty()) return false;
+  const auto* goal = goal_by_id(state, item.related_goal_ids.front());
+  const auto* target = target_goal(state);
+  return goal != nullptr && target != nullptr && goal->stable_id == target->stable_id &&
+         assess_parent_closure(state, *target).required_children > 0;
+}
 
 const semantic::ProofObligation* obligation_for_item(const ResearchState& state,
                                                      const AgendaItem& item) {
@@ -470,6 +509,27 @@ std::string ScheduledEpisodeMetrics::canonical() const {
         std::to_string(verification_discharged), std::to_string(verification_open),
         std::to_string(verification_unsupported), std::to_string(verification_suspended)}, false));
   }
+  if (required_consumers_total != 0 || required_consumers_closed != 0 ||
+      parent_readiness_transitions != 0 || parent_reenqueue_events != 0 ||
+      parent_agenda_items_created != 0 || parent_agenda_items_selected != 0 ||
+      root_obligations_created_after_consumer_closure != 0 ||
+      root_verifications_after_consumer_closure != 0 ||
+      root_discharges_after_consumer_closure != 0 ||
+      redundant_work_suppressed_after_dependency_completion != 0 ||
+      post_consumer_budget_spend != 0) {
+    fields.push_back(list("parent_closure_metrics", {
+        std::to_string(required_consumers_total),
+        std::to_string(required_consumers_closed),
+        std::to_string(parent_readiness_transitions),
+        std::to_string(parent_reenqueue_events),
+        std::to_string(parent_agenda_items_created),
+        std::to_string(parent_agenda_items_selected),
+        std::to_string(root_obligations_created_after_consumer_closure),
+        std::to_string(root_verifications_after_consumer_closure),
+        std::to_string(root_discharges_after_consumer_closure),
+        std::to_string(redundant_work_suppressed_after_dependency_completion),
+        std::to_string(post_consumer_budget_spend)}, false));
+  }
   return list("scheduled_episode_metrics", std::move(fields), false);
 }
 
@@ -538,6 +598,48 @@ ScheduledResearchEpisodeResult ResearchController::run_scheduled_bounded(
     return result;
   }
 
+  std::set<StableId> seen_parent_agenda_items;
+  std::set<StableId> seen_suppressed_parent_work;
+  bool consumer_closure_observed = false;
+  const auto update_parent_metrics = [&](const ResearchState& before,
+                                         const ResearchState& after) {
+    if (!after.problem.policy.enable_evidence_preserving_closure) return;
+    const auto before_assessment = target_parent_assessment(before);
+    const auto after_assessment = target_parent_assessment(after);
+    result.metrics.required_consumers_total = std::max(
+        result.metrics.required_consumers_total, after_assessment.required_children);
+    result.metrics.required_consumers_closed = std::max(
+        result.metrics.required_consumers_closed, after_assessment.closed_required_children);
+    if (!before_assessment.ready && after_assessment.ready)
+      ++result.metrics.parent_readiness_transitions;
+    if (!consumer_closure_observed && after_assessment.ready) {
+      consumer_closure_observed = true;
+      result.metrics.post_consumer_budget_spend =
+          result.resources.consumed_structural_budget +
+          result.resources.consumed_verification_budget +
+          result.resources.strategy_attempts;
+    }
+  };
+  const auto materialize_ready_parents = [&]() {
+    if (!state.problem.policy.enable_evidence_preserving_closure) return;
+    for (const auto& parent_id : parent_goal_ids(state)) {
+      const auto* parent = goal_by_id(state, parent_id);
+      if (!parent) continue;
+      const auto assessment = assess_parent_closure(state, *parent);
+      if (!assessment.ready || has_open_parent_obligation(state, *parent)) continue;
+      const bool target_parent = target_goal(state) != nullptr &&
+                                 target_goal(state)->stable_id == parent->stable_id;
+      const auto opened = ResearchLifecycle::materialize_ready_parent_obligation(state, parent_id);
+      if (!opened.applied()) continue;
+      state = opened.state;
+      state.refresh_id();
+      ++result.metrics.parent_reenqueue_events;
+      if (target_parent) ++result.metrics.root_obligations_created_after_consumer_closure;
+    }
+  };
+  update_parent_metrics(state, state);
+  materialize_ready_parents();
+
   ResearchFrontier frontier;
   auto root = root_entry(state);
   StrategyPolicy root_strategy_policy = control_policy.strategy_policy;
@@ -561,6 +663,11 @@ ScheduledResearchEpisodeResult ResearchController::run_scheduled_bounded(
   result.metrics.relevant_agenda_items = agenda.metrics().relevant_items;
   result.metrics.items_pruned = agenda.metrics().items_pruned;
   result.metrics.trusted_lemmas_consumed = agenda.metrics().trusted_lemmas_consumed;
+  for (const auto& item : agenda.items()) {
+    if (is_target_parent_obligation(state, item) &&
+        seen_parent_agenda_items.insert(item.agenda_item_id).second)
+      ++result.metrics.parent_agenda_items_created;
+  }
   if (state.problem.policy.enable_evidence_preserving_closure) {
     result.metrics.proof_obligation_items_created = std::count_if(
         agenda.items().begin(), agenda.items().end(), [](const auto& item) {
@@ -608,6 +715,21 @@ ScheduledResearchEpisodeResult ResearchController::run_scheduled_bounded(
           });
     }
     for (const auto& item : agenda.items()) {
+      if (is_target_parent_obligation(state, item) &&
+          seen_parent_agenda_items.insert(item.agenda_item_id).second)
+        ++result.metrics.parent_agenda_items_created;
+      const auto* target = target_goal(state);
+      const bool parent_work = target != nullptr &&
+                               (item.item_kind == AgendaItemKind::ActiveGoal ||
+                                item.item_kind == AgendaItemKind::Subgoal) &&
+                               !item.related_goal_ids.empty() &&
+                               item.related_goal_ids.front() == target->stable_id &&
+                               (has_open_parent_obligation(state, *target) ||
+                                assess_parent_closure(state, *target).ready);
+      if (parent_work && seen_suppressed_parent_work.insert(item.agenda_item_id).second)
+        ++result.metrics.redundant_work_suppressed_after_dependency_completion;
+    }
+    for (const auto& item : agenda.items()) {
       if (seen_agenda_ids.insert(item.agenda_item_id).second) ++result.metrics.unique_agenda_items;
     }
     result.metrics.agenda_duplicates_suppressed += agenda.metrics().duplicate_items_suppressed;
@@ -628,6 +750,11 @@ ScheduledResearchEpisodeResult ResearchController::run_scheduled_bounded(
       result.termination = ScheduledTermination::InvalidProblem;
       result.termination_reason = "selected agenda item disappeared before execution";
       break;
+    }
+    const bool selected_target_parent = is_target_parent_obligation(state, *item);
+    if (selected_target_parent) {
+      ++result.metrics.parent_agenda_items_selected;
+      ++result.metrics.root_verifications_after_consumer_closure;
     }
     switch (item->item_kind) {
       case AgendaItemKind::ActiveGoal:
@@ -661,6 +788,7 @@ ScheduledResearchEpisodeResult ResearchController::run_scheduled_bounded(
       // Other READY goals/lemmas remain in the agenda and can continue.
       frontier.pop_next();
     }
+    const auto before_execution_state = state;
     const auto execution = execute_item(state, *item, control_policy, input);
     state = execution.state;
     state.refresh_id();
@@ -671,6 +799,8 @@ ScheduledResearchEpisodeResult ResearchController::run_scheduled_bounded(
     result.resources.verification_requests += execution.verification_requests;
     result.metrics.strategy_executions += execution.strategy_executed ? 1 : 0;
     result.metrics.trusted_lemma_reuse_events += execution.scheduled_reuse ? 1 : 0;
+    if (execution.scheduled_reuse && !item->related_goal_ids.empty())
+      ++result.metrics.shared_lemma_consumer_unblocks;
     result.metrics.exact_repeats_suppressed += execution.exact_repeats_suppressed;
     if (state.problem.policy.enable_evidence_preserving_closure) {
       result.metrics.proof_obligation_items_selected += execution.proof_obligation_selected ? 1 : 0;
@@ -681,6 +811,10 @@ ScheduledResearchEpisodeResult ResearchController::run_scheduled_bounded(
       result.metrics.verification_suspended += execution.verification_suspended ? 1 : 0;
       result.metrics.trusted_knowledge_progress += execution.new_trusted_ids.empty() ? 0 : 1;
     }
+    update_parent_metrics(before_execution_state, state);
+    if (selected_target_parent && execution.verification_discharged)
+      ++result.metrics.root_discharges_after_consumer_closure;
+    materialize_ready_parents();
     result.metrics.backtracks += execution.backtracked ? 1 : 0;
     if (item->item_kind == AgendaItemKind::FrontierBranch && execution.strategy_executed &&
         before_id == state.stable_id) {

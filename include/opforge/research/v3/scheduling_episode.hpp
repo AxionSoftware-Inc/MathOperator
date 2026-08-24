@@ -110,6 +110,20 @@ struct ScheduledEpisodeMetrics {
   std::size_t verification_unsupported{0};
   std::size_t verification_suspended{0};
 
+  // Typed parent-closure accounting. These counters describe lifecycle
+  // transitions, not benchmark classifications.
+  std::size_t required_consumers_total{0};
+  std::size_t required_consumers_closed{0};
+  std::size_t parent_readiness_transitions{0};
+  std::size_t parent_reenqueue_events{0};
+  std::size_t parent_agenda_items_created{0};
+  std::size_t parent_agenda_items_selected{0};
+  std::size_t root_obligations_created_after_consumer_closure{0};
+  std::size_t root_verifications_after_consumer_closure{0};
+  std::size_t root_discharges_after_consumer_closure{0};
+  std::size_t redundant_work_suppressed_after_dependency_completion{0};
+  std::size_t post_consumer_budget_spend{0};
+
   std::string canonical() const;
 };
 

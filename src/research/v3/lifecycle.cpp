@@ -1,5 +1,7 @@
 #include "opforge/research/v3/lifecycle.hpp"
 
+#include "opforge/research/v3/dependency_closure.hpp"
+
 #include "opforge/verification/layer19.hpp"
 
 #include <algorithm>
@@ -132,10 +134,35 @@ bool validate_exact_counterexample_feedback(const ResearchState& state, const Go
 }
 
 bool all_goals_proved(const ResearchState& state) {
-  const auto total = state.active_goals.size() + state.solved_goals.size() + state.unresolved_goals.size();
-  return total > 0 && state.active_goals.empty() && state.unresolved_goals.empty() &&
-         std::all_of(state.solved_goals.begin(), state.solved_goals.end(),
-                     [](const auto& goal) { return goal.status == GoalStatus::Proved; });
+  bool required_goal_seen = false;
+  const auto optional_child = [](const GoalRecord& goal) {
+    return !goal.parent_goal_id.empty() &&
+           goal.parent_aggregation == GoalDependencyAggregation::Optional;
+  };
+  for (const auto* goals : {&state.active_goals, &state.unresolved_goals}) {
+    for (const auto& goal : *goals) {
+      if (optional_child(goal)) continue;
+      return false;
+    }
+  }
+  for (const auto& goal : state.solved_goals) {
+    if (optional_child(goal)) continue;
+    required_goal_seen = true;
+    if (goal.status != GoalStatus::Proved) return false;
+  }
+  return required_goal_seen;
+}
+
+std::size_t expression_depth(const semantic::ExpressionPtr& expression) {
+  if (!expression) return 0;
+  std::size_t result = 1;
+  for (const auto& child : expression->children)
+    result = std::max(result, 1 + expression_depth(child));
+  return result;
+}
+
+bool structural_parent_target(const semantic::Judgment& judgment) {
+  return !judgment.operands.empty() && expression_depth(judgment.operands.front()) > 1;
 }
 
 void update_termination(ResearchState& state) {
@@ -658,6 +685,8 @@ InitializationResult ResearchLifecycle::initialize(const ResearchProblem& proble
   }
   std::vector<semantic::Judgment> declared_prerequisites;
   std::vector<GoalRecord> declared_consumers;
+  std::vector<std::pair<std::string, GoalDependencyDeclaration>> declared_parent_edges;
+  std::vector<std::pair<std::string, GoalDependencyAggregation>> shared_consumer_contracts;
   const auto dependency_identity = [&](const GoalDependencyDeclaration& dependency) {
     if (dependency.kind != GoalDependencyKind::SharedLemma)
       return dependency.prerequisite.id;
@@ -676,6 +705,12 @@ InitializationResult ResearchLifecycle::initialize(const ResearchProblem& proble
   for (const auto& dependency : problem.knowledge.goal_dependencies) {
     if (dependency.kind == GoalDependencyKind::VerificationPremise) continue;
     const auto id = dependency_identity(dependency);
+    if (dependency.kind == GoalDependencyKind::SharedLemma)
+      shared_consumer_contracts.push_back({dependency.consumer.canonical(), dependency.aggregation});
+    if (dependency.kind == GoalDependencyKind::Decomposition &&
+        dependency.consumer.canonical() == root.judgment.canonical()) {
+      declared_parent_edges.push_back({dependency.prerequisite.canonical(), dependency});
+    }
     if (dependency.consumer.canonical() == root.judgment.canonical()) {
       root.dependencies.push_back(id);
     } else {
@@ -711,6 +746,18 @@ InitializationResult ResearchLifecycle::initialize(const ResearchProblem& proble
     consumer.dependencies.erase(
         std::unique(consumer.dependencies.begin(), consumer.dependencies.end()),
         consumer.dependencies.end());
+    const auto shared_contract = std::find_if(
+        shared_consumer_contracts.begin(), shared_consumer_contracts.end(),
+        [&](const auto& contract) { return contract.first == consumer.judgment.canonical(); });
+    if (structural_parent_target(root.judgment) &&
+        shared_contract != shared_consumer_contracts.end()) {
+      // Shared consumer declarations are explicit typed fan-out edges.  For a
+      // structurally unresolved root, make their parent relationship visible
+      // to the lifecycle; trust still requires the consumer's own proof.
+      consumer.parent_goal_id = root.stable_id;
+      consumer.parent_dependency_kind = GoalDependencyKind::SharedLemma;
+      consumer.parent_aggregation = shared_contract->second;
+    }
     consumer.refresh_id();
     result.state.active_goals.push_back(std::move(consumer));
   }
@@ -718,6 +765,14 @@ InitializationResult ResearchLifecycle::initialize(const ResearchProblem& proble
     GoalRecord goal;
     goal.judgment = prerequisite;
     goal.reason = "explicit typed prerequisite declared by ResearchProblem";
+    const auto parent_edge = std::find_if(
+        declared_parent_edges.begin(), declared_parent_edges.end(),
+        [&](const auto& edge) { return edge.first == prerequisite.canonical(); });
+    if (parent_edge != declared_parent_edges.end()) {
+      goal.parent_goal_id = root.stable_id;
+      goal.parent_dependency_kind = GoalDependencyKind::Decomposition;
+      goal.parent_aggregation = parent_edge->second.aggregation;
+    }
     goal.refresh_id();
     result.state.active_goals.push_back(goal);
   }
@@ -853,6 +908,32 @@ TransitionResult ResearchLifecycle::record_lemma_reuse(const ResearchState& stat
   command.target_id = lemma_id;
   command.lemma_consumer = std::move(consumer);
   return apply_command(state, std::move(command));
+}
+
+TransitionResult ResearchLifecycle::materialize_ready_parent_obligation(
+    const ResearchState& state, const StableId& parent_goal_id) {
+  const auto find = [&](const auto& goals) -> const GoalRecord* {
+    const auto it = std::find_if(goals.begin(), goals.end(),
+                                 [&](const auto& goal) { return goal.stable_id == parent_goal_id; });
+    return it == goals.end() ? nullptr : &*it;
+  };
+  const GoalRecord* parent = find(state.active_goals);
+  if (!parent) parent = find(state.solved_goals);
+  if (!parent) parent = find(state.unresolved_goals);
+  if (!parent) return rejected(state, TransitionStatus::InvalidPrerequisite,
+                               "parent goal does not exist");
+  const auto assessment = assess_parent_closure(state, *parent);
+  if (!assessment.ready) return rejected(state, TransitionStatus::InvalidPrerequisite,
+                                        "declared parent dependency closure is not ready");
+  if (has_open_parent_obligation(state, *parent))
+    return rejected(state, TransitionStatus::InvalidPrerequisite,
+                    "parent proof obligation is already materialized");
+  if (parent->status == GoalStatus::Proved || parent->status == GoalStatus::Falsified ||
+      parent->status == GoalStatus::Invalidated || parent->status == GoalStatus::Unsupported)
+    return rejected(state, TransitionStatus::InvalidPrerequisite,
+                    "terminal parent cannot receive a closure obligation");
+  return record_open_obligation(state, parent->stable_id,
+                                make_parent_closure_obligation(state, *parent, assessment));
 }
 
 TransitionResult ResearchLifecycle::record_repair_action(const ResearchState& state, ProofRepairAction action) {

@@ -1,34 +1,40 @@
 #include "opforge/research/v3/goal_dependency.hpp"
 
 #include <sstream>
+#include <vector>
 
 namespace opforge::research::v3 {
-namespace {
-
-std::string field_list(const std::string& tag,
-                       const std::initializer_list<std::string>& fields) {
-  std::ostringstream out;
-  out << tag << '[';
-  for (const auto& field : fields) out << field.size() << ':' << field << ';';
-  out << ']';
-  return out.str();
-}
-
-}  // namespace
-
 const char* to_string(GoalDependencyKind value) {
   switch (value) {
     case GoalDependencyKind::GoalPrerequisite: return "goal_prerequisite";
     case GoalDependencyKind::VerificationPremise: return "verification_premise";
     case GoalDependencyKind::SharedLemma: return "shared_lemma";
+    case GoalDependencyKind::Decomposition: return "decomposition";
+  }
+  return "unknown";
+}
+
+const char* to_string(GoalDependencyAggregation value) {
+  switch (value) {
+    case GoalDependencyAggregation::AllOf: return "all_of";
+    case GoalDependencyAggregation::AnyOf: return "any_of";
+    case GoalDependencyAggregation::Optional: return "optional";
   }
   return "unknown";
 }
 
 std::string GoalDependencyDeclaration::canonical() const {
-  return field_list("goal_dependency_declaration",
-                    {to_string(kind), consumer.canonical(), prerequisite.canonical(),
-                     branch_scope});
+  std::vector<std::string> fields = {to_string(kind), consumer.canonical(),
+                                     prerequisite.canonical(), branch_scope};
+  // Keep the historical identity of the default ALL_OF declarations byte for
+  // byte stable.  Non-default aggregation is part of the typed contract.
+  if (aggregation != GoalDependencyAggregation::AllOf)
+    fields.push_back(to_string(aggregation));
+  std::ostringstream out;
+  out << "goal_dependency_declaration[";
+  for (const auto& field : fields) out << field.size() << ':' << field << ';';
+  out << ']';
+  return out.str();
 }
 
 bool GoalDependencyDeclaration::valid_for(const semantic::Context& context,
