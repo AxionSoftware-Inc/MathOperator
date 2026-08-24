@@ -1,0 +1,17 @@
+{
+  "schema": "opforge-v3.8d-attempt9-freeze-v1",
+  "base_commit": "e4856eecc05686004c2dfa7395bc032300a40ac2",
+  "base_tree": "0fb80e0984c24ac51b693b2fa3966d4264062afd",
+  "base_parent": "aa7a5ad4ad52dac8468640bc88af7e11a4455cb4",
+  "manifest_commit": "109467aa2a716e6b6b2a2821c717c0f2a560f375",
+  "manifest_tree": "c344d874268353256db83254dabad2af03e9a014",
+  "evaluation_build_hash": "858b7247a0ede2ad430f4e9c115cab0469514900dc55364a0c76ab5fc173e1a1",
+  "production_hash": "v3.8e-production-source.4121733e483e792a2a7b87a7519641af98a89814922ed83bcce2b864b18c3b09",
+  "generation_seed": "opforge-v3.8d-attempt9-evaluator-closure-seed-91d4c6a8-20260824",
+  "manifest_digest": "v3.8d-attempt9-fresh-causal-manifest.f32872756a8a3d36",
+  "lean": "Lean 4.33.0 commit d8b18978322de05a8f3dba51ef03cf5461676c17",
+  "solver_entrypoint": "ResearchController::run_autonomous_research",
+  "post_manifest_executable_edits": 0,
+  "runtime_llm": 0,
+  "numerical_discovery": 0
+}
