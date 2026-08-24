@@ -8,6 +8,7 @@ This is a fresh 72-case evaluation of the frozen V3.8C-S public autonomous entry
 
 - production commit: `83974bb2137a6301fab60e2d2d9c2ff396ab7c5f`
 - production tree: `da44ef73932f097ad707ee5b370098a63fa38c05`
+- production source manifest SHA-256: `eefbd2f17410334ac55affeaa88b3c8827dd15cac0d6fc52f9ce66c47cd60637`
 - seed: `opforge-v3.8d-attempt4-fresh-seed-20260824`
 - manifest digest: `v3.8d-attempt4-fresh-causal-manifest.9f4899329dfcf7f7`
 - post-manifest executable edits: `0`
