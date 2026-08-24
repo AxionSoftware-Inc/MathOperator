@@ -24,10 +24,13 @@ void write_file(const std::string& path, const std::string& text) {
 }
 
 std::string json_value(const std::string& text, const std::string& key) {
-  const auto marker = "\"" + key + "\":\"";
+  const auto marker = "\"" + key + "\":";
   const auto start = text.find(marker);
   if (start == std::string::npos) return {};
-  const auto first = start + marker.size();
+  auto first = start + marker.size();
+  while (first < text.size() && (text[first] == ' ' || text[first] == '\t')) ++first;
+  if (first >= text.size() || text[first] != '"') return {};
+  ++first;
   const auto end = text.find('"', first);
   return end == std::string::npos ? std::string{} : text.substr(first, end - first);
 }
