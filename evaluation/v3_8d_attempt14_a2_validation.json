@@ -1,0 +1,15 @@
+{
+  "schema":"opforge-v3.8d-attempt14-a2-validation-v1",
+  "a1_commit":"68cb68432ea1988a8dc8f72a5f7b8933dc7e118c",
+  "a1_tree":"a6e6f5fcec24cbdd179b33eac0a6bd7a60caa271",
+  "a2_commit":"1327df1c07e7590061226a831c8d3496090545f8",
+  "binary_sha256":"ab26fb3e344076ddfe9dc68db03808065e93c5fa8a5cc17281192d964864b1cd",
+  "command":"opforge_v3_8d_attempt14_harness --validate-a2 evaluation/v3_8d_attempt14_a2.json",
+  "result":"A2_VALIDATION_PASS",
+  "primary_cases_executed":0,
+  "independent_validation":true,
+  "template_invoked":false,
+  "research_problems_executed":false,
+  "validator_function":"evaluation/v3_8d_attempt14/main.cpp::validate_a2_freeze",
+  "file_read_helper":"evaluation/v3_8d_attempt14/main.cpp::read_file"
+}
