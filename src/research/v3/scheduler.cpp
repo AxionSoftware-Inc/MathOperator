@@ -65,9 +65,12 @@ bool goal_is_target(const ResearchState& state, const GoalRecord& goal) {
 bool lemma_visible(const ResearchState& state, const LemmaRepository& repository,
                    const LemmaRecord& lemma, const StableId& branch_scope) {
   const auto assumptions = assumption_ids(state);
+  const auto visible = repository.available_trusted(
+      state.problem.context, state.problem.context.active_regime, assumptions, branch_scope);
   return !lemma.invalidated && lemma.trusted &&
-         !repository.available_trusted(state.problem.context, state.problem.context.active_regime,
-                                       assumptions, branch_scope).empty();
+         std::any_of(visible.begin(), visible.end(), [&](const auto* item) {
+           return item != nullptr && item->lemma_id == lemma.lemma_id;
+         });
 }
 
 bool goal_has_dependency(const ResearchState& state, const StableId& goal_id,
@@ -84,11 +87,44 @@ bool goal_has_dependency(const ResearchState& state, const StableId& goal_id,
          matches(state.unresolved_goals);
 }
 
+const GoalRecord* goal_by_id(const ResearchState& state, const StableId& goal_id) {
+  const auto find = [&](const auto& goals) -> const GoalRecord* {
+    const auto it = std::find_if(goals.begin(), goals.end(), [&](const auto& goal) {
+      return goal.stable_id == goal_id;
+    });
+    return it == goals.end() ? nullptr : &*it;
+  };
+  if (const auto* goal = find(state.active_goals)) return goal;
+  if (const auto* goal = find(state.solved_goals)) return goal;
+  return find(state.unresolved_goals);
+}
+
+StableId declared_dependency_scope(const ResearchState& state,
+                                   const GoalRecord* consumer,
+                                   const LemmaRecord& lemma) {
+  if (consumer == nullptr) return {};
+  for (const auto& declaration : state.problem.knowledge.goal_dependencies) {
+    if (declaration.kind != GoalDependencyKind::SharedLemma ||
+        declaration.consumer.canonical() != consumer->judgment.canonical()) continue;
+    const auto scope = declaration.branch_scope.empty()
+                           ? evidence_preserving_branch_scope(state.problem)
+                           : declaration.branch_scope;
+    if (lemma.branch_scope == scope &&
+        lemma.statement.canonical() == declaration.prerequisite.canonical() &&
+        lemma.context.canonical() == state.problem.context.canonical() &&
+        lemma.regime.canonical() == state.problem.context.active_regime.canonical()) {
+      return scope;
+    }
+  }
+  return {};
+}
+
 AgendaReadiness dependency_readiness(const ResearchState& state,
                                      const LemmaRepository& repository,
                                      const std::vector<StableId>& dependencies,
                                      const StableId& branch_scope,
-                                     std::vector<StableId>* blocked_by) {
+                                     std::vector<StableId>* blocked_by,
+                                     const GoalRecord* consumer = nullptr) {
   const auto assumptions = assumption_ids(state);
   for (const auto& dependency : dependencies) {
     if (contains(state.invalidated_dependencies, dependency)) {
@@ -113,8 +149,13 @@ AgendaReadiness dependency_readiness(const ResearchState& state,
         }
         return AgendaReadiness::BlockedDependency;
       }
+      // A declaration-local scope is usable only for its declared consumer.
+      // A raw dependency edge with no matching declaration remains bound to
+      // the caller's branch, so a branch-local lemma cannot leak to it.
+      const auto declared_scope = declared_dependency_scope(state, consumer, *lemma);
+      const auto& visibility_scope = declared_scope.empty() ? branch_scope : declared_scope;
       const auto compatible = repository.available_trusted(
-          state.problem.context, state.problem.context.active_regime, assumptions, branch_scope);
+          state.problem.context, state.problem.context.active_regime, assumptions, visibility_scope);
       const bool found = std::any_of(compatible.begin(), compatible.end(), [&](const auto* item) {
         return item != nullptr && item->lemma_id == dependency;
       });
@@ -131,16 +172,18 @@ AgendaReadiness dependency_readiness(const ResearchState& state,
 }
 
 void fill_common(AgendaItem& item, const ResearchState& state, const LemmaRepository& repository,
-                 std::vector<StableId> dependencies, const StableId& branch_scope) {
+                 std::vector<StableId> dependencies, const StableId& branch_scope,
+                 const GoalRecord* consumer = nullptr) {
   item.context = state.problem.context;
   item.regime = state.problem.context.active_regime;
   item.assumption_scope = assumption_ids(state);
+  item.dependency_scope = branch_scope;
   item.dependency_ids = std::move(dependencies);
   item.related_state_ids.push_back(state.stable_id);
   item.provenance.entries.push_back({state.problem.stable_id, "research_problem",
                                      state.problem.theory.version, "v3.6|agenda"});
   item.readiness = dependency_readiness(state, repository, item.dependency_ids,
-                                        branch_scope, &item.blocked_by_ids);
+                                        branch_scope, &item.blocked_by_ids, consumer);
 }
 
 void add_goal_items(ResearchAgenda& agenda, const ResearchState& state,
@@ -155,7 +198,7 @@ void add_goal_items(ResearchAgenda& agenda, const ResearchState& state,
     item.relevance.dependency_distance = goal.dependencies.size();
     item.relevance.proof_obligation_reduction = state.open_proof_obligations.empty() ? 0 : 1;
     item.relevance.downstream_fanout = goal.dependencies.size();
-    fill_common(item, state, state.lemma_repository, goal.dependencies, branch_scope(state));
+    fill_common(item, state, state.lemma_repository, goal.dependencies, branch_scope(state), &goal);
     if (goal.status == GoalStatus::Invalidated) item.readiness = AgendaReadiness::Invalidated;
     if (goal.status == GoalStatus::Unsupported) item.readiness = AgendaReadiness::Unsupported;
     if (goal.status == GoalStatus::Unresolved && item.readiness == AgendaReadiness::Ready) {
@@ -253,7 +296,7 @@ void add_lemma_items(ResearchAgenda& agenda, const ResearchState& state,
       reuse.relevance.downstream_fanout = candidate.consumer_ids.size();
       reuse.relevance.trusted_premise_coverage = 1;
       fill_common(reuse, state, repository, {lemma.lemma_id}, lemma.branch_scope);
-      reuse.readiness = lemma_visible(state, repository, lemma, branch_scope(state))
+      reuse.readiness = lemma_visible(state, repository, lemma, lemma.branch_scope)
                             ? AgendaReadiness::Ready : AgendaReadiness::BlockedAssumption;
       reuse.refresh_id();
       agenda.add(std::move(reuse));
@@ -274,7 +317,9 @@ void add_lemma_items(ResearchAgenda& agenda, const ResearchState& state,
       reuse.relevance.target_critical = goal_is_target(state, goal);
       reuse.relevance.downstream_fanout = lemma->consumers.size() + 1;
       reuse.relevance.trusted_premise_coverage = 1;
-      fill_common(reuse, state, repository, {dependency}, branch_scope(state));
+      const auto declared_scope = declared_dependency_scope(state, &goal, *lemma);
+      const auto& consumer_scope = declared_scope.empty() ? branch_scope(state) : declared_scope;
+      fill_common(reuse, state, repository, {dependency}, consumer_scope, &goal);
       reuse.refresh_id();
       agenda.add(std::move(reuse));
     }
@@ -331,6 +376,8 @@ void add_obligation_items(ResearchAgenda& agenda, const ResearchState& state) {
       }
     };
     add_matching_goal();
+    const auto* consumer = item.related_goal_ids.empty()
+                               ? nullptr : goal_by_id(state, item.related_goal_ids.front());
     item.related_state_ids = {state.stable_id};
     item.relevance.target_critical = std::any_of(state.active_goals.begin(), state.active_goals.end(),
                                                  [&](const auto& goal) { return std::find(item.related_goal_ids.begin(),
@@ -338,7 +385,8 @@ void add_obligation_items(ResearchAgenda& agenda, const ResearchState& state) {
                                                                                          goal.stable_id) != item.related_goal_ids.end() &&
                                                                                goal_is_target(state, goal); });
     item.resource_estimate.verification_requests = 1;
-    fill_common(item, state, state.lemma_repository, obligation.dependency_ids, branch_scope(state));
+    fill_common(item, state, state.lemma_repository, obligation.dependency_ids,
+                branch_scope(state), consumer);
     if (state.problem.policy.enable_evidence_preserving_closure &&
         !item.related_goal_ids.empty() && item.readiness == AgendaReadiness::Ready) {
       const auto goal_id = item.related_goal_ids.front();

@@ -364,9 +364,14 @@ StepExecution execute_item(const ResearchState& input, const AgendaItem& item,
     consumer.goal_id = item.related_goal_ids.empty() ?
         (item.consumer_ids.empty() ? StableId{} : item.consumer_ids.front()) : item.related_goal_ids.front();
     consumer.strategy_id = "v3.6-scheduled-reuse";
-    consumer.branch_scope = result.state.problem.policy.enable_evidence_preserving_closure
-                                ? evidence_preserving_branch_scope(result.state.problem)
-                                : result.state.stable_id;
+    // The agenda carries the scope resolved for this exact consumer/dependency
+    // pair. A lemma's branch alone is insufficient: it must not grant reuse to
+    // an unrelated goal that merely names the same dependency ID.
+    consumer.branch_scope = !item.dependency_scope.empty()
+                                ? item.dependency_scope
+                                : result.state.problem.policy.enable_evidence_preserving_closure
+                                      ? evidence_preserving_branch_scope(result.state.problem)
+                                      : result.state.stable_id;
     const auto reused = ResearchLifecycle::record_lemma_reuse(result.state,
                                                                item.related_lemma_ids.front(), consumer);
     if (reused.applied()) {

@@ -97,6 +97,9 @@ if(OPFORGE_BUILD_TESTS)
   add_executable(opforge_v3_8e_shared_consumer_root_closure_tests
                  tests/v3_8e_shared_consumer_root_closure_tests.cpp)
   target_link_libraries(opforge_v3_8e_shared_consumer_root_closure_tests PRIVATE opforge_core)
+  add_executable(opforge_v3_8d_verified_reuse_production_tests
+                 tests/v3_8d_verified_reuse_production_tests.cpp)
+  target_link_libraries(opforge_v3_8d_verified_reuse_production_tests PRIVATE opforge_core)
   add_executable(opforge_v3_8b_harness
                  evaluation/v3_8b/main.cpp
                  evaluation/v3_8b/evaluator.cpp
@@ -316,6 +319,8 @@ if(OPFORGE_BUILD_TESTS)
            COMMAND opforge_v3_8c_s_autonomous_research_bootstrap_tests)
   add_test(NAME opforge_v3_8e_shared_consumer_root_closure_tests
            COMMAND opforge_v3_8e_shared_consumer_root_closure_tests)
+  add_test(NAME opforge_v3_8d_verified_reuse_production
+           COMMAND opforge_v3_8d_verified_reuse_production_tests)
   add_test(NAME opforge_v3_8b_harness_smoke COMMAND opforge_v3_8b_harness_smoke)
   add_test(NAME opforge_v3_8b_attempt2_harness_smoke COMMAND opforge_v3_8b_attempt2_harness_smoke)
   add_test(NAME opforge_v3_8d_harness_smoke COMMAND opforge_v3_8d_harness_smoke --smoke run)
@@ -336,12 +341,19 @@ if(OPFORGE_BUILD_TESTS)
            COMMAND opforge_v3_8d_release_attempt_source_guard)
   add_test(NAME opforge_v3_8d_forensic_remediation
            COMMAND opforge_v3_8d_forensic_remediation_tests)
-  add_test(NAME opforge_v3_8d_attempt14_preflight
-           COMMAND opforge_v3_8d_attempt14_harness --preflight)
-  add_test(NAME opforge_v3_8d_attempt14_self_test
-           COMMAND opforge_v3_8d_attempt14_harness --self-test)
-  add_test(NAME opforge_v3_8d_attempt14_validator_regression
-           COMMAND opforge_v3_8d_attempt14_harness --validator-self-test)
+  # Attempt #14 is a frozen historical evaluation, not a production test. It
+  # remains buildable and can be invoked explicitly, but must never be run by
+  # the default CTest gate after its historical verdict.
+  option(OPFORGE_ENABLE_HISTORICAL_ATTEMPT14_CTEST
+         "Register frozen Attempt #14 historical controls with CTest" OFF)
+  if(OPFORGE_ENABLE_HISTORICAL_ATTEMPT14_CTEST)
+    add_test(NAME opforge_v3_8d_attempt14_preflight
+             COMMAND opforge_v3_8d_attempt14_harness --preflight)
+    add_test(NAME opforge_v3_8d_attempt14_self_test
+             COMMAND opforge_v3_8d_attempt14_harness --self-test)
+    add_test(NAME opforge_v3_8d_attempt14_validator_regression
+             COMMAND opforge_v3_8d_attempt14_harness --validator-self-test)
+  endif()
   set_tests_properties(opforge_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_semantic_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_quotient_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
@@ -386,10 +398,12 @@ if(OPFORGE_BUILD_TESTS)
                        PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8d_release_attempt_source_guard
                        PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-  set_tests_properties(opforge_v3_8d_attempt14_preflight
-                       PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-  set_tests_properties(opforge_v3_8d_attempt14_self_test
-                       PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-  set_tests_properties(opforge_v3_8d_attempt14_validator_regression
-                       PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  if(OPFORGE_ENABLE_HISTORICAL_ATTEMPT14_CTEST)
+    set_tests_properties(opforge_v3_8d_attempt14_preflight
+                         PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    set_tests_properties(opforge_v3_8d_attempt14_self_test
+                         PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    set_tests_properties(opforge_v3_8d_attempt14_validator_regression
+                         PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  endif()
 endif()

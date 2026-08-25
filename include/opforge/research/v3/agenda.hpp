@@ -74,6 +74,9 @@ struct AgendaItem {
   semantic::Context context;
   semantic::ValidityRegime regime;
   std::vector<StableId> assumption_scope;
+  // The consumer scope for a single typed dependency/reuse action. It is
+  // explicit agenda data so a declaration-local branch survives scheduling.
+  StableId dependency_scope;
   std::vector<StableId> dependency_ids;
   AgendaReadiness readiness{AgendaReadiness::OpenUnknown};
   AgendaRelevance relevance;

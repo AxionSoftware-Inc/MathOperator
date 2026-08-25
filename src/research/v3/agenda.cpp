@@ -86,6 +86,7 @@ void AgendaItem::refresh_id() {
       identity_states,
       context.canonical(), regime.canonical(),
       values("assumptions", assumption_scope, [](const auto& value) { return value; }),
+      dependency_scope,
       values("dependencies", dependency_ids, [](const auto& value) { return value; }),
       values("consumers", consumer_ids, [](const auto& value) { return value; }),
       }, false);
@@ -105,6 +106,7 @@ std::string AgendaItem::canonical() const {
       values("states", related_state_ids, [](const auto& value) { return value; }),
       context.canonical(), regime.canonical(),
       values("assumptions", assumption_scope, [](const auto& value) { return value; }),
+      dependency_scope,
       values("dependencies", dependency_ids, [](const auto& value) { return value; }),
       to_string(readiness), relevance.canonical(), resource_estimate.canonical(),
       values("blocked_by", blocked_by_ids, [](const auto& value) { return value; }),

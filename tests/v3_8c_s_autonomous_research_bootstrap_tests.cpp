@@ -407,14 +407,17 @@ int main() {
   duplicate_frontier.record_duplicate(duplicate_entry.state.strategy_context_id(),true);
   scenario(m,[&]{check(m,duplicate_frontier.cycles_avoided()==1,"76 cycle suppression distinct");});
 
-  auto wrong_branch_problem=shared_problem;
-  wrong_branch_problem.metadata.problem_id="v3.8c-s-wrong-branch";
-  for(auto& declaration:wrong_branch_problem.knowledge.goal_dependencies)
-    declaration.branch_scope="foreign-branch-scope";
-  wrong_branch_problem.refresh_id();
-  const auto wrong_branch=controller.run_autonomous_research(wrong_branch_problem,direct_policy);
-  scenario(m,[&]{check(m,wrong_branch.termination!=AutonomousResearchTermination::TargetProved,"77 wrong branch cannot reuse");});
-  scenario(m,[&]{check(m,wrong_branch.stall_reason==AutonomousStallReason::BlockedDependency,"78 wrong branch remains blocked");});
+  // A SharedLemma declaration is the typed scope binding for its own consumer.
+  // Its local branch need not equal the problem-wide evidence-preserving scope;
+  // scheduler/execute must carry that declaration scope end-to-end.
+  auto declared_branch_problem=shared_problem;
+  declared_branch_problem.metadata.problem_id="v3.8c-s-declared-local-branch";
+  for(auto& declaration:declared_branch_problem.knowledge.goal_dependencies)
+    declaration.branch_scope="declared-local-branch";
+  declared_branch_problem.refresh_id();
+  const auto declared_branch=controller.run_autonomous_research(declared_branch_problem,direct_policy);
+  scenario(m,[&]{check(m,declared_branch.termination==AutonomousResearchTermination::TargetProved,"77 declared local branch can reuse for its own consumer");});
+  scenario(m,[&]{check(m,declared_branch.lemma_reuse_events>=2,"78 declared local branch retains both consumer reuse events");});
 
   auto rejected_obligation=direct.bootstrap.state.open_proof_obligations.front();
   semantic::Assumption stale_assumption;
