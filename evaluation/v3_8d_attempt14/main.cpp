@@ -65,6 +65,11 @@ bool true_field(const std::string& text, const std::string& key) {
   return trimmed != std::string::npos && value.substr(trimmed, 4) == "true";
 }
 
+bool exact_json_scalar(const std::string& text, const std::string& key,
+                      const std::string& scalar) {
+  return text.find("\"" + key + "\":" + scalar) != std::string::npos;
+}
+
 void usage(const char* executable) {
   std::cerr << "usage:\n"
             << "  " << executable << " --preflight\n"
@@ -137,13 +142,15 @@ int main(int argc, char** argv) {
     if (command == "--run") {
       if (argc != 8) { usage(argv[0]); return 2; }
       const auto a2 = read_file(argv[2]);
-      if (field(a2, "manifest_digest") != a14::manifest_digest(cases) ||
-          !zero_field(a2, "a1_to_a2_semantic_source_diff") ||
-          !zero_field(a2, "a1_to_a2_executable_affecting_source_diff") ||
-          !zero_field(a2, "post_freeze_semantic_edits") ||
-          !zero_field(a2, "production_changes") ||
-          !true_field(a2, "fixture_reachability_preflight") ||
-          !true_field(a2, "self_tests_pass"))
+      const auto expected_manifest = a14::manifest_digest(cases);
+      if (a2.find("\"manifest_digest\":\"" + expected_manifest + "\"") ==
+              std::string::npos ||
+          !exact_json_scalar(a2, "a1_to_a2_semantic_source_diff", "0") ||
+          !exact_json_scalar(a2, "a1_to_a2_executable_affecting_source_diff", "0") ||
+          !exact_json_scalar(a2, "post_freeze_semantic_edits", "0") ||
+          !exact_json_scalar(a2, "production_changes", "0") ||
+          !exact_json_scalar(a2, "fixture_reachability_preflight", "true") ||
+          !exact_json_scalar(a2, "self_tests_pass", "true"))
         throw std::runtime_error("invalid Attempt #14 A2 freeze identity");
       const auto provenance = a14::provenance_for(a14::manifest_digest(cases));
       // The sole full benchmark invocation. All execution, projection,
