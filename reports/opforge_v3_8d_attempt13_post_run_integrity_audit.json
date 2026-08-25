@@ -1,0 +1,18 @@
+{
+  "schema":"opforge.v3.8d.attempt13.post-run-integrity-audit.v1",
+  "attempt":"13",
+  "primary_run_count":1,
+  "authoritative_release_path_used":true,
+  "legacy_adapter_records":0,
+  "serialized_reconstructed_classification_equal":"72/72",
+  "replay":{"full":"72/72","representative_24x3":"72/72"},
+  "checkpoint":{"round_trip":"72/72","tamper_rejection":"72/72"},
+  "shared":{"activation":6,"consumers_closed":6,"causal_order":6,"raw_root_proved":6,"causal_root_proved":6},
+  "reverification":{"mechanism_activation":6,"distinct_episode_lineages":6,"distinct_r1_r2":6},
+  "exact_counterexample":{"accepted_certificates":6,"replay_valid_certificates":6,"exact_falsification":6},
+  "integrity_counters":{"false_trust":0,"false_falsification":0,"negative_semantic_violations":6,"forbidden_scope_transfer":0,"leakage":0,"freshness_overlap":0,"runtime_llm":0,"numerical_discovery":0},
+  "authoritative_ledger_failure":{"valid_reconstructed_records":66,"invalid_reconstructed_records":6,"invalid_family":"PROOF_REPAIR","scientific_release_gates_applied":false,"failed_case_rerun":false},
+  "infrastructure_valid":false,
+  "evaluation_verdict":"INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT",
+  "release_verdict":"INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT"
+}
