@@ -275,6 +275,19 @@ if(OPFORGE_BUILD_TESTS)
                              evaluation/v3_8d_typed_evidence_projection
                              evaluation/v3_8d_evaluator_hardening)
   target_link_libraries(opforge_v3_8d_attempt13_harness PRIVATE opforge_core)
+  add_executable(opforge_v3_8d_attempt14_harness
+                 evaluation/v3_8d_attempt14/main.cpp
+                 evaluation/v3_8d_attempt14/attempt14.cpp
+                 evaluation/v3_8d_release_evaluation/release_evaluator.cpp
+                 evaluation/v3_8d_release_evaluation/future_attempt_template.cpp
+                 evaluation/v3_8d_typed_evidence_projection/evidence_projection.cpp
+                 evaluation/v3_8d_evaluator_hardening/hardening.cpp)
+  target_include_directories(opforge_v3_8d_attempt14_harness PRIVATE
+                             evaluation/v3_8d_attempt14
+                             evaluation/v3_8d_release_evaluation
+                             evaluation/v3_8d_typed_evidence_projection
+                             evaluation/v3_8d_evaluator_hardening)
+  target_link_libraries(opforge_v3_8d_attempt14_harness PRIVATE opforge_core)
   add_test(NAME opforge_verification_tests COMMAND opforge_verification_tests)
   add_test(NAME opforge_utility_tests COMMAND opforge_utility_tests)
   add_test(NAME opforge_generation_tests COMMAND opforge_generation_tests)
@@ -323,6 +336,10 @@ if(OPFORGE_BUILD_TESTS)
            COMMAND opforge_v3_8d_release_attempt_source_guard)
   add_test(NAME opforge_v3_8d_forensic_remediation
            COMMAND opforge_v3_8d_forensic_remediation_tests)
+  add_test(NAME opforge_v3_8d_attempt14_preflight
+           COMMAND opforge_v3_8d_attempt14_harness --preflight)
+  add_test(NAME opforge_v3_8d_attempt14_self_test
+           COMMAND opforge_v3_8d_attempt14_harness --self-test)
   set_tests_properties(opforge_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_semantic_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_quotient_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
@@ -366,5 +383,9 @@ if(OPFORGE_BUILD_TESTS)
   set_tests_properties(opforge_v3_8d_release_path_singularity
                        PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8d_release_attempt_source_guard
+                       PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(opforge_v3_8d_attempt14_preflight
+                       PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(opforge_v3_8d_attempt14_self_test
                        PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 endif()

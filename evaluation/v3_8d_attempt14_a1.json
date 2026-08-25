@@ -1,0 +1,17 @@
+{
+  "schema":"opforge-v3.8d-attempt14-a1-freeze-v1",
+  "generation_seed":"opforge-v3.8d-attempt14-reachability-seed-7b2e94c1f6a8305d-20260825",
+  "manifest_digest":"a14-fresh-reachability-manifest.ce6212345e94e47d",
+  "case_count":72,
+  "family_count":12,
+  "cases_per_family":6,
+  "fixture_reachability_preflight":true,
+  "self_tests_pass":true,
+  "tested_production_commit":"6e1cac0d9d1b05d3f95ed3b7ce2f932360787574",
+  "tested_production_tree":"67cd5943c48de6c1b70ed5c2e1e8d677fd3bb885",
+  "canonical_evaluator_commit":"8933af6b399da80e3b7ec4ec56e8b444fa4034ba",
+  "canonical_evaluator_tree":"b8c88d8c36d67a072fadbd304e8bdb0cef9ff222",
+  "solver_entrypoint":"run_future_attempt_template",
+  "post_manifest_semantic_edits":0,
+  "production_changes":0
+}
