@@ -1,0 +1,21 @@
+{
+  "schema": "opforge-v3.8d-attempt12-a1-freeze-v1",
+  "baseline_production_commit": "e4856eecc05686004c2dfa7395bc032300a40ac2",
+  "baseline_production_tree": "0fb80e0984c24ac51b693b2fa3966d4264062afd",
+  "remediation_parent_commit": "c97e2e2a6e2687dca40f8c82d71db384b37a49d3",
+  "tested_production_commit": "6e1cac0d9d1b05d3f95ed3b7ce2f932360787574",
+  "tested_production_tree": "67cd5943c48de6c1b70ed5c2e1e8d677fd3bb885",
+  "tested_source_commit": "6e1cac0d9d1b05d3f95ed3b7ce2f932360787574",
+  "tested_source_tree": "67cd5943c48de6c1b70ed5c2e1e8d677fd3bb885",
+  "runner_commit": "6d2f5c462aac9bb3f85613f96e68b4124768c122",
+  "runner_tree": "a1efe1ee9493dfe909f8e2e0cd02e2920f1d49b9",
+  "harness_commit": "5c83f64fee834ebbbc5c8415a7e1b603e6ec3fd7",
+  "harness_tree": "9e604455fe4ab3290e8f436fe9ee9be78aeabb8d",
+  "generation_seed": "opforge-v3.8d-attempt12-fresh-seed-9c8e2f41-20260825",
+  "manifest_digest": "v3.8d-attempt12-fresh-manifest.babef44da27cd87c",
+  "case_count": 72,
+  "family_count": 12,
+  "solver_entrypoint": "ResearchController::run_autonomous_research",
+  "post_manifest_semantic_edits": 0,
+  "production_changes": 0
+}
