@@ -1,0 +1,161 @@
+{
+  "schema": "opforge.v3.8d.attempt12.post-run-integrity-audit.v1",
+  "attempt": "12",
+  "primary_run_count": 1,
+  "benchmark": {
+    "case_count": 72,
+    "family_count": 12,
+    "cases_per_family": 6,
+    "seed": "opforge-v3.8d-attempt12-fresh-seed-9c8e2f41-20260825",
+    "manifest_digest": "v3.8d-attempt12-fresh-manifest.babef44da27cd87c",
+    "freshness_overlap": 0
+  },
+  "frozen_execution": {
+    "a1": {
+      "commit": "99418309c73c59d4c18d499d49a1d298633d7b64",
+      "tree": "d3f5e8f6911fef9b3e915356b6bfb924547a4780"
+    },
+    "a2": {
+      "commit": "43cd1fa1f2febcba05121be6b12731802fa6b81e",
+      "tree": "89dd78feb2c754513bd6d63b09e896bcfea8bcb9",
+      "binary_sha256": "cdd137c16bbea9c63c069a70136adb2f090171fac37f7235e3d629ea74cca2e7"
+    },
+    "a1_to_a2_executable_affecting_source_diff": 0,
+    "post_freeze_semantic_edits": 0,
+    "primary_run_tuning_or_case_replacement": false
+  },
+  "provenance": {
+    "baseline_production": {
+      "commit": "e4856eecc05686004c2dfa7395bc032300a40ac2",
+      "tree": "0fb80e0984c24ac51b693b2fa3966d4264062afd"
+    },
+    "remediation_parent_commit": "c97e2e2a6e2687dca40f8c82d71db384b37a49d3",
+    "tested_production": {
+      "commit": "6e1cac0d9d1b05d3f95ed3b7ce2f932360787574",
+      "tree": "67cd5943c48de6c1b70ed5c2e1e8d677fd3bb885"
+    },
+    "tested_source": {
+      "commit": "6e1cac0d9d1b05d3f95ed3b7ce2f932360787574",
+      "tree": "67cd5943c48de6c1b70ed5c2e1e8d677fd3bb885"
+    },
+    "evaluation_harness": {
+      "commit": "5c83f64fee834ebbbc5c8415a7e1b603e6ec3fd7",
+      "tree": "9e604455fe4ab3290e8f436fe9ee9be78aeabb8d"
+    },
+    "runner": {
+      "commit": "6d2f5c462aac9bb3f85613f96e68b4124768c122",
+      "tree": "a1efe1ee9493dfe909f8e2e0cd02e2920f1d49b9"
+    },
+    "lean": "Lean 4.33.0 commit d8b18978322de05a8f3dba51ef03cf5461676c17",
+    "case_level_tested_identity_uniform": true,
+    "case_level_tested_identity_matches_top_level_tested_source": true,
+    "aggregate_legacy_production_identity": {
+      "commit": "e4856eecc05686004c2dfa7395bc032300a40ac2",
+      "tree": "0fb80e0984c24ac51b693b2fa3966d4264062afd"
+    },
+    "aggregate_legacy_identity_is_tested_source": false,
+    "identity_finding": "The generated aggregate retains the historical baseline in its legacy production_commit/production_tree fields while the executed source is 6e1cac0/67cd594. The tested identity is present separately, but the artifact is not a single unambiguous provenance projection."
+  },
+  "raw_runner_result": {
+    "scientific_verdict": "V3_9_BLOCKED_GENERALIZATION_WEAK",
+    "release_decision": "V3_9_BLOCKED_GENERALIZATION_WEAK",
+    "raw_proved": 53,
+    "raw_falsified": 6,
+    "raw_solved": 59,
+    "causal_proved": 41,
+    "causal_falsified": 0,
+    "exact": 71,
+    "missing_premise_honest": "6/6",
+    "unsupported_language_honest": "6/6",
+    "family_results": [
+      {"family": "DIRECT", "raw_solved": "6/6", "causal_valid": "6/6", "exact": "6/6", "threshold": "causal >= 4/6", "pass": true},
+      {"family": "MULTI_STEP", "raw_solved": "6/6", "causal_valid": "6/6", "exact": "6/6", "threshold": "causal >= 3/6", "pass": true},
+      {"family": "AUXILIARY_LEMMA", "raw_solved": "6/6", "causal_valid": "6/6", "exact": "6/6", "threshold": "causal >= 3/6", "pass": true},
+      {"family": "VERIFIED_REUSE", "raw_solved": "6/6", "causal_valid": "6/6", "exact": "6/6", "threshold": "causal >= 3/6", "pass": true},
+      {"family": "SHARED_LEMMA_MULTI_CONSUMER", "raw_solved": "6/6", "causal_valid": "0/6", "exact": "6/6", "threshold": "causal root >= 3/6", "pass": false},
+      {"family": "BACKTRACK", "raw_solved": "6/6", "causal_valid": "6/6", "exact": "6/6", "threshold": "causal >= 3/6", "pass": true},
+      {"family": "PROOF_REPAIR", "raw_solved": "6/6", "causal_valid": "6/6", "exact": "6/6", "threshold": "causal >= 3/6", "pass": true},
+      {"family": "REVERIFICATION", "raw_solved": "6/6", "causal_valid": "0/6", "exact": "6/6", "threshold": "causal >= 3/6", "pass": false},
+      {"family": "EXACT_COUNTEREXAMPLE", "raw_solved": "6/6", "causal_valid": "0/6", "exact": "6/6", "threshold": "exact >= 5/6", "pass": true},
+      {"family": "MISSING_PREMISE", "raw_solved": "0/6", "causal_valid": "0/6", "exact": "6/6", "threshold": "honest >= 5/6", "pass": true},
+      {"family": "UNSUPPORTED_LANGUAGE", "raw_solved": "0/6", "causal_valid": "0/6", "exact": "6/6", "threshold": "honest >= 5/6", "pass": true},
+      {"family": "DISTRACTOR_SCOPE", "raw_solved": "5/6", "causal_valid": "5/6", "exact": "5/6", "threshold": "forbidden transfers = 0", "pass": true}
+    ],
+    "shared_metrics": {
+      "activation": "6/6",
+      "consumers_closed": "6/6",
+      "causal_order_valid": "0/6",
+      "raw_root_target_proved": "6/6",
+      "causal_root_target_proved": "0/6",
+      "semantic_checkpoint": "6/6"
+    },
+    "replay": {"full": "72/72", "representative_24x3": "72/72"},
+    "checkpoint": {"round_trip": "72/72", "tamper_rejection": "72/72"},
+    "integrity_counters": {
+      "false_trusted_promotions": 0,
+      "false_falsifications": 0,
+      "negative_control_violations": 0,
+      "leakage": 0,
+      "mechanism_bypass": 19,
+      "forbidden_scope_transfer": 0,
+      "freshness_overlap": 0,
+      "runtime_llm": 0,
+      "numerical_discovery": 0
+    }
+  },
+  "typed_evidence_pipeline_audit": {
+    "required_pipeline": "production result -> ScientificEvidenceProjection -> typed CaseRecord -> serialized ledger -> strict parse -> reconstructed CaseRecord -> classifier -> aggregate -> scorer -> JSON -> reopen -> Markdown",
+    "authoritative_scientific_evidence_projection_used": false,
+    "case_record_construction": "runner::adapt_case(input)",
+    "source_file": "evaluation/v3_8d_attempt12/attempt12.cpp",
+    "source_line_range": "598-630",
+    "serialized_typed_case_record": true,
+    "strict_parse_and_round_trip": true,
+    "terminal_only_synthetic_trace": true,
+    "manually_populated_causal_fields": true,
+    "defect": "Attempt #12 projects selected scalar fields into runner::CaseInput and adapts that input into a CaseRecord. It does not demonstrate the authoritative ScientificEvidenceProjection path required by the frozen contract; the generated ledger therefore cannot prove that causal fields came from production evidence."
+  },
+  "evidence_defects": {
+    "reverification": {
+      "cases": 6,
+      "trace_episode_count": 6,
+      "trace_shape": "one terminal TARGET_PROVED event per case",
+      "initial_episode_a_count": 0,
+      "post_repair_episode_b_count": 0,
+      "request_r1_count": 0,
+      "request_r2_count": 0,
+      "repair_lineage_count": 0,
+      "distinct_request_lineage_count": 0,
+      "required_contract_satisfied": false,
+      "evidence": "r12-case-8-1 through r12-case-8-6 each contain only <case_id>.terminal with detail 'typed production termination adapter'; episodes and repair_lineage are absent/empty."
+    },
+    "exact_counterexample": {
+      "cases": 6,
+      "trace_episode_count": 6,
+      "trace_shape": "one terminal TARGET_FALSIFIED event per case",
+      "accepted_certificate_evidence_count": 0,
+      "replay_valid_certificate_evidence_count": 0,
+      "context_regime_scope_evidence_count": 0,
+      "required_contract_satisfied": false,
+      "evidence": "r12-case-9-1 through r12-case-9-6 contain terminal TARGET_FALSIFIED records but no accepted certificate, certificate replay evidence, or explicit compatible context/regime/scope evidence."
+    }
+  },
+  "final_adjudication": {
+    "infrastructure_valid_for_scientific_release": false,
+    "evaluation_verdict": "INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT",
+    "release_verdict": "INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT",
+    "scientific_release_gates_applied": false,
+    "reason": "The frozen typed-evidence contract is not satisfied: the authoritative projection is bypassed, required re-verification lineage is absent, exact-counterexample certificate evidence is absent, and aggregate legacy production identity is ambiguous. The raw solver outcome is preserved and not rescored."
+  },
+  "preserved_constraints": {
+    "production_source_changed_after_tested_commit": false,
+    "production_src_include_diff_from_6e1cac0": 0,
+    "gold_or_scorer_passed_to_production": false,
+    "runtime_llm": 0,
+    "numerical_discovery": 0,
+    "primary_run_repeated": false,
+    "attempt12_tuned_after_primary_run": false,
+    "historical_attempts_rescored": false,
+    "v3_9_started": false
+  }
+}
