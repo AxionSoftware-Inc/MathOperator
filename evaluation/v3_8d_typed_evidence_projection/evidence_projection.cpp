@@ -22,8 +22,42 @@ using namespace opforge::research::v3;
 namespace hardening = opforge::evaluation::v38d_hardening;
 using Json = hardening::Json;
 
-constexpr const char* kProductionCommit = "e4856eecc05686004c2dfa7395bc032300a40ac2";
-constexpr const char* kProductionTree = "0fb80e0984c24ac51b693b2fa3966d4264062afd";
+// Provenance is intentionally split: the old frozen baseline is historical
+// context, while the remediation diagnostics were executed from the exact
+// implementation commit below.  The report commit is created afterwards, so
+// it is represented by its parent here rather than by an impossible
+// self-reference.
+constexpr const char* kBaselineProductionCommit = "e4856eecc05686004c2dfa7395bc032300a40ac2";
+constexpr const char* kBaselineProductionTree = "0fb80e0984c24ac51b693b2fa3966d4264062afd";
+constexpr const char* kRemediationParentCommit = "c97e2e2a6e2687dca40f8c82d71db384b37a49d3";
+constexpr const char* kTestedRemediationCommit = "6e1cac0d9d1b05d3f95ed3b7ce2f932360787574";
+constexpr const char* kTestedRemediationTree = "67cd5943c48de6c1b70ed5c2e1e8d677fd3bb885";
+constexpr const char* kTestedSourceCommit = kTestedRemediationCommit;
+constexpr const char* kTestedSourceTree = kTestedRemediationTree;
+constexpr const char* kReportArtifactParentCommit = kTestedRemediationCommit;
+constexpr const char* kReportArtifactParentTree = kTestedRemediationTree;
+
+void set_tested_provenance(ScientificEvidenceProjection& projection) {
+  projection.baseline_production_commit = kBaselineProductionCommit;
+  projection.baseline_production_tree = kBaselineProductionTree;
+  projection.remediation_parent_commit = kRemediationParentCommit;
+  projection.tested_remediation_commit = kTestedRemediationCommit;
+  projection.tested_remediation_tree = kTestedRemediationTree;
+  projection.tested_source_commit = kTestedSourceCommit;
+  projection.tested_source_tree = kTestedSourceTree;
+}
+
+bool provenance_matches_tested_source(const ScientificEvidenceProjection& projection) {
+  return projection.baseline_production_commit == kBaselineProductionCommit &&
+      projection.baseline_production_tree == kBaselineProductionTree &&
+      projection.remediation_parent_commit == kRemediationParentCommit &&
+      projection.tested_remediation_commit == kTestedRemediationCommit &&
+      projection.tested_remediation_tree == kTestedRemediationTree &&
+      projection.tested_source_commit == kTestedSourceCommit &&
+      projection.tested_source_tree == kTestedSourceTree &&
+      projection.tested_remediation_commit != projection.baseline_production_commit &&
+      projection.tested_remediation_tree != projection.baseline_production_tree;
+}
 
 std::string error_text(std::string* error, const std::string& value) {
   if (error) *error = value;
@@ -523,8 +557,7 @@ ScientificEvidenceProjection synthetic_shared_contract_projection() {
   projection.family = family_name(DiagnosticFamily::SharedTwoConsumer);
   projection.expected = "TARGET_PROVED";
   projection.observed = "TARGET_PROVED";
-  projection.production_commit = kProductionCommit;
-  projection.production_tree = kProductionTree;
+  set_tested_provenance(projection);
   projection.problem_digest = "synthetic-control-problem";
   projection.required_consumers_total = 2;
   projection.required_consumers_closed = 2;
@@ -773,8 +806,7 @@ ScientificEvidenceProjection project_production(
   projection.family = family_name(fixture.family);
   projection.expected = fixture.expected;
   projection.observed = to_string(result.termination);
-  projection.production_commit = kProductionCommit;
-  projection.production_tree = kProductionTree;
+  set_tested_provenance(projection);
   projection.problem_digest = semantic::deterministic_id("typed-evidence-problem",
                                                           fixture.problem.canonical());
   std::size_t sequence = 0;
@@ -1064,11 +1096,10 @@ EvidenceClassification classify(const ScientificEvidenceProjection& projection) 
 }
 
 bool validate(const ScientificEvidenceProjection& projection, std::string* error) {
-  if (projection.schema != "opforge.v3.8d.scientific-evidence-projection.v1")
+  if (projection.schema != "opforge.v3.8d.scientific-evidence-projection.v2")
     return error_text(error, "unexpected evidence schema"), false;
-  if (projection.production_commit != kProductionCommit ||
-      projection.production_tree != kProductionTree)
-    return error_text(error, "frozen production identity mismatch"), false;
+  if (!provenance_matches_tested_source(projection))
+    return error_text(error, "baseline/remediation/tested-source provenance mismatch"), false;
   if (!projection.source_complete) return error_text(error, "terminal-only/incomplete evidence projection"), false;
   if (projection.events.empty()) return error_text(error, "empty evidence trace"), false;
   std::set<std::string> ids;
@@ -1116,8 +1147,13 @@ std::string serialize(const ScientificEvidenceProjection& projection) {
       {"schema", Json::string(projection.schema)}, {"case_id", Json::string(projection.case_id)},
       {"family", Json::string(projection.family)}, {"expected", Json::string(projection.expected)},
       {"observed", Json::string(projection.observed)},
-      {"production_commit", Json::string(projection.production_commit)},
-      {"production_tree", Json::string(projection.production_tree)},
+      {"baseline_production_commit", Json::string(projection.baseline_production_commit)},
+      {"baseline_production_tree", Json::string(projection.baseline_production_tree)},
+      {"remediation_parent_commit", Json::string(projection.remediation_parent_commit)},
+      {"tested_remediation_commit", Json::string(projection.tested_remediation_commit)},
+      {"tested_remediation_tree", Json::string(projection.tested_remediation_tree)},
+      {"tested_source_commit", Json::string(projection.tested_source_commit)},
+      {"tested_source_tree", Json::string(projection.tested_source_tree)},
       {"problem_digest", Json::string(projection.problem_digest)},
       {"required_consumers_total", Json::number(projection.required_consumers_total)},
       {"required_consumers_closed", Json::number(projection.required_consumers_closed)},
@@ -1137,7 +1173,7 @@ std::string serialize(const ScientificEvidenceProjection& projection) {
 
 std::optional<ScientificEvidenceProjection> parse(const std::string& text, std::string* error) {
   const auto root = Json::parse(text, error);
-  if (!root || root->kind != Json::Kind::Object || root->object.size() != 13)
+  if (!root || root->kind != Json::Kind::Object || root->object.size() != 18)
     return error_text(error, "projection root fields are not exact"), std::nullopt;
   ScientificEvidenceProjection result;
   if (!string_field(*root, "schema", result.schema, error) ||
@@ -1145,8 +1181,13 @@ std::optional<ScientificEvidenceProjection> parse(const std::string& text, std::
       !string_field(*root, "family", result.family, error) ||
       !string_field(*root, "expected", result.expected, error) ||
       !string_field(*root, "observed", result.observed, error) ||
-      !string_field(*root, "production_commit", result.production_commit, error) ||
-      !string_field(*root, "production_tree", result.production_tree, error) ||
+      !string_field(*root, "baseline_production_commit", result.baseline_production_commit, error) ||
+      !string_field(*root, "baseline_production_tree", result.baseline_production_tree, error) ||
+      !string_field(*root, "remediation_parent_commit", result.remediation_parent_commit, error) ||
+      !string_field(*root, "tested_remediation_commit", result.tested_remediation_commit, error) ||
+      !string_field(*root, "tested_remediation_tree", result.tested_remediation_tree, error) ||
+      !string_field(*root, "tested_source_commit", result.tested_source_commit, error) ||
+      !string_field(*root, "tested_source_tree", result.tested_source_tree, error) ||
       !string_field(*root, "problem_digest", result.problem_digest, error) ||
       !size_field(*root, "required_consumers_total", result.required_consumers_total, error) ||
       !size_field(*root, "required_consumers_closed", result.required_consumers_closed, error) ||
@@ -1518,6 +1559,17 @@ DiagnosticSuiteResult run_diagnostic_suite() {
     if (position != std::string::npos) value.replace(position, from.size(), to);
     return value;
   };
+  const auto replace_nth = [](std::string value, const std::string& from,
+                              const std::string& to, std::size_t occurrence) {
+    std::size_t position = 0;
+    for (std::size_t index = 0; index <= occurrence; ++index) {
+      position = value.find(from, position);
+      if (position == std::string::npos) return value;
+      if (index != occurrence) position += from.size();
+    }
+    value.replace(position, from.size(), to);
+    return value;
+  };
   const auto generated_json = report_json(suite);
   const auto generated_markdown = report_markdown(suite);
   std::string report_error;
@@ -1537,6 +1589,44 @@ DiagnosticSuiteResult run_diagnostic_suite() {
               replace_once(generated_markdown, "Verdict: `" + suite.verdict + "`",
                            "Verdict: `" + suite.verdict + ".divergent`"), nullptr),
         "divergent Markdown verdict was not rejected");
+  check(!validate_report_consistency(
+              suite, suite.verdict,
+              replace_once(generated_json,
+                           "\"tested_remediation_commit\":\"" +
+                               std::string(kTestedRemediationCommit) + "\"",
+                           "\"tested_remediation_commit\":\"" +
+                               std::string(kBaselineProductionCommit) + "\""),
+              generated_markdown, nullptr),
+        "baseline SHA reused as tested remediation SHA was not rejected");
+  check(!validate_report_consistency(
+              suite, suite.verdict,
+              replace_nth(generated_json,
+                          "\"tested_source_tree\":\"" + std::string(kTestedSourceTree) + "\"",
+                          "\"tested_source_tree\":\"case-provenance-mismatch\"", 1),
+              generated_markdown, nullptr),
+        "case provenance disagreement was not rejected");
+  check(!validate_report_consistency(
+              suite, suite.verdict,
+              replace_once(generated_json,
+                           "\"tested_remediation_commit\":\"" +
+                               std::string(kTestedRemediationCommit) + "\"",
+                           "\"tested_remediation_commit\":\"report-artifact-commit\""),
+              generated_markdown, nullptr),
+        "report commit mistaken for implementation commit was not rejected");
+  check(!validate_report_consistency(
+              suite, suite.verdict,
+              replace_once(generated_json,
+                           "\"tested_source_tree\":\"" + std::string(kTestedSourceTree) + "\"",
+                           "\"tested_source_tree\":\"UNCOMMITTED_WORKTREE\""),
+              generated_markdown, nullptr),
+        "unknown/uncommitted tested source tree was not rejected");
+  check(!validate_report_consistency(
+              suite, suite.verdict, generated_json,
+              replace_once(generated_markdown,
+                           "Tested remediation commit: `" +
+                               std::string(kTestedRemediationCommit) + "`",
+                           "Tested remediation commit: `provenance-mismatch`"), nullptr),
+        "Markdown/JSON provenance mismatch was not rejected");
   return suite;
 }
 
@@ -1547,6 +1637,13 @@ std::string report_json(const DiagnosticSuiteResult& result) {
     cases.push_back(object({
         {"case_id", Json::string(p.case_id)}, {"family", Json::string(p.family)},
         {"expected", Json::string(p.expected)}, {"observed", Json::string(p.observed)},
+        {"baseline_production_commit", Json::string(p.baseline_production_commit)},
+        {"baseline_production_tree", Json::string(p.baseline_production_tree)},
+        {"remediation_parent_commit", Json::string(p.remediation_parent_commit)},
+        {"tested_remediation_commit", Json::string(p.tested_remediation_commit)},
+        {"tested_remediation_tree", Json::string(p.tested_remediation_tree)},
+        {"tested_source_commit", Json::string(p.tested_source_commit)},
+        {"tested_source_tree", Json::string(p.tested_source_tree)},
         {"event_count", Json::number(p.events.size())},
         {"required_consumers_total", Json::number(p.required_consumers_total)},
         {"required_consumers_closed", Json::number(p.required_consumers_closed)},
@@ -1581,10 +1678,17 @@ std::string report_json(const DiagnosticSuiteResult& result) {
     }
   }
   return object({
-      {"schema", Json::string("opforge.v3.8d.typed-evidence-diagnostic.v1")},
+      {"schema", Json::string("opforge.v3.8d.typed-evidence-diagnostic.v2")},
       {"verdict", Json::string(result.verdict)},
-      {"production_commit", Json::string(kProductionCommit)},
-      {"production_tree", Json::string(kProductionTree)},
+      {"baseline_production_commit", Json::string(kBaselineProductionCommit)},
+      {"baseline_production_tree", Json::string(kBaselineProductionTree)},
+      {"remediation_parent_commit", Json::string(kRemediationParentCommit)},
+      {"tested_remediation_commit", Json::string(kTestedRemediationCommit)},
+      {"tested_remediation_tree", Json::string(kTestedRemediationTree)},
+      {"tested_source_commit", Json::string(kTestedSourceCommit)},
+      {"tested_source_tree", Json::string(kTestedSourceTree)},
+      {"report_artifact_parent_commit", Json::string(kReportArtifactParentCommit)},
+      {"report_artifact_parent_tree", Json::string(kReportArtifactParentTree)},
       {"attempt11_immutable", Json::boolean_value(true)},
       {"attempt11_rerun", Json::boolean_value(false)},
       {"attempt11_causal_order_failure_groups", object({
@@ -1629,9 +1733,16 @@ std::string ledger_json(const DiagnosticSuiteResult& result) {
   for (const auto& value : result.cases)
     cases.push_back(hardening::Json::parse(serialize(value.projection)).value());
   return object({
-      {"schema", Json::string("opforge.v3.8d.typed-scientific-evidence-ledger.v1")},
-      {"production_commit", Json::string(kProductionCommit)},
-      {"production_tree", Json::string(kProductionTree)},
+      {"schema", Json::string("opforge.v3.8d.typed-scientific-evidence-ledger.v2")},
+      {"baseline_production_commit", Json::string(kBaselineProductionCommit)},
+      {"baseline_production_tree", Json::string(kBaselineProductionTree)},
+      {"remediation_parent_commit", Json::string(kRemediationParentCommit)},
+      {"tested_remediation_commit", Json::string(kTestedRemediationCommit)},
+      {"tested_remediation_tree", Json::string(kTestedRemediationTree)},
+      {"tested_source_commit", Json::string(kTestedSourceCommit)},
+      {"tested_source_tree", Json::string(kTestedSourceTree)},
+      {"report_artifact_parent_commit", Json::string(kReportArtifactParentCommit)},
+      {"report_artifact_parent_tree", Json::string(kReportArtifactParentTree)},
       {"attempt11_immutable", Json::boolean_value(true)},
       {"attempt11_rerun", Json::boolean_value(false)},
       {"case_count", Json::number(result.cases.size())},
@@ -1644,7 +1755,17 @@ std::string report_markdown(const DiagnosticSuiteResult& result) {
       << "Verdict: `" << result.verdict << "`\n\n"
       << "Attempt #11 remains immutable and invalid: `INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT`. "
       << "No Attempt #11 rerun, Attempt #12, or V3.9 was started.\n\n"
-      << "Frozen production: `" << kProductionCommit << "` / `" << kProductionTree << "`\n\n"
+      << "## Provenance identity\n\n"
+      << "Baseline production commit: `" << kBaselineProductionCommit << "`\n\n"
+      << "Baseline production tree: `" << kBaselineProductionTree << "`\n\n"
+      << "Remediation parent commit: `" << kRemediationParentCommit << "`\n\n"
+      << "Tested remediation commit: `" << kTestedRemediationCommit << "`\n\n"
+      << "Tested remediation tree: `" << kTestedRemediationTree << "`\n\n"
+      << "Tested source commit: `" << kTestedSourceCommit << "`\n\n"
+      << "Tested source tree: `" << kTestedSourceTree << "`\n\n"
+      << "Report/artifact commit is intentionally not self-referenced; its parent commit is `"
+      << kReportArtifactParentCommit << "` and parent tree is `" << kReportArtifactParentTree
+      << "`. The final report commit and tree are recorded by Git after generation.\n\n"
       << "## Reverification request lineage\n\n";
   for (const auto& value : result.cases) {
     if (value.projection.family != family_name(DiagnosticFamily::Reverification)) continue;
@@ -1755,12 +1876,81 @@ bool validate_report_consistency(const DiagnosticSuiteResult& result,
     return fail("report JSON verdict field is missing or not a string");
   if (verdict->second.scalar != result.verdict)
     return fail("report JSON verdict differs from typed suite verdict");
+  const auto json_string = [&](const std::string& key, const std::string& expected) {
+    const auto value = parsed->object.find(key);
+    return value != parsed->object.end() && value->second.kind == hardening::Json::Kind::String &&
+        value->second.scalar == expected;
+  };
+  const std::vector<std::pair<std::string, std::string>> identity_fields = {
+      {"baseline_production_commit", kBaselineProductionCommit},
+      {"baseline_production_tree", kBaselineProductionTree},
+      {"remediation_parent_commit", kRemediationParentCommit},
+      {"tested_remediation_commit", kTestedRemediationCommit},
+      {"tested_remediation_tree", kTestedRemediationTree},
+      {"tested_source_commit", kTestedSourceCommit},
+      {"tested_source_tree", kTestedSourceTree},
+      {"report_artifact_parent_commit", kReportArtifactParentCommit},
+      {"report_artifact_parent_tree", kReportArtifactParentTree}};
+  const std::vector<std::pair<std::string, std::string>> case_identity_fields = {
+      {"baseline_production_commit", kBaselineProductionCommit},
+      {"baseline_production_tree", kBaselineProductionTree},
+      {"remediation_parent_commit", kRemediationParentCommit},
+      {"tested_remediation_commit", kTestedRemediationCommit},
+      {"tested_remediation_tree", kTestedRemediationTree},
+      {"tested_source_commit", kTestedSourceCommit},
+      {"tested_source_tree", kTestedSourceTree}};
+  for (const auto& [key, expected] : identity_fields)
+    if (!json_string(key, expected)) return fail("report JSON provenance mismatch: " + key);
+  const auto cases = parsed->object.find("cases");
+  if (cases == parsed->object.end() || cases->second.kind != hardening::Json::Kind::Array)
+    return fail("report JSON cases array is missing");
+  if (cases->second.array.size() != result.cases.size())
+    return fail("report JSON case count differs from typed suite");
+  const auto projection_string = [](const hardening::Json& value, const std::string& key) {
+    const auto found = value.object.find(key);
+    return found == value.object.end() || found->second.kind != hardening::Json::Kind::String
+               ? std::string{}
+               : found->second.scalar;
+  };
+  for (std::size_t index = 0; index < cases->second.array.size(); ++index) {
+    const auto& item = cases->second.array[index];
+    const auto projection = item.object.find("projection");
+    if (item.kind != hardening::Json::Kind::Object ||
+        projection == item.object.end() || projection->second.kind != hardening::Json::Kind::Object)
+      return fail("case projection is missing from report JSON");
+    std::string case_error;
+    const auto reconstructed = parse(projection->second.dump(), &case_error);
+    if (!reconstructed || !validate(*reconstructed, &case_error))
+      return fail("case provenance reconstruction failed: " + case_error);
+    if (!provenance_matches_tested_source(*reconstructed))
+      return fail("case tested source provenance differs from aggregate provenance");
+    for (const auto& [key, expected] : case_identity_fields) {
+      if (projection_string(item, key) != expected)
+        return fail("case aggregate provenance mismatch: " + key);
+      if (projection_string(projection->second, key) != expected)
+        return fail("case provenance mismatch: " + key);
+    }
+  }
   const auto marker = "Verdict: `" + result.verdict + "`";
   const auto marker_position = markdown.find(marker);
   if (marker_position == std::string::npos)
     return fail("report Markdown verdict differs from typed suite verdict");
   if (markdown.find("Verdict: `", marker_position + marker.size()) != std::string::npos)
     return fail("report Markdown contains multiple verdict declarations");
+  const std::vector<std::string> markdown_markers = {
+      "Baseline production commit: `" + std::string(kBaselineProductionCommit) + "`",
+      "Baseline production tree: `" + std::string(kBaselineProductionTree) + "`",
+      "Remediation parent commit: `" + std::string(kRemediationParentCommit) + "`",
+      "Tested remediation commit: `" + std::string(kTestedRemediationCommit) + "`",
+      "Tested remediation tree: `" + std::string(kTestedRemediationTree) + "`",
+      "Tested source commit: `" + std::string(kTestedSourceCommit) + "`",
+      "Tested source tree: `" + std::string(kTestedSourceTree) + "`",
+      "Report/artifact commit is intentionally not self-referenced; its parent commit is `" +
+          std::string(kReportArtifactParentCommit) + "` and parent tree is `" +
+          std::string(kReportArtifactParentTree) + "`"};
+  for (const auto& value : markdown_markers)
+    if (markdown.find(value) == std::string::npos)
+      return fail("report Markdown provenance mismatch");
   return true;
 }
 

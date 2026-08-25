@@ -98,13 +98,18 @@ struct EvidenceClassification {
 };
 
 struct ScientificEvidenceProjection {
-  std::string schema{"opforge.v3.8d.scientific-evidence-projection.v1"};
+  std::string schema{"opforge.v3.8d.scientific-evidence-projection.v2"};
   std::string case_id;
   std::string family;
   std::string expected;
   std::string observed;
-  std::string production_commit;
-  std::string production_tree;
+  std::string baseline_production_commit;
+  std::string baseline_production_tree;
+  std::string remediation_parent_commit;
+  std::string tested_remediation_commit;
+  std::string tested_remediation_tree;
+  std::string tested_source_commit;
+  std::string tested_source_tree;
   std::string problem_digest;
   std::size_t required_consumers_total{0};
   std::size_t required_consumers_closed{0};

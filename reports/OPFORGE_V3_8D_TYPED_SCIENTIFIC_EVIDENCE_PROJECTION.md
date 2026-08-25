@@ -4,7 +4,23 @@ Verdict: `V3_8D_FORENSIC_ROOT_CAUSE_REMEDIATION_DEMONSTRATED`
 
 Attempt #11 remains immutable and invalid: `INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT`. No Attempt #11 rerun, Attempt #12, or V3.9 was started.
 
-Frozen production: `e4856eecc05686004c2dfa7395bc032300a40ac2` / `0fb80e0984c24ac51b693b2fa3966d4264062afd`
+## Provenance identity
+
+Baseline production commit: `e4856eecc05686004c2dfa7395bc032300a40ac2`
+
+Baseline production tree: `0fb80e0984c24ac51b693b2fa3966d4264062afd`
+
+Remediation parent commit: `c97e2e2a6e2687dca40f8c82d71db384b37a49d3`
+
+Tested remediation commit: `6e1cac0d9d1b05d3f95ed3b7ce2f932360787574`
+
+Tested remediation tree: `67cd5943c48de6c1b70ed5c2e1e8d677fd3bb885`
+
+Tested source commit: `6e1cac0d9d1b05d3f95ed3b7ce2f932360787574`
+
+Tested source tree: `67cd5943c48de6c1b70ed5c2e1e8d677fd3bb885`
+
+Report/artifact commit is intentionally not self-referenced; its parent commit is `6e1cac0d9d1b05d3f95ed3b7ce2f932360787574` and parent tree is `67cd5943c48de6c1b70ed5c2e1e8d677fd3bb885`. The final report commit and tree are recorded by Git after generation.
 
 ## Reverification request lineage
 
@@ -56,4 +72,4 @@ Two valid typed positive controls were checked before mutation: a complete rever
 
 Strict projection -> JSON -> reconstruction -> reclassification -> serialization round-trip passed for all 8 real-controller diagnostic fixtures.
 
-Assertions: 70; failures: 0; failure injections: 18.
+Assertions: 75; failures: 0; failure injections: 18.
