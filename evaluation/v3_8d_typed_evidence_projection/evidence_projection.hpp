@@ -38,6 +38,8 @@ enum class EvidenceKind {
   ConsumerUnblocked,
   ConsumerVerification,
   ConsumerClosed,
+  RouteASelected,
+  RouteAFailed,
   BacktrackTriggered,
   AlternateRouteSelected,
   VerificationEpisodeStarted,
@@ -88,6 +90,9 @@ struct EvidenceEvent {
   std::string request_id;
   std::string verification_episode_id;
   std::string repair_lineage_id;
+  // BACKTRACK lifecycle events are correlated by this immutable production
+  // step-derived identity. It is deliberately separate from repair lineage.
+  std::string backtrack_lineage_id;
   std::string detail;
   bool operator==(const EvidenceEvent&) const = default;
 };

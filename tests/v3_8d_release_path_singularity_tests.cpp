@@ -132,8 +132,10 @@ int main() {
                                          return event.kind == evidence::EvidenceKind::LemmaReuseSelected;
                                        }), no_reuse.events.end());
   no_reuse.classification = evidence::classify(no_reuse);
-  check(!release::validate_release_projection(no_reuse, shared_contract, identity),
-        "consumer closure without compatible verified reuse is rejected");
+  check(release::validate_release_projection(no_reuse, shared_contract, identity) &&
+            !no_reuse.classification.causal_valid &&
+            no_reuse.classification.scientific_failure,
+        "consumer closure without compatible verified reuse remains a valid scientific miss");
   auto no_root = projected(shared_fixture, identity);
   no_root.events.erase(std::remove_if(no_root.events.begin(), no_root.events.end(),
                                       [](const auto& event) {
@@ -141,8 +143,10 @@ int main() {
                                             event.kind == evidence::EvidenceKind::RootDischarged;
                                       }), no_root.events.end());
   no_root.classification = evidence::classify(no_root);
-  check(!release::validate_release_projection(no_root, shared_contract, identity),
-        "root proof without root obligation and discharge evidence is rejected");
+  check(release::validate_release_projection(no_root, shared_contract, identity) &&
+            !no_root.classification.causal_valid &&
+            no_root.classification.scientific_failure,
+        "root proof without root lifecycle evidence remains a valid scientific miss");
 
   const auto& reverify_fixture = fixture_for(fixtures, evidence::DiagnosticFamily::Reverification);
   const auto reverify_contract = evidence::contract_for(reverify_fixture.family);

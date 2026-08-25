@@ -207,12 +207,11 @@ bool validate_release_projection(const evidence::ScientificEvidenceProjection& p
       return false;
     }
   }
-  const auto& c = projection.classification;
-  if (contract.requires_causal_proof && projection.observed == "TARGET_PROVED" &&
-      !c.causal_valid && !c.bypass_detected) {
-    fail(error, "causal evidence is incomplete without an authoritative mechanism contradiction");
-    return false;
-  }
+  // Causal success is a scientific contract outcome, not an integrity
+  // predicate. A reconstructed proof with incomplete causal evidence is a
+  // valid scientific miss unless a schema/provenance/source invariant above
+  // has failed. Explicit mechanism contradiction remains observable through
+  // classification.bypass_detected, but neither state invalidates the record.
   if (contract.requires_exact_falsification &&
       (!has(projection, evidence::EvidenceKind::ExactCounterexampleFound) ||
        !has(projection, evidence::EvidenceKind::ExactCounterexampleAccepted) ||

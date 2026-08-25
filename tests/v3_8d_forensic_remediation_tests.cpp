@@ -61,6 +61,45 @@ const evidence::DiagnosticFixture& fixture_for(
                        [&](const auto& fixture) { return fixture.family == family; });
 }
 
+research::ScheduledStepRecord backtrack_step(
+    std::size_t sequence, std::string agenda_item_id, std::string strategy_id,
+    research::AgendaItemKind item_kind, research::ResearchBacktrackReason backtrack_reason,
+    bool target_progress, std::string action) {
+  research::ScheduledStepRecord step;
+  step.sequence = sequence;
+  step.agenda_item_id = std::move(agenda_item_id);
+  step.strategy_id = std::move(strategy_id);
+  step.item_kind = item_kind;
+  step.readiness = research::AgendaReadiness::Ready;
+  step.backtrack_reason = backtrack_reason;
+  step.before_state_id = "synthetic-before-" + std::to_string(sequence);
+  step.after_state_id = "synthetic-after-" + std::to_string(sequence);
+  step.target_progress = target_progress;
+  step.action = std::move(action);
+  return step;
+}
+
+research::AutonomousResearchResult synthetic_backtrack_result(
+    std::vector<research::ScheduledStepRecord> steps) {
+  research::AutonomousResearchResult result;
+  result.problem_id = "synthetic-backtrack-problem";
+  result.root_goal_id = "synthetic-backtrack-root";
+  result.termination = research::AutonomousResearchTermination::TargetProved;
+  result.termination_reason = "synthetic production lifecycle reached proved";
+  research::ScheduledResearchEpisodeResult phase;
+  phase.steps = std::move(steps);
+  result.scheduled_phases.push_back(std::move(phase));
+  return result;
+}
+
+std::vector<const evidence::EvidenceEvent*> events_of(
+    const evidence::ScientificEvidenceProjection& projection, evidence::EvidenceKind kind) {
+  std::vector<const evidence::EvidenceEvent*> result;
+  for (const auto& event : projection.events)
+    if (event.kind == kind) result.push_back(&event);
+  return result;
+}
+
 }  // namespace
 
 int main() {
@@ -155,8 +194,107 @@ int main() {
             ordinary_open.classification.infrastructure_valid &&
             ordinary_open_valid,
         "ordinary OPEN is a valid scientific miss");
+  check(release::validate_release_projection(
+            ordinary_open, evidence::contract_for(evidence::DiagnosticFamily::Direct), provenance,
+            &error),
+        "ordinary OPEN remains a valid release measurement");
 
-  // E-G. Honest negative/control semantics are family-contract success.
+  // E-H. BACKTRACK lineage is derived from immutable originating route
+  // identity, not from a mutable last-NoProgress pointer.  The unrelated
+  // no-progress and lemma-verification steps must not consume the route-A
+  // episode before its same-agenda direct-synthesis alternate arrives.
+  const auto backtrack_fixture =
+      fixture_for(historical_fixtures, evidence::DiagnosticFamily::Backtrack);
+  auto lineage_backtrack = evidence::project_production(
+      backtrack_fixture, synthetic_backtrack_result({
+          backtrack_step(0, "root-agenda", "auxiliary-route", research::AgendaItemKind::ActiveGoal,
+                         research::ResearchBacktrackReason::NoProgress, false,
+                         "one production strategy step executed: auxiliary_lemma"),
+          backtrack_step(1, "unrelated-agenda", "", research::AgendaItemKind::ActiveGoal,
+                         research::ResearchBacktrackReason::NoProgress, false,
+                         "no admissible strategy for scheduled item; branch suspended"),
+          backtrack_step(2, "lemma-agenda", "scheduled-lemma-verification",
+                         research::AgendaItemKind::LemmaVerification,
+                         research::ResearchBacktrackReason::RecoverableDeadEnd, false,
+                         "natural lemma proof obligation verified; lemma promoted for later reuse"),
+          backtrack_step(3, "root-agenda", "direct-route", research::AgendaItemKind::ActiveGoal,
+                         research::ResearchBacktrackReason::RecoverableDeadEnd, true,
+                         "one production strategy step executed: direct_synthesis"),
+          backtrack_step(4, "later-unrelated", "", research::AgendaItemKind::ActiveGoal,
+                         research::ResearchBacktrackReason::NoProgress, false,
+                         "no admissible strategy for scheduled item; branch suspended")}));
+  apply_provenance(lineage_backtrack, provenance);
+  lineage_backtrack.classification = evidence::classify(lineage_backtrack);
+  const auto route_a = events_of(lineage_backtrack, evidence::EvidenceKind::RouteASelected);
+  const auto route_a_failed = events_of(lineage_backtrack, evidence::EvidenceKind::RouteAFailed);
+  const auto triggered = events_of(lineage_backtrack, evidence::EvidenceKind::BacktrackTriggered);
+  const auto alternate = events_of(lineage_backtrack, evidence::EvidenceKind::AlternateRouteSelected);
+  check(route_a.size() == 1 && route_a_failed.size() == 1 && triggered.size() == 1 &&
+            alternate.size() == 1 && !route_a.front()->backtrack_lineage_id.empty() &&
+            route_a.front()->backtrack_lineage_id == route_a_failed.front()->backtrack_lineage_id &&
+            route_a.front()->backtrack_lineage_id == triggered.front()->backtrack_lineage_id &&
+            route_a.front()->backtrack_lineage_id == alternate.front()->backtrack_lineage_id,
+        "BACKTRACK preserves one stable route-A/failure/alternate lineage");
+  check(alternate.size() == 1 && triggered.size() == 1 &&
+            alternate.front()->detail.find("direct-route") != std::string::npos &&
+            alternate.front()->sequence > triggered.front()->sequence,
+        "unrelated lemma verification cannot steal alternate-route identity");
+  check(triggered.size() == 1,
+        "later unrelated NoProgress cannot overwrite or manufacture a route-A episode");
+  check(lineage_backtrack.classification.causal_valid &&
+            release::validate_release_projection(
+                lineage_backtrack, evidence::contract_for(evidence::DiagnosticFamily::Backtrack),
+                provenance, &error),
+        "valid BACKTRACK proof is causal and release-valid through the canonical contract");
+
+  auto multiple_backtracks = evidence::project_production(
+      backtrack_fixture, synthetic_backtrack_result({
+          backtrack_step(0, "agenda-A", "aux-A", research::AgendaItemKind::ActiveGoal,
+                         research::ResearchBacktrackReason::NoProgress, false,
+                         "one production strategy step executed: auxiliary_lemma"),
+          backtrack_step(1, "agenda-B", "aux-B", research::AgendaItemKind::ActiveGoal,
+                         research::ResearchBacktrackReason::NoProgress, false,
+                         "one production strategy step executed: auxiliary_lemma"),
+          backtrack_step(2, "agenda-B", "direct-B", research::AgendaItemKind::ActiveGoal,
+                         research::ResearchBacktrackReason::RecoverableDeadEnd, true,
+                         "one production strategy step executed: direct_synthesis"),
+          backtrack_step(3, "agenda-A", "direct-A", research::AgendaItemKind::ActiveGoal,
+                         research::ResearchBacktrackReason::RecoverableDeadEnd, true,
+                         "one production strategy step executed: direct_synthesis")}));
+  apply_provenance(multiple_backtracks, provenance);
+  multiple_backtracks.classification = evidence::classify(multiple_backtracks);
+  const auto multiple_route_a = events_of(multiple_backtracks, evidence::EvidenceKind::RouteASelected);
+  const auto multiple_alternate =
+      events_of(multiple_backtracks, evidence::EvidenceKind::AlternateRouteSelected);
+  check(multiple_route_a.size() == 2 && multiple_alternate.size() == 2 &&
+            multiple_route_a[0]->backtrack_lineage_id != multiple_route_a[1]->backtrack_lineage_id &&
+            multiple_alternate[0]->backtrack_lineage_id != multiple_alternate[1]->backtrack_lineage_id,
+        "multiple independent BACKTRACK episodes retain distinct completed lineages");
+
+  auto noncausal_proof = lineage_backtrack;
+  noncausal_proof.events.erase(std::remove_if(
+      noncausal_proof.events.begin(), noncausal_proof.events.end(), [](const auto& event) {
+        return event.kind == evidence::EvidenceKind::AlternateRouteSelected;
+      }), noncausal_proof.events.end());
+  noncausal_proof.classification = evidence::classify(noncausal_proof);
+  check(!noncausal_proof.classification.causal_valid &&
+            noncausal_proof.classification.scientific_failure &&
+            evidence::validate(noncausal_proof, &error) &&
+            release::validate_release_projection(
+                noncausal_proof, evidence::contract_for(evidence::DiagnosticFamily::Backtrack),
+                provenance, &error),
+        "genuine noncausal proof remains a valid reconstructed measurement");
+
+  auto corrupt_backtrack = lineage_backtrack;
+  corrupt_backtrack.source_complete = false;
+  corrupt_backtrack.classification = evidence::classify(corrupt_backtrack);
+  check(!evidence::validate(corrupt_backtrack, &error) &&
+            !release::validate_release_projection(
+                corrupt_backtrack, evidence::contract_for(evidence::DiagnosticFamily::Backtrack),
+                provenance, &error),
+        "actually corrupt evidence remains release-invalid");
+
+  // I-K. Honest negative/control semantics are family-contract success.
   for (const auto family : {evidence::DiagnosticFamily::MissingPremise,
                             evidence::DiagnosticFamily::UnsupportedLanguage,
                             evidence::DiagnosticFamily::SafeOpen}) {
@@ -166,7 +304,7 @@ int main() {
           std::string(evidence::family_name(family)) + " is contract-successful when honest");
   }
 
-  // H-O. Corrected development-only fixture matrix and explicit negative
+  // L-S. Corrected development-only fixture matrix and explicit negative
   // preflight controls. The frozen Attempt #13 inputs are not used here.
   const auto valid_cases = forensic::build_corrected_cases();
   const auto valid_preflight = release::preflight_future_attempt(valid_cases);
@@ -213,6 +351,8 @@ int main() {
   check(has(report.cases[3].original_projection(), evidence::EvidenceKind::BacktrackTriggered) &&
             has(report.cases[3].original_projection(), evidence::EvidenceKind::AlternateRouteSelected),
         "two-route BACKTRACK fixture produces causal backtrack evidence");
+  check(report.cases[3].record().valid() && report.cases[3].record().classification().causal_valid,
+        "canonical future-attempt BACKTRACK record is valid and causal");
 
   std::cout << "assertions=" << assertions << " failures=" << failures << '\n';
   return failures == 0 ? 0 : 1;

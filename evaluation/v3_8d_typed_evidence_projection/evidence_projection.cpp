@@ -111,6 +111,25 @@ bool string_field(const Json& value, const std::string& key, std::string& out,
   return true;
 }
 
+bool optional_string_field(const Json& value, const std::string& key, std::string& out,
+                           std::string* error) {
+  if (value.kind != Json::Kind::Object) {
+    error_text(error, "object expected");
+    return false;
+  }
+  const auto it = value.object.find(key);
+  if (it == value.object.end()) {
+    out.clear();
+    return true;
+  }
+  if (it->second.kind != Json::Kind::String) {
+    error_text(error, "string field expected: " + key);
+    return false;
+  }
+  out = it->second.scalar;
+  return true;
+}
+
 bool bool_field(const Json& value, const std::string& key, bool& out,
                 std::string* error) {
   const auto* item = field(value, key, error);
@@ -427,11 +446,55 @@ bool ordered(const ScientificEvidenceProjection& projection,
   return true;
 }
 
+bool backtrack_lineage_is_ordered(const ScientificEvidenceProjection& projection) {
+  for (std::size_t trigger_index = 0; trigger_index < projection.events.size(); ++trigger_index) {
+    const auto& trigger = projection.events[trigger_index];
+    if (trigger.kind != EvidenceKind::BacktrackTriggered ||
+        trigger.backtrack_lineage_id.empty()) continue;
+
+    const auto& lineage = trigger.backtrack_lineage_id;
+    const auto before_trigger = projection.events.begin() +
+        static_cast<std::ptrdiff_t>(trigger_index);
+    const auto route_a = std::find_if(projection.events.begin(), before_trigger,
+                                      [&](const auto& event) {
+      return event.kind == EvidenceKind::RouteASelected &&
+          event.backtrack_lineage_id == lineage;
+    });
+    const auto failure = std::find_if(projection.events.begin(), before_trigger,
+                                      [&](const auto& event) {
+      return event.kind == EvidenceKind::RouteAFailed &&
+          event.backtrack_lineage_id == lineage;
+    });
+    const auto alternate = std::find_if(
+        before_trigger + 1, projection.events.end(), [&](const auto& event) {
+          return event.kind == EvidenceKind::AlternateRouteSelected &&
+              event.backtrack_lineage_id == lineage;
+        });
+    if (route_a == before_trigger || failure == before_trigger ||
+        alternate == projection.events.end() || route_a->sequence >= failure->sequence ||
+        failure->sequence >= trigger.sequence) {
+      continue;
+    }
+    const auto discharge = std::find_if(alternate + 1, projection.events.end(),
+                                        [](const auto& event) {
+      return event.kind == EvidenceKind::RootDischarged;
+    });
+    const auto proved = discharge == projection.events.end()
+        ? projection.events.end()
+        : std::find_if(discharge + 1, projection.events.end(), [](const auto& event) {
+            return event.kind == EvidenceKind::TargetProved;
+          });
+    if (discharge != projection.events.end() && proved != projection.events.end()) return true;
+  }
+  return false;
+}
+
 void append_event(ScientificEvidenceProjection& projection, std::size_t& sequence,
                   EvidenceKind kind, const std::string& source,
                   const std::string& detail, const std::string& request_id = {},
                   const std::string& repair_lineage_id = {},
-                  const std::string& verification_episode_id = {}) {
+                  const std::string& verification_episode_id = {},
+                  const std::string& backtrack_lineage_id = {}) {
   EvidenceEvent event;
   event.sequence = ++sequence;
   event.kind = kind;
@@ -441,6 +504,7 @@ void append_event(ScientificEvidenceProjection& projection, std::size_t& sequenc
   event.request_id = request_id;
   event.verification_episode_id = verification_episode_id;
   event.repair_lineage_id = repair_lineage_id;
+  event.backtrack_lineage_id = backtrack_lineage_id;
   event.detail = detail;
   projection.events.push_back(std::move(event));
 }
@@ -554,9 +618,6 @@ void map_step(ScientificEvidenceProjection& projection, std::size_t& sequence,
   if (step.action.find("reuse") != std::string::npos)
     append_event(projection, sequence, EvidenceKind::LemmaReuseSelected,
                  "production.scheduled_step", step.action);
-  if (step.action.find("alternate") != std::string::npos)
-    append_event(projection, sequence, EvidenceKind::AlternateRouteSelected,
-                 "production.scheduled_step", step.action);
   if (step.action.find("dependency-ready") != std::string::npos) {
     append_event(projection, sequence, EvidenceKind::ConsumerUnblocked,
                  "production.scheduled_step", step.action);
@@ -667,6 +728,8 @@ const char* evidence_name(EvidenceKind value) {
     case EvidenceKind::ConsumerUnblocked: return "CONSUMER_UNBLOCKED";
     case EvidenceKind::ConsumerVerification: return "CONSUMER_VERIFICATION";
     case EvidenceKind::ConsumerClosed: return "CONSUMER_CLOSED";
+    case EvidenceKind::RouteASelected: return "ROUTE_A_SELECTED";
+    case EvidenceKind::RouteAFailed: return "ROUTE_A_FAILED";
     case EvidenceKind::BacktrackTriggered: return "BACKTRACK_TRIGGERED";
     case EvidenceKind::AlternateRouteSelected: return "ALTERNATE_ROUTE_SELECTED";
     case EvidenceKind::VerificationEpisodeStarted: return "VERIFICATION_EPISODE_STARTED";
@@ -754,9 +817,13 @@ FamilyEvaluationContract contract_for(DiagnosticFamily family) {
     case DiagnosticFamily::Backtrack:
       value.requires_causal_proof = true;
       value.requires_ordered_evidence = true;
-      value.activation_events = {EvidenceKind::BacktrackTriggered,
+      value.activation_events = {EvidenceKind::RouteASelected,
+                                 EvidenceKind::RouteAFailed,
+                                 EvidenceKind::BacktrackTriggered,
                                  EvidenceKind::AlternateRouteSelected};
-      value.ordered_events = {EvidenceKind::BacktrackTriggered,
+      value.ordered_events = {EvidenceKind::RouteASelected,
+                              EvidenceKind::RouteAFailed,
+                              EvidenceKind::BacktrackTriggered,
                               EvidenceKind::AlternateRouteSelected,
                               EvidenceKind::RootDischarged,
                               EvidenceKind::TargetProved};
@@ -1028,22 +1095,66 @@ ScientificEvidenceProjection project_production(
                  "phase_index=" + std::to_string(phase_index + 1));
     append_metric_events(projection, sequence, EvidenceKind::AgendaCreated,
                          phase.metrics.agenda_items_created, "agenda_items_created");
-    const ScheduledStepRecord* backtracked_step = nullptr;
+    struct PendingBacktrack {
+      std::string lineage_id;
+      StableId agenda_item_id;
+      StableId route_a_strategy_id;
+      bool alternate_selected{false};
+    };
+    std::vector<PendingBacktrack> pending_backtracks;
+    const auto is_strategy_route = [](const ScheduledStepRecord& step) {
+      return !step.strategy_id.empty() &&
+          step.action.rfind("one production strategy step executed:", 0) == 0;
+    };
     for (const auto& step : phase.steps) {
-      map_step(projection, sequence, step);
-      if (step.backtrack_reason == ResearchBacktrackReason::NoProgress) {
-        append_event(projection, sequence, EvidenceKind::BacktrackTriggered,
-                     "production.scheduled_step",
-                     "recoverable route-A failure;strategy_id=" + step.strategy_id);
-        backtracked_step = &step;
-      } else if (backtracked_step != nullptr &&
-                 step.strategy_id != backtracked_step->strategy_id &&
-                 step.before_state_id == backtracked_step->before_state_id) {
+      const bool strategy_route = is_strategy_route(step);
+      PendingBacktrack* origin = nullptr;
+      if (strategy_route) {
+        const auto candidate = std::find_if(
+            pending_backtracks.begin(), pending_backtracks.end(), [&](const auto& pending) {
+              return !pending.alternate_selected &&
+                  pending.agenda_item_id == step.agenda_item_id &&
+                  pending.route_a_strategy_id != step.strategy_id;
+            });
+        if (candidate != pending_backtracks.end()) origin = &*candidate;
+      }
+
+      // The alternate is a distinct strategy execution on the originating
+      // agenda item. Verification/reuse tasks and unrelated scheduler stalls
+      // cannot satisfy this predicate or consume the pending episode.
+      if (origin != nullptr) {
         append_event(projection, sequence, EvidenceKind::AlternateRouteSelected,
                      "production.scheduled_step",
                      "distinct route-B selected after route-A backtrack;strategy_id=" +
-                         step.strategy_id);
-        backtracked_step = nullptr;
+                         step.strategy_id,
+                     {}, {}, {}, origin->lineage_id);
+        origin->alternate_selected = true;
+      }
+
+      std::string new_lineage;
+      if (strategy_route && step.backtrack_reason == ResearchBacktrackReason::NoProgress) {
+        new_lineage = semantic::deterministic_id(
+            "typed-backtrack-lineage",
+            fixture.case_id + "|" + std::to_string(phase_index) + "|" +
+                std::to_string(step.sequence) + "|" + step.agenda_item_id + "|" +
+                step.before_state_id + "|" + step.strategy_id);
+        append_event(projection, sequence, EvidenceKind::RouteASelected,
+                     "production.scheduled_step",
+                     "route-A selected;strategy_id=" + step.strategy_id,
+                     {}, {}, {}, new_lineage);
+      }
+      map_step(projection, sequence, step);
+      if (!new_lineage.empty()) {
+        append_event(projection, sequence, EvidenceKind::RouteAFailed,
+                     "production.scheduled_step",
+                     "route-A failed with NO_PROGRESS;strategy_id=" + step.strategy_id,
+                     {}, {}, {}, new_lineage);
+        append_event(projection, sequence, EvidenceKind::BacktrackTriggered,
+                     "production.scheduled_step",
+                     "recoverable route-A failure;strategy_id=" + step.strategy_id,
+                     {}, {}, {}, new_lineage);
+        pending_backtracks.push_back(
+            {new_lineage, step.agenda_item_id, step.strategy_id, false});
       }
     }
     append_metric_events(projection, sequence, EvidenceKind::ConsumerUnblocked,
@@ -1135,6 +1246,8 @@ EvidenceClassification classify(const ScientificEvidenceProjection& projection) 
   if (family == DiagnosticFamily::SafeOpen) result.mechanism_activation = true;
   result.ordering_valid = !contract.requires_ordered_evidence ||
                           ordered(projection, contract.ordered_events);
+  if (family == DiagnosticFamily::Backtrack)
+    result.ordering_valid = result.ordering_valid && backtrack_lineage_is_ordered(projection);
   if (contract.requires_reverification) {
     const auto episodes = positions(projection, EvidenceKind::VerificationEpisodeStarted);
     const auto first_feedback = episodes.size() >= 1
@@ -1278,6 +1391,20 @@ bool validate(const ScientificEvidenceProjection& projection, std::string* error
         !has(projection, EvidenceKind::RequiredMechanismContradicted))
       return error_text(error, "production repair_plan_id was dropped from semantic evidence"), false;
   }
+  if (projection.family == family_name(DiagnosticFamily::Reverification)) {
+    std::set<std::string> request_ids, episode_ids;
+    std::size_t production_lineage_episodes = 0;
+    for (const auto& event : projection.events) {
+      if (event.kind != EvidenceKind::VerificationEpisodeStarted ||
+          event.source_kind != "production.repair.lineage") continue;
+      ++production_lineage_episodes;
+      if (event.request_id.empty() || event.verification_episode_id.empty() ||
+          !request_ids.insert(event.request_id).second ||
+          !episode_ids.insert(event.verification_episode_id).second)
+        return error_text(error, "production reverification lineage IDs are ambiguous"), false;
+    }
+    (void)production_lineage_episodes;
+  }
   const auto derived = classify(projection);
   if (!derived.infrastructure_valid) return error_text(error, "derived infrastructure invalid"), false;
   if (derived != projection.classification)
@@ -1297,6 +1424,7 @@ std::string serialize(const ScientificEvidenceProjection& projection) {
         {"request_id", Json::string(event.request_id)},
         {"verification_episode_id", Json::string(event.verification_episode_id)},
         {"repair_lineage_id", Json::string(event.repair_lineage_id)},
+        {"backtrack_lineage_id", Json::string(event.backtrack_lineage_id)},
         {"detail", Json::string(event.detail)}}));
   }
   std::vector<Json> errors;
@@ -1362,6 +1490,7 @@ std::optional<ScientificEvidenceProjection> parse(const std::string& text, std::
         string_field(item, "request_id", out.request_id, parse_error) &&
         string_field(item, "verification_episode_id", out.verification_episode_id, parse_error) &&
         string_field(item, "repair_lineage_id", out.repair_lineage_id, parse_error) &&
+        optional_string_field(item, "backtrack_lineage_id", out.backtrack_lineage_id, parse_error) &&
         string_field(item, "detail", out.detail, parse_error) &&
         ((out.kind = evidence_from_string(kind)), true);
   };
