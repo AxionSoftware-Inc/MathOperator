@@ -1,0 +1,11 @@
+{
+  "schema":"opforge-v3.8d-attempt14-primary-run-counter-v1",
+  "primary_case_executions_before_active_run":0,
+  "original_a1_commit":"75ae8d446dd0e0f463edd00bc0d88bc5b243dfea",
+  "original_a2_commit":"16754845edaaedd19b2f346031443d4b629745ee",
+  "original_pair_status":"SUPERSEDED_BEFORE_PRIMARY_RUN",
+  "original_pair_primary_cases_executed":0,
+  "pre_primary_validator_correction_commit":"73b370b14ff88ca4f5a6c4ba2db5a57f0f4c2ca8",
+  "manifest_digest":"a14-fresh-reachability-manifest.ce6212345e94e47d",
+  "generation_seed":"opforge-v3.8d-attempt14-reachability-seed-7b2e94c1f6a8305d-20260825"
+}
