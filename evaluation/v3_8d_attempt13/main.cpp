@@ -40,6 +40,18 @@ std::string field(const std::string& text, const std::string& key) {
   return end == std::string::npos ? std::string{} : text.substr(quote + 1, end - quote - 1);
 }
 
+bool zero_field(const std::string& text, const std::string& key) {
+  const auto marker = "\"" + key + "\"";
+  const auto begin = text.find(marker);
+  if (begin == std::string::npos) return false;
+  const auto colon = text.find(':', begin + marker.size());
+  if (colon == std::string::npos) return false;
+  const auto value = text.substr(colon + 1, text.find_first_of(",}\n", colon + 1) - colon - 1);
+  const auto trimmed = value.find_first_not_of(" \t\r");
+  return trimmed != std::string::npos &&
+      (value.substr(trimmed, 1) == "0" || value.substr(trimmed, 3) == "\"0\"");
+}
+
 void usage(const char* executable) {
   std::cerr << "usage:\n"
             << "  " << executable << " --preflight\n"
@@ -96,10 +108,10 @@ int main(int argc, char** argv) {
       const auto a2 = read_file(argv[2]);
       const auto manifest = field(a2, "manifest_digest");
       if (manifest != a13::manifest_digest(cases) ||
-          field(a2, "a1_to_a2_semantic_source_diff") != "0" ||
-          field(a2, "a1_to_a2_executable_affecting_source_diff") != "0" ||
-          field(a2, "post_freeze_semantic_edits") != "0" ||
-          field(a2, "production_changes") != "0")
+          !zero_field(a2, "a1_to_a2_semantic_source_diff") ||
+          !zero_field(a2, "a1_to_a2_executable_affecting_source_diff") ||
+          !zero_field(a2, "post_freeze_semantic_edits") ||
+          !zero_field(a2, "production_changes"))
         throw std::runtime_error("invalid A2 freeze identity");
 
       const auto provenance = a13::provenance_for(manifest);
