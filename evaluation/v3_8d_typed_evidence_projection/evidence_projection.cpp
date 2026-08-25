@@ -571,36 +571,6 @@ ScientificEvidenceProjection synthetic_shared_contract_projection() {
   return projection;
 }
 
-ScientificEvidenceProjection synthetic_reverification_contract_projection() {
-  ScientificEvidenceProjection projection;
-  projection.case_id = "synthetic-reverification-contract-control";
-  projection.family = family_name(DiagnosticFamily::Reverification);
-  projection.expected = "TARGET_PROVED";
-  projection.observed = "TARGET_PROVED";
-  projection.production_commit = kProductionCommit;
-  projection.production_tree = kProductionTree;
-  projection.problem_digest = "synthetic-reverification-control-problem";
-  std::size_t sequence = 0;
-  append_event(projection, sequence, EvidenceKind::ProblemInitialized,
-               "synthetic.contract", "typed control");
-  append_event(projection, sequence, EvidenceKind::GoalClassified,
-               "synthetic.contract", "typed control");
-  append_event(projection, sequence, EvidenceKind::VerificationEpisodeStarted,
-               "synthetic.contract", "initial verification episode", "initial-request",
-               "reverification-lineage", "synthetic-initial-episode");
-  append_event(projection, sequence, EvidenceKind::VerificationFeedbackEmitted,
-               "synthetic.contract", "rejected initial proof");
-  append_event(projection, sequence, EvidenceKind::RepairExecuted,
-               "synthetic.contract", "repair action", {}, "reverification-lineage");
-  append_event(projection, sequence, EvidenceKind::VerificationEpisodeStarted,
-               "synthetic.contract", "reverification episode", "reverification-request",
-               "reverification-lineage", "synthetic-reverification-episode");
-  append_event(projection, sequence, EvidenceKind::TargetProved,
-               "synthetic.contract", "reverified target");
-  projection.classification = classify(projection);
-  return projection;
-}
-
 }  // namespace
 
 const char* family_name(DiagnosticFamily value) {
@@ -1007,10 +977,35 @@ EvidenceClassification classify(const ScientificEvidenceProjection& projection) 
                           ordered(projection, contract.ordered_events);
   if (contract.requires_reverification) {
     const auto episodes = positions(projection, EvidenceKind::VerificationEpisodeStarted);
-    result.ordering_valid = result.ordering_valid && episodes.size() >= 2 &&
+    const auto first_feedback = episodes.size() >= 1
+        ? std::find_if(projection.events.begin() + static_cast<std::ptrdiff_t>(episodes[0] + 1),
+                       projection.events.end(), [](const auto& event) {
+                         return event.kind == EvidenceKind::VerificationFeedbackEmitted;
+                       })
+        : projection.events.end();
+    const auto repair = first_feedback == projection.events.end()
+        ? projection.events.end()
+        : std::find_if(first_feedback + 1, projection.events.end(), [](const auto& event) {
+            return event.kind == EvidenceKind::RepairExecuted;
+          });
+    const auto target = episodes.size() >= 2
+        ? std::find_if(projection.events.begin() + static_cast<std::ptrdiff_t>(episodes[1] + 1),
+                       projection.events.end(), [](const auto& event) {
+                         return event.kind == EvidenceKind::TargetProved;
+                       })
+        : projection.events.end();
+    const bool temporal_lineage = episodes.size() >= 2 &&
+        first_feedback != projection.events.end() && repair != projection.events.end() &&
+        target != projection.events.end() &&
+        episodes[0] < static_cast<std::size_t>(std::distance(projection.events.begin(), first_feedback)) &&
+        static_cast<std::size_t>(std::distance(projection.events.begin(), first_feedback)) <
+            static_cast<std::size_t>(std::distance(projection.events.begin(), repair)) &&
+        static_cast<std::size_t>(std::distance(projection.events.begin(), repair)) < episodes[1];
+    result.ordering_valid = result.ordering_valid && temporal_lineage && episodes.size() >= 2 &&
         projection.events[episodes[0]].event_id != projection.events[episodes[1]].event_id &&
         !projection.events[episodes[0]].request_id.empty() &&
         !projection.events[episodes[1]].request_id.empty() &&
+        projection.events[episodes[0]].request_id != projection.events[episodes[1]].request_id &&
         !projection.events[episodes[0]].verification_episode_id.empty() &&
         !projection.events[episodes[1]].verification_episode_id.empty() &&
         projection.events[episodes[0]].verification_episode_id !=
@@ -1018,8 +1013,16 @@ EvidenceClassification classify(const ScientificEvidenceProjection& projection) 
         !projection.events[episodes[0]].repair_lineage_id.empty() &&
         projection.events[episodes[0]].repair_lineage_id ==
             projection.events[episodes[1]].repair_lineage_id &&
+        projection.events[episodes[0]].source_kind == "production.repair.lineage" &&
+        projection.events[episodes[1]].source_kind == "production.repair.lineage" &&
         projection.events[episodes[0]].detail.find("initial") != std::string::npos &&
         projection.events[episodes[1]].detail.find("reverification") != std::string::npos;
+    if (!result.ordering_valid && episodes.size() >= 2 &&
+        (projection.events[episodes[0]].source_kind != "production.repair.lineage" ||
+         projection.events[episodes[1]].source_kind != "production.repair.lineage")) {
+      result.infrastructure_valid = false;
+      result.errors.push_back("reverification request is not grounded in production repair lineage");
+    }
   }
   const bool proved = projection.observed == "TARGET_PROVED" && has(projection, EvidenceKind::TargetProved);
   const bool falsified = projection.observed == "TARGET_FALSIFIED" && has(projection, EvidenceKind::TargetFalsified);
@@ -1299,8 +1302,15 @@ DiagnosticSuiteResult run_diagnostic_suite() {
   check(find_case(DiagnosticFamily::SafeOpen).classification.infrastructure_valid &&
             find_case(DiagnosticFamily::SafeOpen).observed == "OPEN",
         "safe distractor OPEN remains infrastructure-valid");
+  const auto valid_reverification = find_case(DiagnosticFamily::Reverification);
+  const auto valid_reverification_episodes =
+      positions(valid_reverification, EvidenceKind::VerificationEpisodeStarted);
   check(find_case(DiagnosticFamily::Reverification).classification.causal_valid,
         "reverification uses initial and post-repair typed episode IDs");
+  check(valid_reverification_episodes.size() >= 2 &&
+            valid_reverification.events[valid_reverification_episodes[0]].request_id !=
+                valid_reverification.events[valid_reverification_episodes[1]].request_id,
+        "valid reverification carries two distinct production request IDs");
   auto injection = [&](ScientificEvidenceProjection value, const std::string& name,
                        auto mutate, bool expect_valid) {
     mutate(value);
@@ -1343,10 +1353,51 @@ DiagnosticSuiteResult run_diagnostic_suite() {
     for (std::size_t index = 0; index < value.events.size(); ++index)
       value.events[index].sequence = index + 1;
   };
-  auto reverification = synthetic_reverification_contract_projection();
+  auto reverification = valid_reverification;
   std::string control_error;
   check(validate(reverification, &control_error),
-        "synthetic reverification control is not a valid positive contract: " + control_error);
+        "production reverification control is not a valid positive contract: " + control_error);
+  injection(reverification, "same episode ID with different request IDs", [](auto& value) {
+    const auto episodes = positions(value, EvidenceKind::VerificationEpisodeStarted);
+    if (episodes.size() >= 2) {
+      value.events[episodes[1]].verification_episode_id =
+          value.events[episodes[0]].verification_episode_id;
+      value.events[episodes[1]].request_id = value.events[episodes[0]].request_id + "-different";
+    }
+    value.classification = classify(value);
+  }, false);
+  injection(reverification, "different episode IDs with same request ID", [](auto& value) {
+    const auto episodes = positions(value, EvidenceKind::VerificationEpisodeStarted);
+    if (episodes.size() >= 2)
+      value.events[episodes[1]].request_id = value.events[episodes[0]].request_id;
+    value.classification = classify(value);
+  }, false);
+  injection(reverification, "fabricated request ID without production lineage", [](auto& value) {
+    const auto episodes = positions(value, EvidenceKind::VerificationEpisodeStarted);
+    if (episodes.size() >= 2) {
+      value.events[episodes[1]].request_id = "synthetic-fabricated-request";
+      value.events[episodes[1]].source_id = "synthetic.fabricated.request";
+      value.events[episodes[1]].source_kind = "synthetic.fabricated";
+    }
+    value.classification = classify(value);
+  }, false);
+  injection(reverification, "post-repair verification before repair", [](auto& value) {
+    const auto post_repair = std::find_if(
+        value.events.begin(), value.events.end(), [](const auto& event) {
+          return event.kind == EvidenceKind::VerificationEpisodeStarted &&
+                 event.detail.find("reverification") != std::string::npos;
+        });
+    const auto repair = std::find_if(
+        value.events.begin(), value.events.end(), [](const auto& event) {
+          return event.kind == EvidenceKind::RepairExecuted;
+        });
+    if (post_repair != value.events.end() && repair != value.events.end()) {
+      std::iter_swap(post_repair, repair);
+      for (std::size_t index = 0; index < value.events.size(); ++index)
+        value.events[index].sequence = index + 1;
+    }
+    value.classification = classify(value);
+  }, false);
   injection(reverification, "missing verification episode", [](auto& value) {
     value.events.erase(std::remove_if(value.events.begin(), value.events.end(),
                                       [](const auto& event) { return event.kind == EvidenceKind::VerificationEpisodeStarted; }),
@@ -1459,8 +1510,33 @@ DiagnosticSuiteResult run_diagnostic_suite() {
     value.classification = classify(value);
   }, false);
   suite.verdict = suite.failures == 0
-      ? "V3_8D_TYPED_SCIENTIFIC_EVIDENCE_PROJECTION_CLOSURE_DEMONSTRATED"
-      : "V3_8D_TYPED_SCIENTIFIC_EVIDENCE_PROJECTION_CLOSURE_INCOMPLETE";
+      ? "V3_8D_FORENSIC_ROOT_CAUSE_REMEDIATION_DEMONSTRATED"
+      : "V3_8D_FORENSIC_ROOT_CAUSE_REMEDIATION_INCOMPLETE";
+  const auto replace_once = [](std::string value, const std::string& from,
+                               const std::string& to) {
+    const auto position = value.find(from);
+    if (position != std::string::npos) value.replace(position, from.size(), to);
+    return value;
+  };
+  const auto generated_json = report_json(suite);
+  const auto generated_markdown = report_markdown(suite);
+  std::string report_error;
+  check(validate_report_consistency(suite, suite.verdict, generated_json,
+                                   generated_markdown, &report_error),
+        "typed verdict/report identity mismatch: " + report_error);
+  check(!validate_report_consistency(suite, suite.verdict + ".divergent",
+                                    generated_json, generated_markdown, nullptr),
+        "divergent terminal verdict was not rejected");
+  check(!validate_report_consistency(
+              suite, suite.verdict,
+              replace_once(generated_json, suite.verdict, suite.verdict + ".divergent"),
+              generated_markdown, nullptr),
+        "divergent JSON verdict was not rejected");
+  check(!validate_report_consistency(
+              suite, suite.verdict, generated_json,
+              replace_once(generated_markdown, "Verdict: `" + suite.verdict + "`",
+                           "Verdict: `" + suite.verdict + ".divergent`"), nullptr),
+        "divergent Markdown verdict was not rejected");
   return suite;
 }
 
@@ -1486,6 +1562,24 @@ std::string report_json(const DiagnosticSuiteResult& result) {
         {"reclassified_equal", Json::boolean_value(value.reclassified_equal)},
         {"projection", hardening::Json::parse(serialize(p)).value()}}));
   }
+  std::string initial_request_id;
+  std::string reverification_request_id;
+  bool production_lineage = false;
+  bool distinct_request_ids = false;
+  for (const auto& value : result.cases) {
+    if (value.projection.family != family_name(DiagnosticFamily::Reverification)) continue;
+    const auto episodes = positions(value.projection, EvidenceKind::VerificationEpisodeStarted);
+    if (episodes.size() >= 2) {
+      const auto& initial = value.projection.events[episodes[0]];
+      const auto& later = value.projection.events[episodes[1]];
+      initial_request_id = initial.request_id;
+      reverification_request_id = later.request_id;
+      production_lineage = initial.source_kind == "production.repair.lineage" &&
+                           later.source_kind == "production.repair.lineage";
+      distinct_request_ids = !initial_request_id.empty() &&
+                             initial_request_id != reverification_request_id;
+    }
+  }
   return object({
       {"schema", Json::string("opforge.v3.8d.typed-evidence-diagnostic.v1")},
       {"verdict", Json::string(result.verdict)},
@@ -1509,6 +1603,11 @@ std::string report_json(const DiagnosticSuiteResult& result) {
       {"shared_production_weakness", Json::string("NO")},
       {"missing_premise_production_weakness", Json::string("NO")},
       {"reverification_production_weakness", Json::string("NO")},
+      {"reverification_request_lineage", object({
+          {"initial_request_id", Json::string(initial_request_id)},
+          {"post_repair_request_id", Json::string(reverification_request_id)},
+          {"request_ids_distinct", Json::boolean_value(distinct_request_ids)},
+          {"grounded_in_production_lineage", Json::boolean_value(production_lineage)}})},
       {"missing_premise_production_defect_fixed", Json::boolean_value(true)},
       {"shared_fixture_defect_fixed", Json::boolean_value(true)},
       {"reverification_evidence_defect_fixed", Json::boolean_value(true)},
@@ -1546,6 +1645,28 @@ std::string report_markdown(const DiagnosticSuiteResult& result) {
       << "Attempt #11 remains immutable and invalid: `INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT`. "
       << "No Attempt #11 rerun, Attempt #12, or V3.9 was started.\n\n"
       << "Frozen production: `" << kProductionCommit << "` / `" << kProductionTree << "`\n\n"
+      << "## Reverification request lineage\n\n";
+  for (const auto& value : result.cases) {
+    if (value.projection.family != family_name(DiagnosticFamily::Reverification)) continue;
+    const auto episodes = positions(value.projection, EvidenceKind::VerificationEpisodeStarted);
+    if (episodes.size() >= 2) {
+      const auto& initial = value.projection.events[episodes[0]];
+      const auto& later = value.projection.events[episodes[1]];
+      out << "The real production lineage for `" << value.projection.case_id << "` carries initial "
+          << "request `" << initial.request_id << "` and post-repair reverification request `"
+          << later.request_id << "`; IDs are distinct: "
+          << (initial.request_id != later.request_id ? "YES" : "NO")
+          << "; both are grounded in `production.repair.lineage`: "
+          << (initial.source_kind == "production.repair.lineage" &&
+                      later.source_kind == "production.repair.lineage" ? "YES" : "NO") << ".\n\n";
+    }
+  }
+  out << "The classifier requires distinct episode IDs, distinct production request IDs, "
+      << "shared repair lineage, and the order initial verification -> feedback -> repair -> "
+      << "post-repair reverification -> final proof. The explicit controls for same-episode/"
+      << "different-request, different-episode/same-request, fabricated request provenance, "
+      << "post-repair-before-repair ordering, and the valid two-request positive lineage were "
+      << "executed; invalid controls were rejected or downgraded.\n\n"
       << "## Excluded real-production fixtures\n\n"
       << "| case | family | observed | events | exact | activation | order | causal | infra | round-trip |\n"
       << "|---|---|---|---:|---:|---:|---:|---:|---:|---:|\n";
@@ -1595,8 +1716,10 @@ std::string report_markdown(const DiagnosticSuiteResult& result) {
       << "## Positive controls and failure injections\n\n"
       << "Two valid typed positive controls were checked before mutation: a complete "
       << "reverification trace and a complete shared two-consumer trace. Both validated "
-      << "with exact and causal classification. Failure injections covered reused request/episode "
-      << "identity, missing/reordered verification, consumer close before reuse, terminal-only "
+      << "with exact and causal classification. Failure injections covered same-episode/different-"
+      << "request, different-episode/same-request, fabricated request provenance, post-repair-"
+      << "before-repair ordering, reused request/episode identity, missing/reordered verification, "
+      << "consumer close before reuse, terminal-only "
       << "trace, false or uncertified exact falsification, missing-premise relabeling, unsupported "
       << "relabeling, manual causal booleans, promotion after reuse, parent/root ordering, and "
       << "cross-scope transfer. Result: " << result.failure_injections << "/"
@@ -1609,6 +1732,36 @@ std::string report_markdown(const DiagnosticSuiteResult& result) {
       << "Assertions: " << result.assertions << "; failures: " << result.failures
       << "; failure injections: " << result.failure_injections << ".\n";
   return out.str();
+}
+
+bool validate_report_consistency(const DiagnosticSuiteResult& result,
+                                 const std::string& terminal_verdict,
+                                 const std::string& json,
+                                 const std::string& markdown,
+                                 std::string* error) {
+  const auto fail = [&](const std::string& reason) {
+    if (error) *error = reason;
+    return false;
+  };
+  if (terminal_verdict != result.verdict)
+    return fail("terminal verdict differs from typed suite verdict");
+  std::string parse_error;
+  const auto parsed = hardening::Json::parse(json, &parse_error);
+  if (!parsed) return fail("report JSON is not parseable: " + parse_error);
+  if (parsed->kind != hardening::Json::Kind::Object)
+    return fail("report JSON root is not an object");
+  const auto verdict = parsed->object.find("verdict");
+  if (verdict == parsed->object.end() || verdict->second.kind != hardening::Json::Kind::String)
+    return fail("report JSON verdict field is missing or not a string");
+  if (verdict->second.scalar != result.verdict)
+    return fail("report JSON verdict differs from typed suite verdict");
+  const auto marker = "Verdict: `" + result.verdict + "`";
+  const auto marker_position = markdown.find(marker);
+  if (marker_position == std::string::npos)
+    return fail("report Markdown verdict differs from typed suite verdict");
+  if (markdown.find("Verdict: `", marker_position + marker.size()) != std::string::npos)
+    return fail("report Markdown contains multiple verdict declarations");
+  return true;
 }
 
 }  // namespace opforge::evaluation::v38d_evidence

@@ -120,6 +120,15 @@ ProofObligationDispatchResult dispatch_proof_obligation(
   result.request.required_evidence = required_level(obligation);
   result.request.theory_id = state.problem.theory.id;
   result.request.theory_version = state.problem.theory.version;
+  // A repeated verification of the same obligation is a new execution
+  // episode, even when its mathematical request is unchanged. Include the
+  // deterministic lifecycle attempt in the request identity so repair
+  // lineage can distinguish the initial request from later reverification.
+  // This changes identity/provenance only; it does not change verifier
+  // capability, target, ranking, or accepted mathematical evidence.
+  result.request.verifier_configuration =
+      "deterministic-default-v1|execution-attempt-" +
+      std::to_string(state.resources.verification_requests + 1);
   result.request.capability = options.capability == verification::VerificationCapability::ExactStructuralCheck &&
                                       obligation.target.kind != semantic::JudgmentKind::Definedness
                                   ? capability_for_obligation(obligation)

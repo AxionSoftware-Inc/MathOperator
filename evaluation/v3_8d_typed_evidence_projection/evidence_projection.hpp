@@ -170,5 +170,10 @@ DiagnosticSuiteResult run_diagnostic_suite();
 std::string report_json(const DiagnosticSuiteResult& result);
 std::string ledger_json(const DiagnosticSuiteResult& result);
 std::string report_markdown(const DiagnosticSuiteResult& result);
+bool validate_report_consistency(const DiagnosticSuiteResult& result,
+                                 const std::string& terminal_verdict,
+                                 const std::string& json,
+                                 const std::string& markdown,
+                                 std::string* error = nullptr);
 
 }  // namespace opforge::evaluation::v38d_evidence

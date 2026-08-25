@@ -1,10 +1,16 @@
 # V3.8D Typed Scientific Evidence Projection Diagnostic
 
-Verdict: `V3_8D_TYPED_SCIENTIFIC_EVIDENCE_PROJECTION_CLOSURE_DEMONSTRATED`
+Verdict: `V3_8D_FORENSIC_ROOT_CAUSE_REMEDIATION_DEMONSTRATED`
 
 Attempt #11 remains immutable and invalid: `INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT`. No Attempt #11 rerun, Attempt #12, or V3.9 was started.
 
 Frozen production: `e4856eecc05686004c2dfa7395bc032300a40ac2` / `0fb80e0984c24ac51b693b2fa3966d4264062afd`
+
+## Reverification request lineage
+
+The real production lineage for `diagnostic-r11-excluded-2` carries initial request `verification_request.5dcf4b8052e46558` and post-repair reverification request `verification_request.1565feca3ba1459a`; IDs are distinct: YES; both are grounded in `production.repair.lineage`: YES.
+
+The classifier requires distinct episode IDs, distinct production request IDs, shared repair lineage, and the order initial verification -> feedback -> repair -> post-repair reverification -> final proof. The explicit controls for same-episode/different-request, different-episode/same-request, fabricated request provenance, post-repair-before-repair ordering, and the valid two-request positive lineage were executed; invalid controls were rejected or downgraded.
 
 ## Excluded real-production fixtures
 
@@ -39,7 +45,7 @@ The excluded fixtures project real `AutonomousResearchResult`, scheduled metrics
 
 ## Positive controls and failure injections
 
-Two valid typed positive controls were checked before mutation: a complete reverification trace and a complete shared two-consumer trace. Both validated with exact and causal classification. Failure injections covered reused request/episode identity, missing/reordered verification, consumer close before reuse, terminal-only trace, false or uncertified exact falsification, missing-premise relabeling, unsupported relabeling, manual causal booleans, promotion after reuse, parent/root ordering, and cross-scope transfer. Result: 14/14 rejected or downgraded.
+Two valid typed positive controls were checked before mutation: a complete reverification trace and a complete shared two-consumer trace. Both validated with exact and causal classification. Failure injections covered same-episode/different-request, different-episode/same-request, fabricated request provenance, post-repair-before-repair ordering, reused request/episode identity, missing/reordered verification, consumer close before reuse, terminal-only trace, false or uncertified exact falsification, missing-premise relabeling, unsupported relabeling, manual causal booleans, promotion after reuse, parent/root ordering, and cross-scope transfer. Result: 18/18 rejected or downgraded.
 
 ## Remediation controls
 
@@ -50,4 +56,4 @@ Two valid typed positive controls were checked before mutation: a complete rever
 
 Strict projection -> JSON -> reconstruction -> reclassification -> serialization round-trip passed for all 8 real-controller diagnostic fixtures.
 
-Assertions: 61; failures: 0; failure injections: 14.
+Assertions: 70; failures: 0; failure injections: 18.
