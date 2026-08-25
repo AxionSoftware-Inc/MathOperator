@@ -215,6 +215,17 @@ if(OPFORGE_BUILD_TESTS)
                              evaluation/v3_8d_runner_integration
                              evaluation/v3_8d_evaluator_hardening)
   target_link_libraries(opforge_v3_8d_attempt11_harness PRIVATE opforge_core)
+  add_executable(opforge_v3_8d_attempt12_harness
+                 evaluation/v3_8d_attempt12/main.cpp
+                 evaluation/v3_8d_attempt12/attempt12.cpp
+                 evaluation/v3_8d_runner_integration/runner_integration.cpp
+                 evaluation/v3_8d_evaluator_hardening/hardening.cpp
+                 evaluation/v3_8d_evaluator_hardening/tests.cpp)
+  target_include_directories(opforge_v3_8d_attempt12_harness PRIVATE
+                             evaluation/v3_8d_attempt12
+                             evaluation/v3_8d_runner_integration
+                             evaluation/v3_8d_evaluator_hardening)
+  target_link_libraries(opforge_v3_8d_attempt12_harness PRIVATE opforge_core)
   add_executable(opforge_v3_8d_typed_evidence_projection
                  evaluation/v3_8d_typed_evidence_projection/main.cpp
                  evaluation/v3_8d_typed_evidence_projection/evidence_projection.cpp
@@ -261,6 +272,8 @@ if(OPFORGE_BUILD_TESTS)
            COMMAND opforge_v3_8d_scientific_runner_integration --self-test)
   add_test(NAME opforge_v3_8d_attempt11_preflight
            COMMAND opforge_v3_8d_attempt11_harness --preflight)
+  add_test(NAME opforge_v3_8d_attempt12_preflight
+           COMMAND opforge_v3_8d_attempt12_harness --preflight)
   add_test(NAME opforge_v3_8d_typed_evidence_projection
            COMMAND opforge_v3_8d_typed_evidence_projection)
   set_tests_properties(opforge_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
@@ -298,6 +311,8 @@ if(OPFORGE_BUILD_TESTS)
   set_tests_properties(opforge_v3_8d_scientific_runner_integration
                        PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8d_attempt11_preflight
+                       PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(opforge_v3_8d_attempt12_preflight
                        PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8d_typed_evidence_projection
                        PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
