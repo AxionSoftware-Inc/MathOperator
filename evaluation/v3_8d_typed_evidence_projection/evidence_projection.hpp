@@ -56,6 +56,7 @@ enum class EvidenceKind {
   UnsupportedLanguageClassified,
   ScopeCompatibilityEstablished,
   ForbiddenScopeTransfer,
+  RequiredMechanismContradicted,
   MetricObserved,
   TargetProved,
   TargetFalsified,
@@ -93,6 +94,10 @@ struct EvidenceEvent {
 
 struct EvidenceClassification {
   bool exact_match{false};
+  // Family-contract success is intentionally separate from exact terminal
+  // matching.  In particular, honest OPEN/UNSUPPORTED controls can satisfy
+  // their family contracts without ever producing TARGET_PROVED.
+  bool contract_success{false};
   bool mechanism_activation{false};
   bool ordering_valid{false};
   bool causal_valid{false};
@@ -105,7 +110,7 @@ struct EvidenceClassification {
 };
 
 struct ScientificEvidenceProjection {
-  std::string schema{"opforge.v3.8d.scientific-evidence-projection.v2"};
+  std::string schema{"opforge.v3.8d.scientific-evidence-projection.v3"};
   std::string case_id;
   std::string family;
   std::string expected;

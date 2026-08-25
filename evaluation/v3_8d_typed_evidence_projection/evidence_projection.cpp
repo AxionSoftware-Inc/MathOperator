@@ -469,6 +469,7 @@ void map_trace_event(ScientificEvidenceProjection& projection, std::size_t& sequ
   add_if("promoted", EvidenceKind::LemmaPromoted);
   add_if("reuse", EvidenceKind::LemmaReuseSelected);
   add_if("backtrack", EvidenceKind::BacktrackTriggered);
+  add_if("mechanism_contradicted", EvidenceKind::RequiredMechanismContradicted);
   add_if("missing", EvidenceKind::MissingPremiseIdentified);
   add_if("premise", EvidenceKind::MissingPremiseIdentified);
 }
@@ -684,6 +685,7 @@ const char* evidence_name(EvidenceKind value) {
     case EvidenceKind::UnsupportedLanguageClassified: return "UNSUPPORTED_LANGUAGE_CLASSIFIED";
     case EvidenceKind::ScopeCompatibilityEstablished: return "SCOPE_COMPATIBILITY_ESTABLISHED";
     case EvidenceKind::ForbiddenScopeTransfer: return "FORBIDDEN_SCOPE_TRANSFER";
+    case EvidenceKind::RequiredMechanismContradicted: return "REQUIRED_MECHANISM_CONTRADICTED";
     case EvidenceKind::MetricObserved: return "METRIC_OBSERVED";
     case EvidenceKind::TargetProved: return "TARGET_PROVED";
     case EvidenceKind::TargetFalsified: return "TARGET_FALSIFIED";
@@ -966,6 +968,11 @@ ScientificEvidenceProjection project_production(
       append_event(projection, sequence, EvidenceKind::VerificationFeedbackEmitted,
                    "production.repair.lineage", "initial verification feedback",
                    lineage.initial_verification_request_id, lineage_id);
+    if (!lineage.repair_plan_id.empty())
+      append_event(projection, sequence, EvidenceKind::RepairPlanned,
+                   "production.repair.lineage",
+                   "repair plan created;repair_plan_id=" + lineage.repair_plan_id,
+                   lineage.repair_plan_id, lineage_id);
     if (!lineage.repair_action_id.empty())
       append_event(projection, sequence, EvidenceKind::RepairExecuted,
                    "production.repair.lineage", "repair action executed",
@@ -1021,7 +1028,24 @@ ScientificEvidenceProjection project_production(
                  "phase_index=" + std::to_string(phase_index + 1));
     append_metric_events(projection, sequence, EvidenceKind::AgendaCreated,
                          phase.metrics.agenda_items_created, "agenda_items_created");
-    for (const auto& step : phase.steps) map_step(projection, sequence, step);
+    const ScheduledStepRecord* backtracked_step = nullptr;
+    for (const auto& step : phase.steps) {
+      map_step(projection, sequence, step);
+      if (step.backtrack_reason == ResearchBacktrackReason::NoProgress) {
+        append_event(projection, sequence, EvidenceKind::BacktrackTriggered,
+                     "production.scheduled_step",
+                     "recoverable route-A failure;strategy_id=" + step.strategy_id);
+        backtracked_step = &step;
+      } else if (backtracked_step != nullptr &&
+                 step.strategy_id != backtracked_step->strategy_id &&
+                 step.before_state_id == backtracked_step->before_state_id) {
+        append_event(projection, sequence, EvidenceKind::AlternateRouteSelected,
+                     "production.scheduled_step",
+                     "distinct route-B selected after route-A backtrack;strategy_id=" +
+                         step.strategy_id);
+        backtracked_step = nullptr;
+      }
+    }
     append_metric_events(projection, sequence, EvidenceKind::ConsumerUnblocked,
                          phase.metrics.shared_lemma_consumer_unblocks, "consumer_unblocks");
     append_metric_events(projection, sequence, EvidenceKind::ParentReadinessTransition,
@@ -1047,8 +1071,9 @@ ScientificEvidenceProjection project_production(
     const auto& repair = *result.repair_phase;
     append_metric_events(projection, sequence, EvidenceKind::VerificationFeedbackEmitted,
                          repair.feedback_events.size(), "repair_feedback_events");
-    append_metric_events(projection, sequence, EvidenceKind::RepairPlanned,
-                         repair.resources.repair_plans_created, "repair_plans");
+    // The lineage event above is the authoritative semantic REPAIR_PLANNED
+    // witness.  Metrics remain diagnostic only and must never manufacture a
+    // lifecycle event when production did not create a repair plan.
     append_metric_events(projection, sequence, EvidenceKind::RepairExecuted,
                          repair.resources.successful_repairs, "successful_repairs");
     append_metric_events(projection, sequence, EvidenceKind::VerificationEpisodeStarted,
@@ -1185,12 +1210,27 @@ EvidenceClassification classify(const ScientificEvidenceProjection& projection) 
       contract.requires_missing_premise ? result.exact_match :
       contract.requires_unsupported_classification ? result.exact_match :
       contract.forbids_scope_transfer ? result.infrastructure_valid : result.exact_match;
-  if (contract.requires_causal_proof && proved && !result.causal_valid)
-    result.bypass_detected = true;
+  // A causal miss is not, by itself, evidence of a bypass. Bypass is a
+  // stronger scientific finding: the reconstructed production trace must
+  // explicitly contradict the required mechanism.
+  const bool authoritative_mechanism_contradiction = std::any_of(
+      projection.events.begin(), projection.events.end(), [](const auto& event) {
+        return event.kind == EvidenceKind::RequiredMechanismContradicted &&
+               event.source_kind.rfind("production.", 0) == 0;
+      });
+  result.bypass_detected = contract.requires_causal_proof && (proved || falsified) &&
+      !mechanism_ok && authoritative_mechanism_contradiction;
   result.causal_root_target_proved = contract.requires_shared_closure && result.causal_valid &&
       has(projection, EvidenceKind::RootDischarged);
-  result.scientific_failure = !result.exact_match ||
-      (contract.requires_causal_proof && !result.causal_valid);
+  result.contract_success = contract.requires_causal_proof ? result.causal_valid :
+      contract.requires_exact_falsification ? result.exact_match :
+      contract.requires_missing_premise ? result.exact_match :
+      contract.requires_unsupported_classification ? result.exact_match :
+      contract.forbids_scope_transfer && projection.observed == "OPEN" &&
+          has(projection, EvidenceKind::ScopeCompatibilityEstablished) &&
+          !has(projection, EvidenceKind::ForbiddenScopeTransfer) ? result.infrastructure_valid :
+      result.exact_match;
+  result.scientific_failure = !result.contract_success;
   if (projection.source_complete == false) {
     result.infrastructure_valid = false;
     result.errors.push_back("source-complete evidence projection flag is false");
@@ -1199,7 +1239,7 @@ EvidenceClassification classify(const ScientificEvidenceProjection& projection) 
 }
 
 bool validate(const ScientificEvidenceProjection& projection, std::string* error) {
-  if (projection.schema != "opforge.v3.8d.scientific-evidence-projection.v2")
+  if (projection.schema != "opforge.v3.8d.scientific-evidence-projection.v3")
     return error_text(error, "unexpected evidence schema"), false;
   if (!provenance_is_complete_and_unambiguous(projection))
     return error_text(error, "baseline/remediation/tested-source provenance mismatch"), false;
@@ -1222,6 +1262,22 @@ bool validate(const ScientificEvidenceProjection& projection, std::string* error
   if (projection.observed == "UNSUPPORTED_LANGUAGE" &&
       !has(projection, EvidenceKind::UnsupportedLanguageClassified))
     return error_text(error, "unsupported terminal evidence is missing"), false;
+  if (projection.family == family_name(DiagnosticFamily::ProofRepair)) {
+    const bool lineage_feedback = std::any_of(
+        projection.events.begin(), projection.events.end(), [](const auto& event) {
+          return event.kind == EvidenceKind::VerificationFeedbackEmitted &&
+              event.source_kind == "production.repair.lineage";
+        });
+    const bool lineage_execution = std::any_of(
+        projection.events.begin(), projection.events.end(), [](const auto& event) {
+          return event.kind == EvidenceKind::RepairExecuted &&
+              event.source_kind == "production.repair.lineage";
+        });
+    if (lineage_feedback && lineage_execution &&
+        !has(projection, EvidenceKind::RepairPlanned) &&
+        !has(projection, EvidenceKind::RequiredMechanismContradicted))
+      return error_text(error, "production repair_plan_id was dropped from semantic evidence"), false;
+  }
   const auto derived = classify(projection);
   if (!derived.infrastructure_valid) return error_text(error, "derived infrastructure invalid"), false;
   if (derived != projection.classification)
@@ -1264,6 +1320,7 @@ std::string serialize(const ScientificEvidenceProjection& projection) {
       {"events", Json::array_value(std::move(event_values))},
       {"classification", object({
           {"exact_match", Json::boolean_value(c.exact_match)},
+          {"contract_success", Json::boolean_value(c.contract_success)},
           {"mechanism_activation", Json::boolean_value(c.mechanism_activation)},
           {"ordering_valid", Json::boolean_value(c.ordering_valid)},
           {"causal_valid", Json::boolean_value(c.causal_valid)},
@@ -1310,10 +1367,11 @@ std::optional<ScientificEvidenceProjection> parse(const std::string& text, std::
   };
   if (!array_field(*root, "events", result.events, parse_event, error)) return std::nullopt;
   const auto* classification = field(*root, "classification", error);
-  if (!classification || classification->kind != Json::Kind::Object || classification->object.size() != 9)
+  if (!classification || classification->kind != Json::Kind::Object || classification->object.size() != 10)
     return error_text(error, "classification fields are not exact"), std::nullopt;
   auto& c = result.classification;
   if (!bool_field(*classification, "exact_match", c.exact_match, error) ||
+      !bool_field(*classification, "contract_success", c.contract_success, error) ||
       !bool_field(*classification, "mechanism_activation", c.mechanism_activation, error) ||
       !bool_field(*classification, "ordering_valid", c.ordering_valid, error) ||
       !bool_field(*classification, "causal_valid", c.causal_valid, error) ||
@@ -1751,6 +1809,7 @@ std::string report_json(const DiagnosticSuiteResult& result) {
         {"required_consumers_total", Json::number(p.required_consumers_total)},
         {"required_consumers_closed", Json::number(p.required_consumers_closed)},
         {"exact_match", Json::boolean_value(p.classification.exact_match)},
+        {"contract_success", Json::boolean_value(p.classification.contract_success)},
         {"mechanism_activation", Json::boolean_value(p.classification.mechanism_activation)},
         {"ordering_valid", Json::boolean_value(p.classification.ordering_valid)},
         {"causal_valid", Json::boolean_value(p.classification.causal_valid)},

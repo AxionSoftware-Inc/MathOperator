@@ -104,6 +104,7 @@ struct ReleaseAggregate {
   std::size_t reconstructed_cases{0};
   std::size_t valid_cases{0};
   std::size_t exact_cases{0};
+  std::size_t scientific_contract_success{0};
   std::size_t causal_cases{0};
   std::size_t scientific_misses{0};
   std::size_t infrastructure_failures{0};

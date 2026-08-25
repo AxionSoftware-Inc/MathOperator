@@ -209,8 +209,8 @@ bool validate_release_projection(const evidence::ScientificEvidenceProjection& p
   }
   const auto& c = projection.classification;
   if (contract.requires_causal_proof && projection.observed == "TARGET_PROVED" &&
-      (!c.causal_valid || c.bypass_detected)) {
-    fail(error, "proved causal family lacks complete contract evidence");
+      !c.causal_valid && !c.bypass_detected) {
+    fail(error, "causal evidence is incomplete without an authoritative mechanism contradiction");
     return false;
   }
   if (contract.requires_exact_falsification &&
@@ -365,6 +365,8 @@ ReleaseAggregate ReleaseScorer::score(const std::vector<ReleaseScientificCaseRec
     aggregate.reconstructed_cases += reconstructed;
     aggregate.valid_cases += reconstructed && same_provenance;
     aggregate.exact_cases += reconstructed && record.reconstructed_.classification.exact_match;
+    aggregate.scientific_contract_success +=
+        reconstructed && record.reconstructed_.classification.contract_success;
     aggregate.causal_cases += reconstructed && record.reconstructed_.classification.causal_valid;
     aggregate.scientific_misses += reconstructed && record.reconstructed_.classification.scientific_failure;
     aggregate.infrastructure_failures += !reconstructed || !same_provenance;
