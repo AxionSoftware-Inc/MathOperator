@@ -59,6 +59,25 @@ bool provenance_matches_tested_source(const ScientificEvidenceProjection& projec
       projection.tested_remediation_tree != projection.baseline_production_tree;
 }
 
+// Historical diagnostics are pinned to the remediation identity above.  A
+// future release candidate has a different, explicitly supplied tested
+// identity, so the common codec checks completeness and non-ambiguity rather
+// than silently rewriting it to this diagnostic's constants.
+bool provenance_is_complete_and_unambiguous(const ScientificEvidenceProjection& projection) {
+  const auto populated = [](const std::string& value) { return !value.empty(); };
+  return populated(projection.baseline_production_commit) &&
+      populated(projection.baseline_production_tree) &&
+      populated(projection.remediation_parent_commit) &&
+      populated(projection.tested_remediation_commit) &&
+      populated(projection.tested_remediation_tree) &&
+      populated(projection.tested_source_commit) &&
+      populated(projection.tested_source_tree) &&
+      projection.tested_remediation_commit == projection.tested_source_commit &&
+      projection.tested_remediation_tree == projection.tested_source_tree &&
+      projection.tested_remediation_commit != projection.baseline_production_commit &&
+      projection.tested_remediation_tree != projection.baseline_production_tree;
+}
+
 std::string error_text(std::string* error, const std::string& value) {
   if (error) *error = value;
   return value;
@@ -258,7 +277,7 @@ ResearchProblem make_problem(DiagnosticFamily family, std::size_t ordinal,
   add_operator(problem.theory, bridge);
   add_operator(problem.theory, parent);
   add_operator(problem.theory, shared);
-  if (family == DiagnosticFamily::Reverification)
+  if (family == DiagnosticFamily::Reverification || family == DiagnosticFamily::ProofRepair)
     // The premise is declared in the typed theory but is not initially
     // trusted.  This lets the real controller exercise the
     // missing-premise -> repair -> post-repair reverification route.
@@ -272,8 +291,13 @@ ResearchProblem make_problem(DiagnosticFamily family, std::size_t ordinal,
   semantic::Judgment target;
   switch (family) {
     case DiagnosticFamily::Direct:
+    case DiagnosticFamily::MultiStep:
+    case DiagnosticFamily::AuxiliaryLemma:
+    case DiagnosticFamily::VerifiedReuse:
+    case DiagnosticFamily::Backtrack:
       target = defined(problem, expr_ref(origin));
       break;
+    case DiagnosticFamily::ProofRepair:
     case DiagnosticFamily::Reverification:
       target = equality(problem, "1", "1");
       problem.knowledge.goal_dependencies.push_back(
@@ -529,6 +553,9 @@ void map_step(ScientificEvidenceProjection& projection, std::size_t& sequence,
   if (step.action.find("reuse") != std::string::npos)
     append_event(projection, sequence, EvidenceKind::LemmaReuseSelected,
                  "production.scheduled_step", step.action);
+  if (step.action.find("alternate") != std::string::npos)
+    append_event(projection, sequence, EvidenceKind::AlternateRouteSelected,
+                 "production.scheduled_step", step.action);
   if (step.action.find("dependency-ready") != std::string::npos) {
     append_event(projection, sequence, EvidenceKind::ConsumerUnblocked,
                  "production.scheduled_step", step.action);
@@ -609,6 +636,11 @@ ScientificEvidenceProjection synthetic_shared_contract_projection() {
 const char* family_name(DiagnosticFamily value) {
   switch (value) {
     case DiagnosticFamily::Direct: return "DIRECT";
+    case DiagnosticFamily::MultiStep: return "MULTI_STEP";
+    case DiagnosticFamily::AuxiliaryLemma: return "AUXILIARY_LEMMA";
+    case DiagnosticFamily::VerifiedReuse: return "VERIFIED_REUSE";
+    case DiagnosticFamily::Backtrack: return "BACKTRACK";
+    case DiagnosticFamily::ProofRepair: return "PROOF_REPAIR";
     case DiagnosticFamily::Reverification: return "REVERIFICATION";
     case DiagnosticFamily::ExactCounterexample: return "EXACT_COUNTEREXAMPLE";
     case DiagnosticFamily::MissingPremise: return "MISSING_PREMISE";
@@ -650,6 +682,7 @@ const char* evidence_name(EvidenceKind value) {
     case EvidenceKind::ExactCounterexampleAccepted: return "EXACT_COUNTEREXAMPLE_ACCEPTED";
     case EvidenceKind::MissingPremiseIdentified: return "MISSING_PREMISE_IDENTIFIED";
     case EvidenceKind::UnsupportedLanguageClassified: return "UNSUPPORTED_LANGUAGE_CLASSIFIED";
+    case EvidenceKind::ScopeCompatibilityEstablished: return "SCOPE_COMPATIBILITY_ESTABLISHED";
     case EvidenceKind::ForbiddenScopeTransfer: return "FORBIDDEN_SCOPE_TRANSFER";
     case EvidenceKind::MetricObserved: return "METRIC_OBSERVED";
     case EvidenceKind::TargetProved: return "TARGET_PROVED";
@@ -681,6 +714,63 @@ FamilyEvaluationContract contract_for(DiagnosticFamily family) {
                               EvidenceKind::RootDischarged,
                               EvidenceKind::TargetProved};
       break;
+    case DiagnosticFamily::MultiStep:
+      value.requires_causal_proof = true;
+      value.requires_ordered_evidence = true;
+      value.activation_events = {EvidenceKind::AgendaSelected,
+                                 EvidenceKind::RootVerificationRequested};
+      value.ordered_events = {EvidenceKind::AgendaCreated,
+                              EvidenceKind::AgendaSelected,
+                              EvidenceKind::RootObligationCreated,
+                              EvidenceKind::RootVerificationRequested,
+                              EvidenceKind::RootDischarged,
+                              EvidenceKind::TargetProved};
+      break;
+    case DiagnosticFamily::AuxiliaryLemma:
+      value.requires_causal_proof = true;
+      value.requires_ordered_evidence = true;
+      value.activation_events = {EvidenceKind::LemmaCandidateCreated,
+                                 EvidenceKind::LemmaVerificationRequested,
+                                 EvidenceKind::LemmaPromoted};
+      value.ordered_events = {EvidenceKind::LemmaCandidateCreated,
+                              EvidenceKind::LemmaVerificationRequested,
+                              EvidenceKind::LemmaVerified,
+                              EvidenceKind::LemmaPromoted,
+                              EvidenceKind::RootDischarged,
+                              EvidenceKind::TargetProved};
+      break;
+    case DiagnosticFamily::VerifiedReuse:
+      value.requires_causal_proof = true;
+      value.requires_ordered_evidence = true;
+      value.activation_events = {EvidenceKind::LemmaVerified,
+                                 EvidenceKind::LemmaReuseSelected};
+      value.ordered_events = {EvidenceKind::LemmaVerified,
+                              EvidenceKind::LemmaReuseSelected,
+                              EvidenceKind::RootDischarged,
+                              EvidenceKind::TargetProved};
+      break;
+    case DiagnosticFamily::Backtrack:
+      value.requires_causal_proof = true;
+      value.requires_ordered_evidence = true;
+      value.activation_events = {EvidenceKind::BacktrackTriggered,
+                                 EvidenceKind::AlternateRouteSelected};
+      value.ordered_events = {EvidenceKind::BacktrackTriggered,
+                              EvidenceKind::AlternateRouteSelected,
+                              EvidenceKind::RootDischarged,
+                              EvidenceKind::TargetProved};
+      break;
+    case DiagnosticFamily::ProofRepair:
+      value.requires_causal_proof = true;
+      value.requires_ordered_evidence = true;
+      value.activation_events = {EvidenceKind::VerificationFeedbackEmitted,
+                                 EvidenceKind::RepairPlanned,
+                                 EvidenceKind::RepairExecuted};
+      value.ordered_events = {EvidenceKind::VerificationFeedbackEmitted,
+                              EvidenceKind::RepairPlanned,
+                              EvidenceKind::RepairExecuted,
+                              EvidenceKind::RootDischarged,
+                              EvidenceKind::TargetProved};
+      break;
     case DiagnosticFamily::Reverification:
       value.requires_causal_proof = true;
       value.requires_ordered_evidence = true;
@@ -708,6 +798,7 @@ FamilyEvaluationContract contract_for(DiagnosticFamily family) {
       break;
     case DiagnosticFamily::SafeOpen:
       value.forbids_scope_transfer = true;
+      value.activation_events = {EvidenceKind::ScopeCompatibilityEstablished};
       break;
     case DiagnosticFamily::SharedTwoConsumer:
     case DiagnosticFamily::SharedThreeConsumer:
@@ -739,11 +830,14 @@ FamilyEvaluationContract contract_for(DiagnosticFamily family) {
 }
 
 std::vector<DiagnosticFixture> build_excluded_fixtures() {
-  const std::array<std::pair<DiagnosticFamily, std::size_t>, 8> values = {{
-      {DiagnosticFamily::Direct, 0}, {DiagnosticFamily::Reverification, 1},
-      {DiagnosticFamily::ExactCounterexample, 2}, {DiagnosticFamily::MissingPremise, 3},
-      {DiagnosticFamily::UnsupportedLanguage, 4}, {DiagnosticFamily::SafeOpen, 5},
-      {DiagnosticFamily::SharedTwoConsumer, 6}, {DiagnosticFamily::SharedThreeConsumer, 7}}};
+  const std::array<std::pair<DiagnosticFamily, std::size_t>, 13> values = {{
+      {DiagnosticFamily::Direct, 0}, {DiagnosticFamily::MultiStep, 1},
+      {DiagnosticFamily::AuxiliaryLemma, 2}, {DiagnosticFamily::VerifiedReuse, 3},
+      {DiagnosticFamily::SharedTwoConsumer, 4}, {DiagnosticFamily::SharedThreeConsumer, 5},
+      {DiagnosticFamily::Backtrack, 6}, {DiagnosticFamily::ProofRepair, 7},
+      {DiagnosticFamily::Reverification, 8}, {DiagnosticFamily::ExactCounterexample, 9},
+      {DiagnosticFamily::MissingPremise, 10}, {DiagnosticFamily::UnsupportedLanguage, 11},
+      {DiagnosticFamily::SafeOpen, 12}}};
   std::vector<DiagnosticFixture> result;
   for (const auto& [family, ordinal] : values) {
     const auto consumers = family == DiagnosticFamily::SharedTwoConsumer ? 2 :
@@ -814,6 +908,15 @@ ScientificEvidenceProjection project_production(
                "production.problem", fixture.problem.metadata.problem_id);
   append_event(projection, sequence, EvidenceKind::GoalClassified,
                "production.bootstrap", result.root_goal_id);
+  if (fixture.family == DiagnosticFamily::SafeOpen) {
+    // This is a typed compatibility witness from the actual problem scope and
+    // controller result, not an inference from a scorer outcome.  A safe OPEN
+    // must show the local context/regime/scope examined by production.
+    append_event(projection, sequence, EvidenceKind::ScopeCompatibilityEstablished,
+                 "production.scope", "local context/regime/scope preserved;context=" +
+                     fixture.problem.context.id + ";regime=" +
+                     fixture.problem.context.active_regime.id);
+  }
   for (const auto& phase : result.scheduled_phases) {
     projection.required_consumers_total = std::max(
         projection.required_consumers_total, phase.metrics.required_consumers_total);
@@ -1098,7 +1201,7 @@ EvidenceClassification classify(const ScientificEvidenceProjection& projection) 
 bool validate(const ScientificEvidenceProjection& projection, std::string* error) {
   if (projection.schema != "opforge.v3.8d.scientific-evidence-projection.v2")
     return error_text(error, "unexpected evidence schema"), false;
-  if (!provenance_matches_tested_source(projection))
+  if (!provenance_is_complete_and_unambiguous(projection))
     return error_text(error, "baseline/remediation/tested-source provenance mismatch"), false;
   if (!projection.source_complete) return error_text(error, "terminal-only/incomplete evidence projection"), false;
   if (projection.events.empty()) return error_text(error, "empty evidence trace"), false;

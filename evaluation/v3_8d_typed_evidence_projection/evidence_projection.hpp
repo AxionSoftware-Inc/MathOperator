@@ -11,6 +11,11 @@ namespace opforge::evaluation::v38d_evidence {
 
 enum class DiagnosticFamily {
   Direct,
+  MultiStep,
+  AuxiliaryLemma,
+  VerifiedReuse,
+  Backtrack,
+  ProofRepair,
   Reverification,
   ExactCounterexample,
   MissingPremise,
@@ -49,6 +54,7 @@ enum class EvidenceKind {
   ExactCounterexampleAccepted,
   MissingPremiseIdentified,
   UnsupportedLanguageClassified,
+  ScopeCompatibilityEstablished,
   ForbiddenScopeTransfer,
   MetricObserved,
   TargetProved,
@@ -69,6 +75,7 @@ struct FamilyEvaluationContract {
   bool forbids_scope_transfer{false};
   std::vector<EvidenceKind> activation_events;
   std::vector<EvidenceKind> ordered_events;
+  bool operator==(const FamilyEvaluationContract&) const = default;
 };
 
 struct EvidenceEvent {
