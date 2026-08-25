@@ -11,6 +11,15 @@
   "second_pair_primary_cases_executed":0,
   "second_pair_reason":"PRE_RUN_VALIDATION_ARCHITECTURE_DEFECT",
   "pre_primary_validator_correction_commit":"73b370b14ff88ca4f5a6c4ba2db5a57f0f4c2ca8",
+  "active_a1_commit":"68cb68432ea1988a8dc8f72a5f7b8933dc7e118c",
+  "active_a1_tree":"a6e6f5fcec24cbdd179b33eac0a6bd7a60caa271",
+  "active_a2_commit":"1327df1c07e7590061226a831c8d3496090545f8",
+  "active_a2_tree":"b5d908895dc025f27b14f71e81f33454e1241dbc",
+  "active_binary_sha256":"ab26fb3e344076ddfe9dc68db03808065e93c5fa8a5cc17281192d964864b1cd",
+  "primary_run_count":1,
+  "primary_cases_executed":72,
+  "evaluation_verdict":"INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT",
+  "release_verdict":"INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT",
   "manifest_digest":"a14-fresh-reachability-manifest.ce6212345e94e47d",
   "generation_seed":"opforge-v3.8d-attempt14-reachability-seed-7b2e94c1f6a8305d-20260825"
 }

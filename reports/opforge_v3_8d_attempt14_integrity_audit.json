@@ -1,0 +1,12 @@
+{
+  "schema":"opforge.v3.8d.attempt14.post-run-integrity-audit.v1",
+  "primary_run_count":1,
+  "authoritative_release_path_used":true,
+  "legacy_adapter_records":0,
+  "round_trip":"72/72",
+  "classification":"72/72",
+  "replay":{"full":"72/72","representative_24x3":"72/72"},
+  "checkpoint":{"round_trip":"72/72","tamper_rejection":"72/72"},
+  "integrity_counters":{"false_trust":0,"false_falsification":0,"negative_semantic_violations":0,"forbidden_scope_transfer":0,"runtime_llm":0,"numerical_discovery":0,"freshness_overlap":0},
+  "benchmark_fixture_valid":true,"infrastructure_valid":false,"evaluation_verdict":"INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT","release_verdict":"INVALID_POST_FREEZE_EVALUATOR_SEMANTIC_DEFECT"
+}
