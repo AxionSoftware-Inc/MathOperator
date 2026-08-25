@@ -67,16 +67,30 @@ class ReleaseCaseEvaluation {
   const ReleaseScientificCaseRecord& record() const;
   bool round_trip_equal() const;
   bool reclassified_equal() const;
+  bool replay_match() const;
+  std::size_t normalized_replay_matches() const;
+  std::size_t normalized_replay_total() const;
+  bool checkpoint_round_trip() const;
+  bool checkpoint_tamper_rejected() const;
 
  private:
   ReleaseCaseEvaluation(evidence::ScientificEvidenceProjection original,
                         ReleaseScientificCaseRecord record,
-                        bool round_trip_equal, bool reclassified_equal);
+                        bool round_trip_equal, bool reclassified_equal,
+                        bool replay_match, bool checkpoint_round_trip,
+                        bool checkpoint_tamper_rejected,
+                        std::size_t normalized_replay_matches,
+                        std::size_t normalized_replay_total);
 
   evidence::ScientificEvidenceProjection original_;
   ReleaseScientificCaseRecord record_;
   bool round_trip_equal_{false};
   bool reclassified_equal_{false};
+  bool replay_match_{false};
+  std::size_t normalized_replay_matches_{0};
+  std::size_t normalized_replay_total_{0};
+  bool checkpoint_round_trip_{false};
+  bool checkpoint_tamper_rejected_{false};
 
   friend ReleaseCaseEvaluation evaluate_release_case(
       const opforge::research::v3::ResearchProblem&,

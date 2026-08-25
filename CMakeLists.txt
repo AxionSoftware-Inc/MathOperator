@@ -249,6 +249,19 @@ if(OPFORGE_BUILD_TESTS)
                  tests/v3_8d_release_attempt_source_guard_tests.cpp)
   target_compile_definitions(opforge_v3_8d_release_attempt_source_guard PRIVATE
                              OPFORGE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+  add_executable(opforge_v3_8d_attempt13_harness
+                 evaluation/v3_8d_attempt13/main.cpp
+                 evaluation/v3_8d_attempt13/attempt13.cpp
+                 evaluation/v3_8d_release_evaluation/release_evaluator.cpp
+                 evaluation/v3_8d_release_evaluation/future_attempt_template.cpp
+                 evaluation/v3_8d_typed_evidence_projection/evidence_projection.cpp
+                 evaluation/v3_8d_evaluator_hardening/hardening.cpp)
+  target_include_directories(opforge_v3_8d_attempt13_harness PRIVATE
+                             evaluation/v3_8d_attempt13
+                             evaluation/v3_8d_release_evaluation
+                             evaluation/v3_8d_typed_evidence_projection
+                             evaluation/v3_8d_evaluator_hardening)
+  target_link_libraries(opforge_v3_8d_attempt13_harness PRIVATE opforge_core)
   add_test(NAME opforge_verification_tests COMMAND opforge_verification_tests)
   add_test(NAME opforge_utility_tests COMMAND opforge_utility_tests)
   add_test(NAME opforge_generation_tests COMMAND opforge_generation_tests)

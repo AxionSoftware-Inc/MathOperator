@@ -1,6 +1,7 @@
 #include "release_evaluator.hpp"
 
 #include "../v3_8d_evaluator_hardening/hardening.hpp"
+#include "opforge/research/v3/scheduling_codec.hpp"
 
 #include <algorithm>
 #include <map>
@@ -260,9 +261,15 @@ const std::string& ReleaseScientificCaseRecord::validation_error() const { retur
 
 ReleaseCaseEvaluation::ReleaseCaseEvaluation(
     evidence::ScientificEvidenceProjection original, ReleaseScientificCaseRecord record,
-    bool round_trip_equal, bool reclassified_equal)
+    bool round_trip_equal, bool reclassified_equal, bool replay_match,
+    bool checkpoint_round_trip, bool checkpoint_tamper_rejected,
+    std::size_t normalized_replay_matches, std::size_t normalized_replay_total)
     : original_(std::move(original)), record_(std::move(record)),
-      round_trip_equal_(round_trip_equal), reclassified_equal_(reclassified_equal) {}
+      round_trip_equal_(round_trip_equal), reclassified_equal_(reclassified_equal),
+      replay_match_(replay_match), normalized_replay_matches_(normalized_replay_matches),
+      normalized_replay_total_(normalized_replay_total),
+      checkpoint_round_trip_(checkpoint_round_trip),
+      checkpoint_tamper_rejected_(checkpoint_tamper_rejected) {}
 
 const evidence::ScientificEvidenceProjection& ReleaseCaseEvaluation::original_projection() const {
   return original_;
@@ -270,6 +277,17 @@ const evidence::ScientificEvidenceProjection& ReleaseCaseEvaluation::original_pr
 const ReleaseScientificCaseRecord& ReleaseCaseEvaluation::record() const { return record_; }
 bool ReleaseCaseEvaluation::round_trip_equal() const { return round_trip_equal_; }
 bool ReleaseCaseEvaluation::reclassified_equal() const { return reclassified_equal_; }
+bool ReleaseCaseEvaluation::replay_match() const { return replay_match_; }
+std::size_t ReleaseCaseEvaluation::normalized_replay_matches() const {
+  return normalized_replay_matches_;
+}
+std::size_t ReleaseCaseEvaluation::normalized_replay_total() const {
+  return normalized_replay_total_;
+}
+bool ReleaseCaseEvaluation::checkpoint_round_trip() const { return checkpoint_round_trip_; }
+bool ReleaseCaseEvaluation::checkpoint_tamper_rejected() const {
+  return checkpoint_tamper_rejected_;
+}
 
 ReleaseCaseEvaluation evaluate_release_case(
     const research::v3::ResearchProblem& problem,
@@ -285,6 +303,29 @@ ReleaseCaseEvaluation evaluate_release_case(
 
   ResearchController controller;
   const AutonomousResearchResult result = controller.run_autonomous_research(problem, policy);
+  std::string replay_reason;
+  const bool replay_match = controller.replay_autonomous_research_matches(
+      problem, policy, result, &replay_reason);
+  std::size_t normalized_replay_matches = 0;
+  constexpr std::size_t kNormalizedReplayCount = 3;
+  for (std::size_t index = 0; index < kNormalizedReplayCount; ++index) {
+    const auto replay = controller.run_autonomous_research(problem, policy);
+    normalized_replay_matches += replay.result_digest == result.result_digest &&
+                                  replay.canonical() == result.canonical();
+  }
+  const auto checkpoint_payload =
+      research::v3::ScheduledCheckpointCodec::serialize(result.checkpoint);
+  const auto checkpoint =
+      research::v3::ScheduledCheckpointCodec::deserialize(checkpoint_payload);
+  const bool checkpoint_round_trip = checkpoint.success && checkpoint.snapshot.has_value();
+  auto tampered_checkpoint = checkpoint_payload;
+  if (!tampered_checkpoint.empty()) {
+    auto& last = tampered_checkpoint.back();
+    last = last == '0' ? '1' : '0';
+  }
+  const bool checkpoint_tamper_rejected =
+      !tampered_checkpoint.empty() &&
+      !research::v3::ScheduledCheckpointCodec::deserialize(tampered_checkpoint).success;
   auto original = evidence::project_production(fixture, result);
   apply_provenance(original, provenance);
   original.classification = evidence::classify(original);
@@ -304,7 +345,9 @@ ReleaseCaseEvaluation evaluate_release_case(
                                      decoded ? std::move(reconstructed) : evidence::ScientificEvidenceProjection{},
                                      serialized, valid, valid ? std::string{} : error);
   return ReleaseCaseEvaluation(std::move(original), std::move(record),
-                               round_trip_equal, reclassified_equal);
+                               round_trip_equal, reclassified_equal, replay_match,
+                               checkpoint_round_trip, checkpoint_tamper_rejected,
+                               normalized_replay_matches, kNormalizedReplayCount);
 }
 
 ReleaseAggregate ReleaseScorer::score(const std::vector<ReleaseScientificCaseRecord>& records) {
