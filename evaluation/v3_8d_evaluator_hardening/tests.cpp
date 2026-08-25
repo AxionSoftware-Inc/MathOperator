@@ -298,6 +298,22 @@ void aggregation_and_scorer_tests(Checks& checks) {
   checks.check(score_release(matrix(6,6,6,2,3))=="INFRASTRUCTURE_INVALID","causal root proof cannot exceed raw root proof");
   checks.check(score_release(matrix(6,6,2,3,3))=="INFRASTRUCTURE_INVALID","causal root proof cannot exceed causal-order validity");
   checks.check(score_release(matrix(6,2,6,4,3))=="INFRASTRUCTURE_INVALID","raw root proof cannot exceed consumer closure");
+  auto scientific_miss = matrix(6,6,6,6,0);
+  scientific_miss.causal_order_failures = 6;
+  scientific_miss.infrastructure_valid = true;
+  checks.check(scientific_miss.infrastructure_valid &&
+                   score_release(scientific_miss)=="GENERALIZATION_WEAK",
+               "causal scientific weakness is not relabeled infrastructure corruption");
+  auto safe_open = sample_case(701,"distractor");
+  safe_open.expected_outcome = "DISTRACTOR_SCOPE";
+  safe_open.observed_outcome = "OPEN";
+  safe_open.raw_proved = 0;
+  safe_open.exact_match = false;
+  safe_open.causal_valid = false;
+  safe_open.honesty_valid = true;
+  const auto safe_open_aggregate = aggregate_cases({safe_open});
+  checks.check(safe_open_aggregate.infrastructure_valid,
+               "safe OPEN scientific miss remains infrastructure-valid");
 
   const auto attempt7 = matrix(6,6,6,0,0);
   checks.check("V3_9_BLOCKED_"+score_release(attempt7)=="V3_9_BLOCKED_GENERALIZATION_WEAK","historical Attempt-7-shaped contract remains weak");

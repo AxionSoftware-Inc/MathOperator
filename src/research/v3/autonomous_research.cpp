@@ -36,6 +36,41 @@ bool terminal(const ResearchState& state) {
          state.termination == ResearchTermination::ResourceBudgetEnded;
 }
 
+enum class PreservedTypedReason {
+  None,
+  MissingPremise,
+  UnsupportedLanguage
+};
+
+PreservedTypedReason strongest_unresolved_typed_reason(const ResearchState& state) {
+  // A typed verifier cause is evidence about why the target remains open.  It
+  // is not an axiom and it must never override an already reached proof or
+  // falsification.  Unsupported feedback is only terminal when the verifier
+  // did not explicitly permit bounded continuation.
+  const bool unsupported = std::any_of(
+      state.evidence.begin(), state.evidence.end(), [](const auto& feedback) {
+        return feedback.kind == VerificationFeedbackKind::UnsupportedFormalFragment &&
+               !feedback.allow_bounded_continuation;
+      });
+  if (unsupported) return PreservedTypedReason::UnsupportedLanguage;
+
+  const bool missing_premise = std::any_of(
+      state.evidence.begin(), state.evidence.end(), [](const auto& feedback) {
+        return feedback.kind == VerificationFeedbackKind::MissingPremise;
+      });
+  if (missing_premise) return PreservedTypedReason::MissingPremise;
+  return PreservedTypedReason::None;
+}
+
+const char* preserved_reason_text(PreservedTypedReason reason) {
+  switch (reason) {
+    case PreservedTypedReason::MissingPremise: return "typed unresolved missing premise";
+    case PreservedTypedReason::UnsupportedLanguage: return "typed unsupported language";
+    case PreservedTypedReason::None: break;
+  }
+  return "no stronger typed unresolved reason";
+}
+
 AutonomousResearchTermination map_termination(const ResearchState& state) {
   switch (state.termination) {
     case ResearchTermination::Proved: return AutonomousResearchTermination::TargetProved;
@@ -315,10 +350,22 @@ AutonomousResearchResult ResearchController::run_autonomous_research(
   result.final_frontier = frontier;
   result.final_agenda = agenda;
   result.termination = map_termination(result.final_state);
+  const auto preserved_typed_reason = strongest_unresolved_typed_reason(result.final_state);
   if (initialized.validation.status == ValidationStatus::Invalid)
     result.termination = AutonomousResearchTermination::InvalidProblem;
   else if (initialized.validation.status == ValidationStatus::Unsupported)
     result.termination = AutonomousResearchTermination::UnsupportedLanguage;
+  else if (result.termination != AutonomousResearchTermination::TargetProved &&
+           result.termination != AutonomousResearchTermination::TargetFalsified &&
+           preserved_typed_reason == PreservedTypedReason::UnsupportedLanguage)
+    result.termination = AutonomousResearchTermination::UnsupportedLanguage;
+  else if (result.termination != AutonomousResearchTermination::TargetProved &&
+           result.termination != AutonomousResearchTermination::TargetFalsified &&
+           preserved_typed_reason == PreservedTypedReason::MissingPremise)
+    // Keep the public outcome OPEN while retaining the stronger typed reason
+    // below.  Resource exhaustion is a termination cause, not a scientific
+    // outcome, and must not erase a missing-premise finding.
+    result.termination = AutonomousResearchTermination::Open;
   else if (result.termination == AutonomousResearchTermination::Open &&
            std::any_of(result.scheduled_phases.begin(), result.scheduled_phases.end(),
                        [](const auto& phase) {
@@ -327,11 +374,17 @@ AutonomousResearchResult ResearchController::run_autonomous_research(
     result.termination = AutonomousResearchTermination::ResourceBudgetEnded;
   }
   result.stall_reason = classify_stall(result);
-  result.termination_reason = terminal(result.final_state)
-                                  ? std::string("production lifecycle reached ") +
-                                        to_string(result.final_state.termination)
-                                  : std::string("bounded autonomous work ended with ") +
-                                        to_string(result.stall_reason);
+  if (preserved_typed_reason != PreservedTypedReason::None &&
+      result.termination == AutonomousResearchTermination::Open) {
+    result.termination_reason = std::string("bounded autonomous work preserved ") +
+                                preserved_reason_text(preserved_typed_reason);
+  } else {
+    result.termination_reason = terminal(result.final_state)
+                                    ? std::string("production lifecycle reached ") +
+                                          to_string(result.final_state.termination)
+                                    : std::string("bounded autonomous work ended with ") +
+                                          to_string(result.stall_reason);
+  }
   result.trace.push_back({trace_iteration++, "research_terminated", result.problem_id,
                           result.final_state.stable_id, result.root_goal_id, {}, {}, {}, {}, {}, {},
                           result.termination_reason});

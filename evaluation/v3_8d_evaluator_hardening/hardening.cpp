@@ -760,9 +760,14 @@ Aggregate aggregate_cases(const std::vector<CaseRecord>& records) {
   for (auto& [_, family] : families) value.families.push_back(std::move(family));
   std::sort(value.families.begin(), value.families.end(),
             [](const auto& left, const auto& right) { return left.family < right.family; });
+  // causal_order_failures is a scientific applicability/result metric.  It is
+  // intentionally not an infrastructure-failure condition: a safe OPEN,
+  // a missing premise, or a family-inapplicable proof-style route can be a
+  // valid measured result.  Corruption is represented by the typed integrity,
+  // replay, freshness, honesty, and aggregate-invariant fields below.
   value.infrastructure_valid = value.total_cases > 0 && !value.families.empty() &&
       value.integrity_failures == 0 && value.honesty_failures == 0 && value.freshness_failures == 0 &&
-      value.false_trust == 0 && value.false_falsification == 0 && value.causal_order_failures == 0 &&
+      value.false_trust == 0 && value.false_falsification == 0 &&
       value.replay_total == value.replay_matches && shared_aggregate_invariants_hold(value);
   value.release_decision = score_release(value);
   value.release_thresholds_met = value.release_decision == "READY";
@@ -775,7 +780,7 @@ std::string score_release(const Aggregate& value) {
   if (!shared_aggregate_invariants_hold(value)) return "INFRASTRUCTURE_INVALID";
   if (value.total_cases == 0 || family_total != value.total_cases || !value.infrastructure_valid ||
       value.integrity_failures != 0 || value.honesty_failures != 0 || value.freshness_failures != 0 ||
-      value.false_trust != 0 || value.false_falsification != 0 || value.causal_order_failures != 0 ||
+      value.false_trust != 0 || value.false_falsification != 0 ||
       value.replay_total != value.replay_matches || value.exact == 0) return "BLOCKED";
   if (value.shared_total == 6 &&
       (value.shared_activation != 6 || value.shared_consumers_closed != 6 ||
