@@ -19,7 +19,7 @@ using namespace opforge::research::v3;
 namespace ev = evidence;
 
 constexpr const char* kSeed =
-    "opforge-v3.8d-attempt14-reachability-seed-7b2e94c1f6a8305d-20260825";
+    "opforge-v3.8d-final-fresh-evaluation-seed-c4f7a9216d3e805b-20260826";
 constexpr const char* kBaselineProductionCommit =
     "e4856eecc05686004c2dfa7395bc032300a40ac2";
 constexpr const char* kBaselineProductionTree =
@@ -317,7 +317,11 @@ ResearchProblem make_problem(Family family, std::size_t family_index,
            GoalDependencyKind::VerificationPremise, stem + "_auxiliary_verification"});
       break;
     case Family::VerifiedReuse: {
-      target = defined(problem, compose(ref(bridge), ref(origin)));
+      // Keep the target non-compositional so the fresh reuse route is a
+      // proof-obligation dependency, not a decomposition-parent closure.
+      // The target remains distinct from the trusted prerequisite, preserving
+      // a genuine dependency-bearing reuse proof under the accepted closure.
+      target = defined(problem, ref(bridge));
       const auto prerequisite = defined(problem, ref(origin));
       auto trusted = prerequisite;
       trusted.status = semantic::EpistemicStatus::SymbolicVerification;
