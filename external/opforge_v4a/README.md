@@ -1,0 +1,41 @@
+# V4-A external challenge boundary
+
+This directory stores the External Blind Challenge X01-X12 as test material,
+not as production reasoning data.
+
+## Files
+
+- `x01_x12_inputs.md` is the immutable case/input specification. It contains
+  no expected answers.
+- `x01_x12_inputs.sha256` records the deterministic SHA-256 digest of the
+  input specification. The input file is append-only by release: changing it
+  requires a new versioned file and a new digest, never an in-place edit.
+- `evaluator_only_expected_classifications.md` contains evaluator-only
+  acceptance classifications. It must never be read by `v4a/src` or copied
+  into a production `ResearchProblem`, term, proof state, model, or scheduler
+  key.
+- `type_only_results.md` records the A1 encoding/type-only pass. It contains no
+  theorem-proving score and no mathematical correctness result.
+
+## Leakage boundary
+
+The external input and evaluator expectation files are deliberately outside
+`v4a/src`. The A1 library has no filesystem access and accepts only typed
+terms supplied by its caller. The type-only harness imports the input concepts
+as generic operator terms and does not open the evaluator-only file. Expected
+classifications are available only to a separately named future evaluator
+boundary.
+
+The external area may mention X01-X12 because it is the acceptance fixture
+boundary. Production modules must not branch on those IDs, target strings, or
+expected classifications. The A1 tests below the `v4a/` build are generic
+operator-algebra tests and contain no challenge IDs.
+
+## A1 pass meaning
+
+`ENCODED` means that the case’s operator/scalar expressions can be represented
+by the A1 term grammar and every expression checked by the harness has a valid
+or intentionally unresolved A1 type. This pass does not prove premises,
+prove targets, score correctness, normalize expressions, construct models, or
+invoke counterexample logic. `TYPE_UNSUPPORTED` is reserved for a case whose
+expression vocabulary cannot be represented by A1.

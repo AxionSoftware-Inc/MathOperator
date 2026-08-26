@@ -43,6 +43,32 @@ void test_composition_and_unary_flow() {
   expect_valid(infer_type(Term::inverse(composed)), Type::operator_type(l, h));
 }
 
+void test_operator_valued_subexpressions_flow_through_composition_and_inverse() {
+  const auto h = Type::space("H");
+  const auto k = Type::space("K");
+  const auto l = Type::space("L");
+  const auto a_type = Type::operator_type(h, k);
+  const auto outer_type = Type::operator_type(k, l);
+  const auto a = Term::symbol("A", a_type);
+  const auto b = Term::symbol("B", a_type);
+  const auto sum = Term::add(a, b);
+  const auto outer = Term::symbol("T", outer_type);
+
+  expect_valid(infer_type(Term::compose(outer, sum)), Type::operator_type(h, l));
+  expect_valid(infer_type(Term::inverse(sum)), Type::operator_type(k, h));
+
+  const auto scaled = Term::scale(Term::scalar("3"), a);
+  expect_valid(infer_type(Term::compose(outer, scaled)), Type::operator_type(h, l));
+  expect_valid(infer_type(Term::inverse(scaled)), Type::operator_type(k, h));
+
+  const auto wrong_domain_outer = Term::symbol("U", Type::operator_type(h, l));
+  expect_status(infer_type(Term::compose(wrong_domain_outer, sum)), TypeStatus::Invalid);
+
+  const auto wrong_field = Term::scale(Term::scalar("3", "C"), a);
+  expect_status(infer_type(Term::compose(outer, wrong_field)), TypeStatus::Invalid);
+  expect_status(infer_type(Term::inverse(wrong_field)), TypeStatus::Invalid);
+}
+
 void test_commutator_restrictions() {
   const auto h = Type::space("H");
   const auto k = Type::space("K");
@@ -97,6 +123,7 @@ void test_canonical_identity_is_deterministic_without_normalization() {
 int main() {
   test_operator_valued_closure();
   test_composition_and_unary_flow();
+  test_operator_valued_subexpressions_flow_through_composition_and_inverse();
   test_commutator_restrictions();
   test_rejects_unsafe_combinations();
   test_unknown_and_malformed_terms_stay_unresolved_or_invalid();

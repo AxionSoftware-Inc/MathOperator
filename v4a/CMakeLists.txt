@@ -16,4 +16,8 @@ if(OPFORGE_V4A_BUILD_TESTS)
   add_executable(opforge_v4a_algebra_tests tests/algebra_tests.cpp)
   target_link_libraries(opforge_v4a_algebra_tests PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_algebra_tests COMMAND opforge_v4a_algebra_tests)
+
+  add_executable(opforge_v4a_external_type_only ../external/opforge_v4a/type_only_pass.cpp)
+  target_link_libraries(opforge_v4a_external_type_only PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_external_type_only COMMAND opforge_v4a_external_type_only)
 endif()
