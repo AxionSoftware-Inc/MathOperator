@@ -11,6 +11,8 @@ unchanged.
 * base tag: math-core-v3.9.0
 * hardening branch: development/math-core-v3-9-hardening
 * hardening worktree: /Users/user2/Documents/MathOperator-v3-9-hardening
+* hardening commit: 29b766e (documentation finalization follows)
+* proposed freeze tag: math-core-v3.9.0-hardened
 
 ## External acceptance
 
