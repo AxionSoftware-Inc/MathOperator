@@ -54,6 +54,15 @@ and compared outcome-for-outcome. The acceptance criterion is parity without
 weakening V3 epistemic invariants, not merely a higher pass count on the
 external examples.
 
+The 20-item capability table is therefore treated as a compatibility gate,
+not as an assumption that all items are already implemented. V3.9's frozen
+bounded-research contracts are verified, but restriction/extension (#6) was
+explicitly deferred in the V3 generative-synthesis record and remained a
+`MISS` in the independent rich inclusion/restriction evaluation. V4-A also
+does not yet expose Atlas, restriction, or indexed-family APIs in its current
+public module set. These items must be demonstrated through a fresh
+compatibility harness before any V3.9 release identity is changed.
+
 ## Remaining capability gaps, in simple terms
 
 - A general one-sided inverse theorem still needs an explicit assumption such
