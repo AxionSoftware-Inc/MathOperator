@@ -16,6 +16,8 @@ not as production reasoning data.
   key.
 - `type_only_results.md` records the A1 encoding/type-only pass. It contains no
   theorem-proving score and no mathematical correctness result.
+- `full_suite_results.md` records the current end-to-end V4-A proof/model/
+  verifier run. It is an external report, not a production reasoning input.
 
 ## Leakage boundary
 

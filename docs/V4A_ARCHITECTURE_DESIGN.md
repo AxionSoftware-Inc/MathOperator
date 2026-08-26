@@ -314,3 +314,28 @@ The A1 gate is intentionally narrow: compile and run the isolated V4-A test
 binary, verify the V3.9 tag ancestry and clean root V3 paths, then stop for
 review before implementing A2 or any broader V4 invention.
 
+## 13. Implementation status after A6
+
+The follow-up implementation has now completed the generic A2-A6 modules on
+this branch:
+
+- A2 typed polynomial normalization with identity/zero elimination,
+  distributivity, adjoint reversal, commutator expansion, and replayable
+  normalization steps;
+- A3 premise-directed equality closure with substitution, associativity via
+  canonical composition, inverse witnesses, adjoint/inverse laws, and
+  commutation-derived inverse laws;
+- A4 exact rational matrices, bounded finite assignment search, and
+  replay-valid counterexample certificates;
+- A5 target/context/regime-bound proof and counterexample verification with a
+  conservative V3-compatible projection;
+- A6 suppression of identical unresolved work until the evidence-state digest
+  or another work-identity component changes.
+
+The external end-to-end harness exercises these modules without reading the
+evaluator-only classifications. Its recorded output is
+`external/opforge_v4a/full_suite_results.md`. These results demonstrate the
+current bounded suite behavior, not a claim of unbounded mathematical
+completeness; future work still needs broader theory declarations, richer
+scalar/model domains, independent certificate formats, and adversarial blind
+evaluation.

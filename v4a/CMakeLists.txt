@@ -7,7 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(OPFORGE_V4A_BUILD_TESTS "Build V4-A tests" ON)
 
-add_library(opforge_v4a_algebra src/algebra.cpp)
+add_library(opforge_v4a_algebra src/algebra.cpp src/normalization.cpp src/proof.cpp src/model.cpp src/verification.cpp src/scheduler.cpp)
 target_include_directories(opforge_v4a_algebra PUBLIC include)
 target_compile_options(opforge_v4a_algebra PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -17,7 +17,31 @@ if(OPFORGE_V4A_BUILD_TESTS)
   target_link_libraries(opforge_v4a_algebra_tests PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_algebra_tests COMMAND opforge_v4a_algebra_tests)
 
+  add_executable(opforge_v4a_normalization_tests tests/normalization_tests.cpp)
+  target_link_libraries(opforge_v4a_normalization_tests PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_normalization_tests COMMAND opforge_v4a_normalization_tests)
+
+  add_executable(opforge_v4a_proof_tests tests/proof_tests.cpp)
+  target_link_libraries(opforge_v4a_proof_tests PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_proof_tests COMMAND opforge_v4a_proof_tests)
+
+  add_executable(opforge_v4a_model_tests tests/model_tests.cpp)
+  target_link_libraries(opforge_v4a_model_tests PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_model_tests COMMAND opforge_v4a_model_tests)
+
+  add_executable(opforge_v4a_verification_tests tests/verification_tests.cpp)
+  target_link_libraries(opforge_v4a_verification_tests PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_verification_tests COMMAND opforge_v4a_verification_tests)
+
+  add_executable(opforge_v4a_scheduler_tests tests/scheduler_tests.cpp)
+  target_link_libraries(opforge_v4a_scheduler_tests PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_scheduler_tests COMMAND opforge_v4a_scheduler_tests)
+
   add_executable(opforge_v4a_external_type_only ../external/opforge_v4a/type_only_pass.cpp)
   target_link_libraries(opforge_v4a_external_type_only PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_external_type_only COMMAND opforge_v4a_external_type_only)
+
+  add_executable(opforge_v4a_external_full_suite ../external/opforge_v4a/full_suite_pass.cpp)
+  target_link_libraries(opforge_v4a_external_full_suite PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_external_full_suite COMMAND opforge_v4a_external_full_suite)
 endif()
