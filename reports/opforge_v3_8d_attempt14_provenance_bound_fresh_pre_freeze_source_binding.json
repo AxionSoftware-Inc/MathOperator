@@ -1,0 +1,11 @@
+{
+  "schema":"opforge-v3.8d-attempt14-pre-freeze-source-binding-v1",
+  "source_commit":"99534e867c2a194eaa78314b4bca544d771f17c3",
+  "source_tree":"74f9d5954968a154e4f9448dc9fcc515bed63140",
+  "production_paths_sha256":"e4f0d1d792d311e22936c155c5b21bc4d5bec204e44fb3a9f7a3c7dd3ba53b75",
+  "evaluator_paths_sha256":"a592df30216b03fba61dd2a3b5a24c02510bdb3466aafae93e5a93180c6b3fa7",
+  "fixture_source_sha256":"9a3daca45e7b3f6a6a53cac99b2d0a2e2e8f978514d7e00981b1935610be92e5",
+  "binding_source":"CMake source-bound provenance embedded in the pre-freeze Release-capable harness",
+  "current_fresh_manifest_working_file_sha256":"9e93374046835829b816cdf76f665eaa4b16da91e46b15f85de5c4a65f766cb3",
+  "git_diff_check":"PASS"
+}

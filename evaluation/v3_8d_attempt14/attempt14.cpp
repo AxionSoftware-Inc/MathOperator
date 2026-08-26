@@ -21,7 +21,7 @@ namespace ev = evidence;
 namespace provenance = opforge::evaluation::v38d_provenance;
 
 constexpr const char* kSeed =
-    "opforge-v3.8d-final-fresh-evaluation-seed-c4f7a9216d3e805b-20260826";
+    "opforge-v3.8d-provenance-bound-fresh-evaluation-seed-9d4b7a216e8c530f-20260826";
 constexpr const char* kBaselineProductionCommit =
     "e4856eecc05686004c2dfa7395bc032300a40ac2";
 constexpr const char* kBaselineProductionTree =
