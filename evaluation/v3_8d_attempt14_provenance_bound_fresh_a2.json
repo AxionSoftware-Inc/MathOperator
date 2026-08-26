@@ -1,0 +1,22 @@
+{
+  "schema":"opforge-v3.8d-attempt14-a2-freeze-v2",
+  "generation_seed":"opforge-v3.8d-provenance-bound-fresh-evaluation-seed-9d4b7a216e8c530f-20260826",
+  "manifest_digest":"a14-fresh-reachability-manifest.79429576fc626836",
+  "a1_source_commit":"db3eb609c27107e68ae67a5f0bd5984915db903a",
+  "a1_source_tree":"c990c3a4041942d7ec2c54bff9ac9f94e1be268a",
+  "a1_metadata_sha256":"6602a5db85f69e26808c87179c4e99e59702047aa6828ca96820d6f73fd89168",
+  "binary_sha256":"75aa8b3e061e8d9d2bcd12175787891a1cc39fd9740d042779dd73986dcf6061",
+  "fixture_reachability_preflight":true,
+  "self_tests_pass":true,
+  "tested_production_commit":"db3eb609c27107e68ae67a5f0bd5984915db903a",
+  "tested_production_tree":"c990c3a4041942d7ec2c54bff9ac9f94e1be268a",
+  "canonical_evaluator_commit":"db3eb609c27107e68ae67a5f0bd5984915db903a",
+  "canonical_evaluator_tree":"c990c3a4041942d7ec2c54bff9ac9f94e1be268a",
+  "production_paths_sha256":"e4f0d1d792d311e22936c155c5b21bc4d5bec204e44fb3a9f7a3c7dd3ba53b75",
+  "evaluator_paths_sha256":"09943b2cf09b347af0fa6f323545f8f9db8ebf9b618f23580027ebc92e9ae83d",
+  "fixture_source_sha256":"9e93374046835829b816cdf76f665eaa4b16da91e46b15f85de5c4a65f766cb3",
+  "a1_to_a2_semantic_source_diff":0,
+  "a1_to_a2_executable_affecting_source_diff":0,
+  "post_freeze_semantic_edits":0,
+  "production_changes":0
+}
