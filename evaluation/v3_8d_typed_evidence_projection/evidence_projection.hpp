@@ -127,6 +127,14 @@ struct ScientificEvidenceProjection {
   std::string tested_remediation_tree;
   std::string tested_source_commit;
   std::string tested_source_tree;
+  std::string canonical_evaluator_commit;
+  std::string canonical_evaluator_tree;
+  std::string production_paths_sha256;
+  std::string evaluator_paths_sha256;
+  std::string fixture_source_sha256;
+  std::string a1_metadata_sha256;
+  std::string a2_metadata_sha256;
+  std::string binary_sha256;
   std::string problem_digest;
   std::size_t required_consumers_total{0};
   std::size_t required_consumers_closed{0};

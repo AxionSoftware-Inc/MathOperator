@@ -20,6 +20,14 @@ void apply_provenance(evidence::ScientificEvidenceProjection& projection,
   projection.tested_remediation_tree = value.tested_production_tree;
   projection.tested_source_commit = value.tested_source_commit;
   projection.tested_source_tree = value.tested_source_tree;
+  projection.canonical_evaluator_commit = value.evaluation_harness_commit;
+  projection.canonical_evaluator_tree = value.evaluation_harness_tree;
+  projection.production_paths_sha256 = value.frozen_source.production_paths_sha256;
+  projection.evaluator_paths_sha256 = value.frozen_source.evaluator_paths_sha256;
+  projection.fixture_source_sha256 = value.frozen_source.fixture_source_sha256;
+  projection.a1_metadata_sha256 = value.a1_metadata_sha256;
+  projection.a2_metadata_sha256 = value.a2_metadata_sha256;
+  projection.binary_sha256 = value.binary_sha256;
 }
 
 evidence::ScientificEvidenceProjection projected(const evidence::DiagnosticFixture& fixture,

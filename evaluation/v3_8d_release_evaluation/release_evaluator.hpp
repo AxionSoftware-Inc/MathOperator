@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../v3_8d_typed_evidence_projection/evidence_projection.hpp"
+#include "../v3_8d_provenance_identity/provenance_identity.hpp"
 
 #include <cstddef>
 #include <string>
@@ -9,6 +10,7 @@
 namespace opforge::evaluation::v38d_release {
 
 namespace evidence = v38d_evidence;
+namespace provenance = v38d_provenance;
 
 class ReleaseCaseEvaluation;
 
@@ -26,8 +28,22 @@ struct EvaluationProvenance {
   std::string evaluation_harness_commit;
   std::string evaluation_harness_tree;
   std::string manifest_digest;
+  provenance::FrozenSourceIdentity frozen_source;
+  std::string a1_metadata_sha256;
+  std::string a2_metadata_sha256;
+  std::string binary_sha256;
   bool operator==(const EvaluationProvenance&) const = default;
 };
+
+// Creates release provenance whose implementation/evaluator identities are
+// mechanically copied from the source identity configured into this binary.
+// A1/A2 and binary hashes are supplied only after their respective frozen
+// artifacts have been verified.
+EvaluationProvenance source_bound_provenance(
+    std::string baseline_production_commit, std::string baseline_production_tree,
+    std::string remediation_parent_commit, std::string manifest_digest,
+    std::string a1_metadata_sha256, std::string a2_metadata_sha256,
+    std::string binary_sha256);
 
 // A release-grade record has no public constructor and has no setters for
 // causal or scientific fields.  It is created only after strict decoding of

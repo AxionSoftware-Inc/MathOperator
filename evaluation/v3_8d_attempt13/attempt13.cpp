@@ -742,10 +742,9 @@ std::string a2_freeze_json(const std::vector<CaseDefinition>& cases,
 }
 
 release::EvaluationProvenance provenance_for(const std::string& digest) {
-  return {kBaselineProductionCommit, kBaselineProductionTree,
-          kRemediationParentCommit, kTestedProductionCommit, kTestedProductionTree,
-          kTestedProductionCommit, kTestedProductionTree,
-          kCanonicalEvaluatorCommit, kCanonicalEvaluatorTree, digest};
+  return release::source_bound_provenance(
+      kBaselineProductionCommit, kBaselineProductionTree, kRemediationParentCommit,
+      digest, std::string(64, 'a'), std::string(64, 'b'), std::string(64, 'c'));
 }
 
 std::vector<release::FutureAttemptCase> frozen_inputs(

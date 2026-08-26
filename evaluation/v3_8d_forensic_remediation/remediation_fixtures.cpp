@@ -195,16 +195,10 @@ std::vector<release::FutureAttemptCase> build_corrected_cases() {
 }
 
 release::EvaluationProvenance development_provenance() {
-  return {"forensic-baseline-production-identity",
-          "forensic-baseline-production-tree",
-          "forensic-remediation-parent",
-          "forensic-tested-production-identity",
-          "forensic-tested-production-tree",
-          "forensic-tested-production-identity",
-          "forensic-tested-production-tree",
-          "forensic-development-harness",
-          "forensic-development-harness-tree",
-          "forensic-development-fixture-manifest"};
+  return release::source_bound_provenance(
+      "forensic-baseline-production-identity", "forensic-baseline-production-tree",
+      "forensic-remediation-parent", "forensic-development-fixture-manifest",
+      std::string(64, 'a'), std::string(64, 'b'), std::string(64, 'c'));
 }
 
 }  // namespace opforge::evaluation::v38d_forensic_remediation

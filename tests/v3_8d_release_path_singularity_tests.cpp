@@ -19,17 +19,12 @@ static_assert(!std::is_invocable_v<decltype(&release::ReleaseScorer::score),
                                    std::vector<release::DevelopmentCaseRecord>>);
 
 release::EvaluationProvenance provenance() {
-  return {
+  return release::source_bound_provenance(
       "e4856eecc05686004c2dfa7395bc032300a40ac2",
       "0fb80e0984c24ac51b693b2fa3966d4264062afd",
-      "6e1cac0d9d1b05d3f95ed3b7ce2f932360787574",
-      "release-path-singularity-tested-implementation",
-      "release-path-singularity-tested-tree",
-      "release-path-singularity-tested-implementation",
-      "release-path-singularity-tested-tree",
-      "release-path-singularity-harness",
-      "release-path-singularity-harness-tree",
-      "release-path-singularity-development-manifest"};
+      "release-path-singularity-remediation-parent",
+      "release-path-singularity-development-manifest", std::string(64, 'a'),
+      std::string(64, 'b'), std::string(64, 'c'));
 }
 
 std::string expected(const evidence::FamilyEvaluationContract& contract) {
@@ -48,6 +43,14 @@ void apply_provenance(evidence::ScientificEvidenceProjection& projection,
   projection.tested_remediation_tree = value.tested_production_tree;
   projection.tested_source_commit = value.tested_source_commit;
   projection.tested_source_tree = value.tested_source_tree;
+  projection.canonical_evaluator_commit = value.evaluation_harness_commit;
+  projection.canonical_evaluator_tree = value.evaluation_harness_tree;
+  projection.production_paths_sha256 = value.frozen_source.production_paths_sha256;
+  projection.evaluator_paths_sha256 = value.frozen_source.evaluator_paths_sha256;
+  projection.fixture_source_sha256 = value.frozen_source.fixture_source_sha256;
+  projection.a1_metadata_sha256 = value.a1_metadata_sha256;
+  projection.a2_metadata_sha256 = value.a2_metadata_sha256;
+  projection.binary_sha256 = value.binary_sha256;
 }
 
 evidence::ScientificEvidenceProjection projected(const evidence::DiagnosticFixture& fixture,
@@ -91,6 +94,23 @@ int main() {
   ambiguous.tested_source_commit = ambiguous.baseline_production_commit;
   check(!release::validate_provenance(ambiguous),
         "baseline identity cannot substitute for tested source identity");
+  auto stale_production = identity;
+  stale_production.tested_production_commit = "6e1cac0d9d1b05d3f95ed3b7ce2f932360787574";
+  stale_production.tested_source_commit = stale_production.tested_production_commit;
+  check(!release::validate_provenance(stale_production),
+        "stale production identity cannot enter a source-bound release envelope");
+  auto stale_evaluator = identity;
+  stale_evaluator.evaluation_harness_commit = "8933af6b399da80e3b7ec4ec56e8b444fa4034ba";
+  check(!release::validate_provenance(stale_evaluator),
+        "stale evaluator identity cannot enter a source-bound release envelope");
+  auto mutated_production_paths = identity;
+  mutated_production_paths.frozen_source.production_paths_sha256 = std::string(64, '0');
+  check(!release::validate_provenance(mutated_production_paths),
+        "production path mutation after freeze invalidates release provenance");
+  auto mutated_evaluator_paths = identity;
+  mutated_evaluator_paths.frozen_source.evaluator_paths_sha256 = std::string(64, '0');
+  check(!release::validate_provenance(mutated_evaluator_paths),
+        "evaluator path mutation after freeze invalidates release provenance");
 
   const auto fixtures = evidence::build_excluded_fixtures();
   check(fixtures.size() == 13, "development matrix has all 13 family fixtures");
@@ -123,6 +143,14 @@ int main() {
   manual_causal.classification.causal_valid = !manual_causal.classification.causal_valid;
   check(!release::validate_release_projection(manual_causal, direct_contract, identity),
         "manual causal boolean assignment is rejected");
+  auto stale_envelope_projection = projected(direct_fixture, identity);
+  stale_envelope_projection.tested_remediation_commit =
+      "6e1cac0d9d1b05d3f95ed3b7ce2f932360787574";
+  stale_envelope_projection.tested_source_commit =
+      stale_envelope_projection.tested_remediation_commit;
+  stale_envelope_projection.classification = evidence::classify(stale_envelope_projection);
+  check(!release::validate_release_projection(stale_envelope_projection, direct_contract, identity),
+        "reconstruction rejects uniformly repeated stale envelope provenance");
 
   const auto& shared_fixture = fixture_for(fixtures, evidence::DiagnosticFamily::SharedTwoConsumer);
   const auto shared_contract = evidence::contract_for(shared_fixture.family);

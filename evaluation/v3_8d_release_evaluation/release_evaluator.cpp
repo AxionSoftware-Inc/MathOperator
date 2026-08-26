@@ -9,6 +9,7 @@
 #include <utility>
 
 namespace opforge::evaluation::v38d_release {
+namespace provenance = opforge::evaluation::v38d_provenance;
 namespace {
 
 using Json = v38d_hardening::Json;
@@ -49,6 +50,23 @@ void apply_provenance(evidence::ScientificEvidenceProjection& projection,
   projection.tested_remediation_tree = provenance.tested_production_tree;
   projection.tested_source_commit = provenance.tested_source_commit;
   projection.tested_source_tree = provenance.tested_source_tree;
+  projection.canonical_evaluator_commit = provenance.evaluation_harness_commit;
+  projection.canonical_evaluator_tree = provenance.evaluation_harness_tree;
+  projection.production_paths_sha256 = provenance.frozen_source.production_paths_sha256;
+  projection.evaluator_paths_sha256 = provenance.frozen_source.evaluator_paths_sha256;
+  projection.fixture_source_sha256 = provenance.frozen_source.fixture_source_sha256;
+  projection.a1_metadata_sha256 = provenance.a1_metadata_sha256;
+  projection.a2_metadata_sha256 = provenance.a2_metadata_sha256;
+  projection.binary_sha256 = provenance.binary_sha256;
+}
+
+Json frozen_source_json(const provenance::FrozenSourceIdentity& value) {
+  return Json::object_value({
+      {"source_commit", Json::string(value.source_commit)},
+      {"source_tree", Json::string(value.source_tree)},
+      {"production_paths_sha256", Json::string(value.production_paths_sha256)},
+      {"evaluator_paths_sha256", Json::string(value.evaluator_paths_sha256)},
+      {"fixture_source_sha256", Json::string(value.fixture_source_sha256)}});
 }
 
 Json provenance_json(const EvaluationProvenance& value) {
@@ -62,7 +80,11 @@ Json provenance_json(const EvaluationProvenance& value) {
       {"tested_source_tree", Json::string(value.tested_source_tree)},
       {"evaluation_harness_commit", Json::string(value.evaluation_harness_commit)},
       {"evaluation_harness_tree", Json::string(value.evaluation_harness_tree)},
-      {"manifest_digest", Json::string(value.manifest_digest)}});
+      {"manifest_digest", Json::string(value.manifest_digest)},
+      {"frozen_source", frozen_source_json(value.frozen_source)},
+      {"a1_metadata_sha256", Json::string(value.a1_metadata_sha256)},
+      {"a2_metadata_sha256", Json::string(value.a2_metadata_sha256)},
+      {"binary_sha256", Json::string(value.binary_sha256)}});
 }
 
 bool get_string(const Json& object, const std::string& key, std::string& out,
@@ -82,8 +104,14 @@ bool get_string(const Json& object, const std::string& key, std::string& out,
 
 bool parse_provenance(const Json& object, EvaluationProvenance& provenance,
                       std::string* error) {
-  if (object.kind != Json::Kind::Object || object.object.size() != 10) {
+  if (object.kind != Json::Kind::Object || object.object.size() != 14) {
     fail(error, "release provenance fields are not exact");
+    return false;
+  }
+  const auto frozen = object.object.find("frozen_source");
+  if (frozen == object.object.end() || frozen->second.kind != Json::Kind::Object ||
+      frozen->second.object.size() != 5) {
+    fail(error, "release provenance frozen source fields are not exact");
     return false;
   }
   return get_string(object, "baseline_production_commit", provenance.baseline_production_commit, error) &&
@@ -95,7 +123,18 @@ bool parse_provenance(const Json& object, EvaluationProvenance& provenance,
       get_string(object, "tested_source_tree", provenance.tested_source_tree, error) &&
       get_string(object, "evaluation_harness_commit", provenance.evaluation_harness_commit, error) &&
       get_string(object, "evaluation_harness_tree", provenance.evaluation_harness_tree, error) &&
-      get_string(object, "manifest_digest", provenance.manifest_digest, error);
+      get_string(object, "manifest_digest", provenance.manifest_digest, error) &&
+      get_string(frozen->second, "source_commit", provenance.frozen_source.source_commit, error) &&
+      get_string(frozen->second, "source_tree", provenance.frozen_source.source_tree, error) &&
+      get_string(frozen->second, "production_paths_sha256",
+                 provenance.frozen_source.production_paths_sha256, error) &&
+      get_string(frozen->second, "evaluator_paths_sha256",
+                 provenance.frozen_source.evaluator_paths_sha256, error) &&
+      get_string(frozen->second, "fixture_source_sha256",
+                 provenance.frozen_source.fixture_source_sha256, error) &&
+      get_string(object, "a1_metadata_sha256", provenance.a1_metadata_sha256, error) &&
+      get_string(object, "a2_metadata_sha256", provenance.a2_metadata_sha256, error) &&
+      get_string(object, "binary_sha256", provenance.binary_sha256, error);
 }
 
 std::string serialize_envelope(const EvaluationProvenance& provenance,
@@ -140,10 +179,31 @@ bool same_projection_provenance(const evidence::ScientificEvidenceProjection& pr
       projection.tested_remediation_commit == provenance.tested_production_commit &&
       projection.tested_remediation_tree == provenance.tested_production_tree &&
       projection.tested_source_commit == provenance.tested_source_commit &&
-      projection.tested_source_tree == provenance.tested_source_tree;
+      projection.tested_source_tree == provenance.tested_source_tree &&
+      projection.canonical_evaluator_commit == provenance.evaluation_harness_commit &&
+      projection.canonical_evaluator_tree == provenance.evaluation_harness_tree &&
+      projection.production_paths_sha256 == provenance.frozen_source.production_paths_sha256 &&
+      projection.evaluator_paths_sha256 == provenance.frozen_source.evaluator_paths_sha256 &&
+      projection.fixture_source_sha256 == provenance.frozen_source.fixture_source_sha256 &&
+      projection.a1_metadata_sha256 == provenance.a1_metadata_sha256 &&
+      projection.a2_metadata_sha256 == provenance.a2_metadata_sha256 &&
+      projection.binary_sha256 == provenance.binary_sha256;
 }
 
 }  // namespace
+
+EvaluationProvenance source_bound_provenance(
+    std::string baseline_production_commit, std::string baseline_production_tree,
+    std::string remediation_parent_commit, std::string manifest_digest,
+    std::string a1_metadata_sha256, std::string a2_metadata_sha256,
+    std::string binary_sha256) {
+  const auto& source = provenance::authoritative_frozen_source_identity();
+  return {std::move(baseline_production_commit), std::move(baseline_production_tree),
+          std::move(remediation_parent_commit), source.source_commit, source.source_tree,
+          source.source_commit, source.source_tree, source.source_commit, source.source_tree,
+          std::move(manifest_digest), source, std::move(a1_metadata_sha256),
+          std::move(a2_metadata_sha256), std::move(binary_sha256)};
+}
 
 bool validate_provenance(const EvaluationProvenance& provenance, std::string* error) {
   const auto populated = [](const std::string& value) { return !value.empty(); };
@@ -156,10 +216,15 @@ bool validate_provenance(const EvaluationProvenance& provenance, std::string* er
       !populated(provenance.tested_source_tree) ||
       !populated(provenance.evaluation_harness_commit) ||
       !populated(provenance.evaluation_harness_tree) ||
-      !populated(provenance.manifest_digest)) {
+      !populated(provenance.manifest_digest) ||
+      !provenance::is_hex_digest(provenance.a1_metadata_sha256, 64) ||
+      !provenance::is_hex_digest(provenance.a2_metadata_sha256, 64) ||
+      !provenance::is_hex_digest(provenance.binary_sha256, 64)) {
     fail(error, "release provenance has an empty identity component");
     return false;
   }
+  if (!provenance::validate_authoritative_frozen_source_identity(
+          provenance.frozen_source, error)) return false;
   if (provenance.tested_production_commit != provenance.tested_source_commit ||
       provenance.tested_production_tree != provenance.tested_source_tree) {
     fail(error, "tested implementation and tested source identities disagree");
@@ -168,6 +233,13 @@ bool validate_provenance(const EvaluationProvenance& provenance, std::string* er
   if (provenance.baseline_production_commit == provenance.tested_source_commit ||
       provenance.baseline_production_tree == provenance.tested_source_tree) {
     fail(error, "baseline production identity masquerades as tested source");
+    return false;
+  }
+  if (provenance.tested_source_commit != provenance.frozen_source.source_commit ||
+      provenance.tested_source_tree != provenance.frozen_source.source_tree ||
+      provenance.evaluation_harness_commit != provenance.frozen_source.source_commit ||
+      provenance.evaluation_harness_tree != provenance.frozen_source.source_tree) {
+    fail(error, "release provenance source identities are not bound to the frozen binary source");
     return false;
   }
   return true;

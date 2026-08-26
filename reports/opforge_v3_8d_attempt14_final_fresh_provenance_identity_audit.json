@@ -1,0 +1,13 @@
+{
+  "schema": "opforge-v3.8d-attempt14-final-fresh-provenance-identity-audit-v1",
+  "historical_run_status": "INVALID_RELEASE_PROVENANCE_IDENTITY",
+  "diagnostic_scientific_contract_success": "72/72",
+  "historical_artifacts_rewritten": false,
+  "historical_run_rerun": false,
+  "stale_tested_production_commit": "6e1cac0d9d1b05d3f95ed3b7ce2f932360787574",
+  "stale_tested_production_tree": "67cd5943c48de6c1b70ed5c2e1e8d677fd3bb885",
+  "stale_canonical_evaluator_commit": "8933af6b399da80e3b7ec4ec56e8b444fa4034ba",
+  "stale_canonical_evaluator_tree": "b8c88d8c36d67a072fadbd304e8bdb0cef9ff222",
+  "accepted_lineage_start": "52237b7294674b68fb95a07ad3c0d8e7192bec3a",
+  "classification": "RELEASE_PROVENANCE_IDENTITY_BINDING_DEFECT"
+}

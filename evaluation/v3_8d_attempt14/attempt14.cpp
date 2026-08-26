@@ -1,4 +1,5 @@
 #include "attempt14.hpp"
+#include "../v3_8d_provenance_identity/provenance_identity.hpp"
 
 #include <algorithm>
 #include <array>
@@ -17,6 +18,7 @@ namespace {
 using namespace opforge;
 using namespace opforge::research::v3;
 namespace ev = evidence;
+namespace provenance = opforge::evaluation::v38d_provenance;
 
 constexpr const char* kSeed =
     "opforge-v3.8d-final-fresh-evaluation-seed-c4f7a9216d3e805b-20260826";
@@ -26,14 +28,6 @@ constexpr const char* kBaselineProductionTree =
     "0fb80e0984c24ac51b693b2fa3966d4264062afd";
 constexpr const char* kRemediationParentCommit =
     "c97e2e2a6e2687dca40f8c82d71db384b37a49d3";
-constexpr const char* kTestedProductionCommit =
-    "6e1cac0d9d1b05d3f95ed3b7ce2f932360787574";
-constexpr const char* kTestedProductionTree =
-    "67cd5943c48de6c1b70ed5c2e1e8d677fd3bb885";
-constexpr const char* kCanonicalEvaluatorCommit =
-    "8933af6b399da80e3b7ec4ec56e8b444fa4034ba";
-constexpr const char* kCanonicalEvaluatorTree =
-    "b8c88d8c36d67a072fadbd304e8bdb0cef9ff222";
 constexpr const char* kLean =
     "Lean 4.33.0 commit d8b18978322de05a8f3dba51ef03cf5461676c17";
 
@@ -866,7 +860,8 @@ bool reachability_preflight(const std::vector<CaseDefinition>& cases, std::strin
 }
 
 bool self_tests(const std::vector<CaseDefinition>& cases, std::string* reason) {
-  const auto provenance = provenance_for(manifest_digest(cases));
+  const auto provenance = provenance_for(manifest_digest(cases), std::string(64, 'a'),
+                                          std::string(64, 'b'), std::string(64, 'c'));
   const auto run = [&](Family family, std::size_t slot) {
     const auto family_index = static_cast<std::size_t>(
         std::find(families().begin(), families().end(), family) - families().begin());
@@ -912,16 +907,20 @@ bool self_tests(const std::vector<CaseDefinition>& cases, std::string* reason) {
 }
 
 std::string manifest_json(const std::vector<CaseDefinition>& cases) {
+  const auto& source = provenance::authoritative_frozen_source_identity();
   std::ostringstream out;
-  out << "{\n  \"schema\":\"opforge-v3.8d-attempt14-fresh-reachability-manifest-v1\",\n"
+  out << "{\n  \"schema\":\"opforge-v3.8d-attempt14-fresh-reachability-manifest-v2\",\n"
       << "  \"generation_seed\":\"" << kSeed << "\",\n"
       << "  \"baseline_production_commit\":\"" << kBaselineProductionCommit << "\",\n"
       << "  \"baseline_production_tree\":\"" << kBaselineProductionTree << "\",\n"
       << "  \"remediation_parent_commit\":\"" << kRemediationParentCommit << "\",\n"
-      << "  \"tested_production_commit\":\"" << kTestedProductionCommit << "\",\n"
-      << "  \"tested_production_tree\":\"" << kTestedProductionTree << "\",\n"
-      << "  \"canonical_evaluator_commit\":\"" << kCanonicalEvaluatorCommit << "\",\n"
-      << "  \"canonical_evaluator_tree\":\"" << kCanonicalEvaluatorTree << "\",\n"
+      << "  \"tested_production_commit\":\"" << source.source_commit << "\",\n"
+      << "  \"tested_production_tree\":\"" << source.source_tree << "\",\n"
+      << "  \"canonical_evaluator_commit\":\"" << source.source_commit << "\",\n"
+      << "  \"canonical_evaluator_tree\":\"" << source.source_tree << "\",\n"
+      << "  \"production_paths_sha256\":\"" << source.production_paths_sha256 << "\",\n"
+      << "  \"evaluator_paths_sha256\":\"" << source.evaluator_paths_sha256 << "\",\n"
+      << "  \"fixture_source_sha256\":\"" << source.fixture_source_sha256 << "\",\n"
       << "  \"case_count\":72,\n  \"family_count\":12,\n  \"cases_per_family\":6,\n"
       << "  \"freshness_overlap_forbidden\":true,\n  \"cases\":[\n";
   for (std::size_t index = 0; index < cases.size(); ++index) {
@@ -944,49 +943,61 @@ std::string manifest_digest(const std::vector<CaseDefinition>& cases) {
 }
 
 std::string a1_freeze_json(const std::vector<CaseDefinition>& cases) {
+  const auto& source = provenance::authoritative_frozen_source_identity();
   std::ostringstream out;
-  out << "{\n  \"schema\":\"opforge-v3.8d-attempt14-a1-freeze-v1\",\n"
+  out << "{\n  \"schema\":\"opforge-v3.8d-attempt14-a1-freeze-v2\",\n"
       << "  \"generation_seed\":\"" << kSeed << "\",\n"
       << "  \"manifest_digest\":\"" << manifest_digest(cases) << "\",\n"
       << "  \"case_count\":72,\n  \"family_count\":12,\n  \"cases_per_family\":6,\n"
       << "  \"fixture_reachability_preflight\":true,\n"
       << "  \"self_tests_pass\":true,\n"
-      << "  \"tested_production_commit\":\"" << kTestedProductionCommit << "\",\n"
-      << "  \"tested_production_tree\":\"" << kTestedProductionTree << "\",\n"
-      << "  \"canonical_evaluator_commit\":\"" << kCanonicalEvaluatorCommit << "\",\n"
-      << "  \"canonical_evaluator_tree\":\"" << kCanonicalEvaluatorTree << "\",\n"
+      << "  \"tested_production_commit\":\"" << source.source_commit << "\",\n"
+      << "  \"tested_production_tree\":\"" << source.source_tree << "\",\n"
+      << "  \"canonical_evaluator_commit\":\"" << source.source_commit << "\",\n"
+      << "  \"canonical_evaluator_tree\":\"" << source.source_tree << "\",\n"
+      << "  \"a1_source_commit\":\"" << source.source_commit << "\",\n"
+      << "  \"a1_source_tree\":\"" << source.source_tree << "\",\n"
+      << "  \"production_paths_sha256\":\"" << source.production_paths_sha256 << "\",\n"
+      << "  \"evaluator_paths_sha256\":\"" << source.evaluator_paths_sha256 << "\",\n"
+      << "  \"fixture_source_sha256\":\"" << source.fixture_source_sha256 << "\",\n"
       << "  \"solver_entrypoint\":\"run_future_attempt_template\",\n"
       << "  \"post_manifest_semantic_edits\":0,\n  \"production_changes\":0\n}\n";
   return out.str();
 }
 
 std::string a2_freeze_json(const std::vector<CaseDefinition>& cases,
-                           const std::string& a1_commit,
-                           const std::string& a1_tree,
+                           const std::string& a1_metadata_sha256,
                            const std::string& binary_sha256) {
+  const auto& source = provenance::authoritative_frozen_source_identity();
   std::ostringstream out;
-  out << "{\n  \"schema\":\"opforge-v3.8d-attempt14-a2-freeze-v1\",\n"
+  out << "{\n  \"schema\":\"opforge-v3.8d-attempt14-a2-freeze-v2\",\n"
       << "  \"generation_seed\":\"" << kSeed << "\",\n"
       << "  \"manifest_digest\":\"" << manifest_digest(cases) << "\",\n"
-      << "  \"a1_commit\":\"" << json_escape(a1_commit) << "\",\n"
-      << "  \"a1_tree\":\"" << json_escape(a1_tree) << "\",\n"
+      << "  \"a1_source_commit\":\"" << source.source_commit << "\",\n"
+      << "  \"a1_source_tree\":\"" << source.source_tree << "\",\n"
+      << "  \"a1_metadata_sha256\":\"" << json_escape(a1_metadata_sha256) << "\",\n"
       << "  \"binary_sha256\":\"" << json_escape(binary_sha256) << "\",\n"
       << "  \"fixture_reachability_preflight\":true,\n  \"self_tests_pass\":true,\n"
-      << "  \"tested_production_commit\":\"" << kTestedProductionCommit << "\",\n"
-      << "  \"tested_production_tree\":\"" << kTestedProductionTree << "\",\n"
-      << "  \"canonical_evaluator_commit\":\"" << kCanonicalEvaluatorCommit << "\",\n"
-      << "  \"canonical_evaluator_tree\":\"" << kCanonicalEvaluatorTree << "\",\n"
+      << "  \"tested_production_commit\":\"" << source.source_commit << "\",\n"
+      << "  \"tested_production_tree\":\"" << source.source_tree << "\",\n"
+      << "  \"canonical_evaluator_commit\":\"" << source.source_commit << "\",\n"
+      << "  \"canonical_evaluator_tree\":\"" << source.source_tree << "\",\n"
+      << "  \"production_paths_sha256\":\"" << source.production_paths_sha256 << "\",\n"
+      << "  \"evaluator_paths_sha256\":\"" << source.evaluator_paths_sha256 << "\",\n"
+      << "  \"fixture_source_sha256\":\"" << source.fixture_source_sha256 << "\",\n"
       << "  \"a1_to_a2_semantic_source_diff\":0,\n"
       << "  \"a1_to_a2_executable_affecting_source_diff\":0,\n"
       << "  \"post_freeze_semantic_edits\":0,\n  \"production_changes\":0\n}\n";
   return out.str();
 }
 
-release::EvaluationProvenance provenance_for(const std::string& digest) {
-  return {kBaselineProductionCommit, kBaselineProductionTree,
-          kRemediationParentCommit, kTestedProductionCommit, kTestedProductionTree,
-          kTestedProductionCommit, kTestedProductionTree,
-          kCanonicalEvaluatorCommit, kCanonicalEvaluatorTree, digest};
+release::EvaluationProvenance provenance_for(const std::string& digest,
+                                              const std::string& a1_metadata_sha256,
+                                              const std::string& a2_metadata_sha256,
+                                              const std::string& binary_sha256) {
+  return release::source_bound_provenance(
+      kBaselineProductionCommit, kBaselineProductionTree, kRemediationParentCommit,
+      digest, a1_metadata_sha256, a2_metadata_sha256, binary_sha256);
 }
 
 std::vector<release::FutureAttemptCase> frozen_inputs(
@@ -1017,12 +1028,17 @@ Summary adjudicate(const std::vector<CaseDefinition>& cases,
   summary.baseline_production_commit = kBaselineProductionCommit;
   summary.baseline_production_tree = kBaselineProductionTree;
   summary.remediation_parent_commit = kRemediationParentCommit;
-  summary.tested_production_commit = kTestedProductionCommit;
-  summary.tested_production_tree = kTestedProductionTree;
-  summary.canonical_evaluator_commit = kCanonicalEvaluatorCommit;
-  summary.canonical_evaluator_tree = kCanonicalEvaluatorTree;
+  summary.tested_production_commit = provenance.tested_production_commit;
+  summary.tested_production_tree = provenance.tested_production_tree;
+  summary.canonical_evaluator_commit = provenance.evaluation_harness_commit;
+  summary.canonical_evaluator_tree = provenance.evaluation_harness_tree;
   summary.evaluation_harness_commit = a2_commit;
   summary.evaluation_harness_tree = a2_tree;
+  summary.production_paths_sha256 = provenance.frozen_source.production_paths_sha256;
+  summary.evaluator_paths_sha256 = provenance.frozen_source.evaluator_paths_sha256;
+  summary.fixture_source_sha256 = provenance.frozen_source.fixture_source_sha256;
+  summary.a1_metadata_sha256 = provenance.a1_metadata_sha256;
+  summary.a2_metadata_sha256 = provenance.a2_metadata_sha256;
   summary.lean = kLean;
   summary.self_tests_pass = self_tests_pass;
 
@@ -1229,6 +1245,13 @@ void write_report_json(const std::vector<CaseDefinition>&,
       << "  \"canonical_evaluator_remediation\":{\"commit\":\""
       << summary.canonical_evaluator_commit << "\",\"tree\":\""
       << summary.canonical_evaluator_tree << "\"},\n"
+      << "  \"source_bound_provenance\":{\"production_paths_sha256\":\""
+      << summary.production_paths_sha256 << "\",\"evaluator_paths_sha256\":\""
+      << summary.evaluator_paths_sha256 << "\",\"fixture_source_sha256\":\""
+      << summary.fixture_source_sha256 << "\",\"a1_metadata_sha256\":\""
+      << summary.a1_metadata_sha256 << "\",\"a2_metadata_sha256\":\""
+      << summary.a2_metadata_sha256 << "\",\"binary_sha256\":\""
+      << summary.binary_sha256 << "\"},\n"
       << "  \"raw_target_proved\":" << summary.raw_target_proved
       << ",\"raw_target_falsified\":" << summary.raw_target_falsified
       << ",\"scientific_contract_success_count\":" << summary.scientific_contract_success_count

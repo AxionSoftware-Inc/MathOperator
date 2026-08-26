@@ -1,6 +1,7 @@
 #include "evidence_projection.hpp"
 
 #include "../v3_8d_evaluator_hardening/hardening.hpp"
+#include "../v3_8d_provenance_identity/provenance_identity.hpp"
 #include "opforge/research/v3/scheduling_codec.hpp"
 
 #include <algorithm>
@@ -20,6 +21,7 @@ namespace {
 using namespace opforge;
 using namespace opforge::research::v3;
 namespace hardening = opforge::evaluation::v38d_hardening;
+namespace provenance = opforge::evaluation::v38d_provenance;
 using Json = hardening::Json;
 
 // Provenance is intentionally split: the old frozen baseline is historical
@@ -30,8 +32,8 @@ using Json = hardening::Json;
 constexpr const char* kBaselineProductionCommit = "e4856eecc05686004c2dfa7395bc032300a40ac2";
 constexpr const char* kBaselineProductionTree = "0fb80e0984c24ac51b693b2fa3966d4264062afd";
 constexpr const char* kRemediationParentCommit = "c97e2e2a6e2687dca40f8c82d71db384b37a49d3";
-constexpr const char* kTestedRemediationCommit = "6e1cac0d9d1b05d3f95ed3b7ce2f932360787574";
-constexpr const char* kTestedRemediationTree = "67cd5943c48de6c1b70ed5c2e1e8d677fd3bb885";
+constexpr const char* kTestedRemediationCommit = OPFORGE_V38D_FROZEN_SOURCE_COMMIT;
+constexpr const char* kTestedRemediationTree = OPFORGE_V38D_FROZEN_SOURCE_TREE;
 constexpr const char* kTestedSourceCommit = kTestedRemediationCommit;
 constexpr const char* kTestedSourceTree = kTestedRemediationTree;
 constexpr const char* kReportArtifactParentCommit = kTestedRemediationCommit;
@@ -45,6 +47,14 @@ void set_tested_provenance(ScientificEvidenceProjection& projection) {
   projection.tested_remediation_tree = kTestedRemediationTree;
   projection.tested_source_commit = kTestedSourceCommit;
   projection.tested_source_tree = kTestedSourceTree;
+  projection.canonical_evaluator_commit = kTestedSourceCommit;
+  projection.canonical_evaluator_tree = kTestedSourceTree;
+  projection.production_paths_sha256 = OPFORGE_V38D_PRODUCTION_PATHS_SHA256;
+  projection.evaluator_paths_sha256 = OPFORGE_V38D_EVALUATOR_PATHS_SHA256;
+  projection.fixture_source_sha256 = OPFORGE_V38D_FIXTURE_SOURCE_SHA256;
+  projection.a1_metadata_sha256 = std::string(64, 'a');
+  projection.a2_metadata_sha256 = std::string(64, 'b');
+  projection.binary_sha256 = std::string(64, 'c');
 }
 
 bool provenance_matches_tested_source(const ScientificEvidenceProjection& projection) {
@@ -55,6 +65,11 @@ bool provenance_matches_tested_source(const ScientificEvidenceProjection& projec
       projection.tested_remediation_tree == kTestedRemediationTree &&
       projection.tested_source_commit == kTestedSourceCommit &&
       projection.tested_source_tree == kTestedSourceTree &&
+      projection.canonical_evaluator_commit == kTestedSourceCommit &&
+      projection.canonical_evaluator_tree == kTestedSourceTree &&
+      projection.production_paths_sha256 == OPFORGE_V38D_PRODUCTION_PATHS_SHA256 &&
+      projection.evaluator_paths_sha256 == OPFORGE_V38D_EVALUATOR_PATHS_SHA256 &&
+      projection.fixture_source_sha256 == OPFORGE_V38D_FIXTURE_SOURCE_SHA256 &&
       projection.tested_remediation_commit != projection.baseline_production_commit &&
       projection.tested_remediation_tree != projection.baseline_production_tree;
 }
@@ -72,10 +87,24 @@ bool provenance_is_complete_and_unambiguous(const ScientificEvidenceProjection& 
       populated(projection.tested_remediation_tree) &&
       populated(projection.tested_source_commit) &&
       populated(projection.tested_source_tree) &&
+      populated(projection.canonical_evaluator_commit) &&
+      populated(projection.canonical_evaluator_tree) &&
+      provenance::is_hex_digest(projection.production_paths_sha256, 64) &&
+      provenance::is_hex_digest(projection.evaluator_paths_sha256, 64) &&
+      provenance::is_hex_digest(projection.fixture_source_sha256, 64) &&
+      provenance::is_hex_digest(projection.a1_metadata_sha256, 64) &&
+      provenance::is_hex_digest(projection.a2_metadata_sha256, 64) &&
+      provenance::is_hex_digest(projection.binary_sha256, 64) &&
       projection.tested_remediation_commit == projection.tested_source_commit &&
       projection.tested_remediation_tree == projection.tested_source_tree &&
+      projection.canonical_evaluator_commit == projection.tested_source_commit &&
+      projection.canonical_evaluator_tree == projection.tested_source_tree &&
       projection.tested_remediation_commit != projection.baseline_production_commit &&
-      projection.tested_remediation_tree != projection.baseline_production_tree;
+      projection.tested_remediation_tree != projection.baseline_production_tree &&
+      provenance::validate_authoritative_frozen_source_identity(
+          {projection.tested_source_commit, projection.tested_source_tree,
+           projection.production_paths_sha256, projection.evaluator_paths_sha256,
+           projection.fixture_source_sha256});
 }
 
 std::string error_text(std::string* error, const std::string& value) {
@@ -1441,6 +1470,14 @@ std::string serialize(const ScientificEvidenceProjection& projection) {
       {"tested_remediation_tree", Json::string(projection.tested_remediation_tree)},
       {"tested_source_commit", Json::string(projection.tested_source_commit)},
       {"tested_source_tree", Json::string(projection.tested_source_tree)},
+      {"canonical_evaluator_commit", Json::string(projection.canonical_evaluator_commit)},
+      {"canonical_evaluator_tree", Json::string(projection.canonical_evaluator_tree)},
+      {"production_paths_sha256", Json::string(projection.production_paths_sha256)},
+      {"evaluator_paths_sha256", Json::string(projection.evaluator_paths_sha256)},
+      {"fixture_source_sha256", Json::string(projection.fixture_source_sha256)},
+      {"a1_metadata_sha256", Json::string(projection.a1_metadata_sha256)},
+      {"a2_metadata_sha256", Json::string(projection.a2_metadata_sha256)},
+      {"binary_sha256", Json::string(projection.binary_sha256)},
       {"problem_digest", Json::string(projection.problem_digest)},
       {"required_consumers_total", Json::number(projection.required_consumers_total)},
       {"required_consumers_closed", Json::number(projection.required_consumers_closed)},
@@ -1461,7 +1498,7 @@ std::string serialize(const ScientificEvidenceProjection& projection) {
 
 std::optional<ScientificEvidenceProjection> parse(const std::string& text, std::string* error) {
   const auto root = Json::parse(text, error);
-  if (!root || root->kind != Json::Kind::Object || root->object.size() != 18)
+  if (!root || root->kind != Json::Kind::Object || root->object.size() != 26)
     return error_text(error, "projection root fields are not exact"), std::nullopt;
   ScientificEvidenceProjection result;
   if (!string_field(*root, "schema", result.schema, error) ||
@@ -1476,6 +1513,14 @@ std::optional<ScientificEvidenceProjection> parse(const std::string& text, std::
       !string_field(*root, "tested_remediation_tree", result.tested_remediation_tree, error) ||
       !string_field(*root, "tested_source_commit", result.tested_source_commit, error) ||
       !string_field(*root, "tested_source_tree", result.tested_source_tree, error) ||
+      !string_field(*root, "canonical_evaluator_commit", result.canonical_evaluator_commit, error) ||
+      !string_field(*root, "canonical_evaluator_tree", result.canonical_evaluator_tree, error) ||
+      !string_field(*root, "production_paths_sha256", result.production_paths_sha256, error) ||
+      !string_field(*root, "evaluator_paths_sha256", result.evaluator_paths_sha256, error) ||
+      !string_field(*root, "fixture_source_sha256", result.fixture_source_sha256, error) ||
+      !string_field(*root, "a1_metadata_sha256", result.a1_metadata_sha256, error) ||
+      !string_field(*root, "a2_metadata_sha256", result.a2_metadata_sha256, error) ||
+      !string_field(*root, "binary_sha256", result.binary_sha256, error) ||
       !string_field(*root, "problem_digest", result.problem_digest, error) ||
       !size_field(*root, "required_consumers_total", result.required_consumers_total, error) ||
       !size_field(*root, "required_consumers_closed", result.required_consumers_closed, error) ||

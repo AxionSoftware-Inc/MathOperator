@@ -68,6 +68,11 @@ struct Summary {
   std::string canonical_evaluator_tree;
   std::string evaluation_harness_commit;
   std::string evaluation_harness_tree;
+  std::string production_paths_sha256;
+  std::string evaluator_paths_sha256;
+  std::string fixture_source_sha256;
+  std::string a1_metadata_sha256;
+  std::string a2_metadata_sha256;
   std::string lean;
 
   std::size_t raw_target_proved{0};
@@ -143,11 +148,13 @@ std::string manifest_json(const std::vector<CaseDefinition>& cases);
 std::string manifest_digest(const std::vector<CaseDefinition>& cases);
 std::string a1_freeze_json(const std::vector<CaseDefinition>& cases);
 std::string a2_freeze_json(const std::vector<CaseDefinition>& cases,
-                           const std::string& a1_commit,
-                           const std::string& a1_tree,
+                           const std::string& a1_metadata_sha256,
                            const std::string& binary_sha256);
 
-release::EvaluationProvenance provenance_for(const std::string& digest);
+release::EvaluationProvenance provenance_for(const std::string& digest,
+                                              const std::string& a1_metadata_sha256,
+                                              const std::string& a2_metadata_sha256,
+                                              const std::string& binary_sha256);
 std::vector<release::FutureAttemptCase> frozen_inputs(
     const std::vector<CaseDefinition>& cases,
     const release::EvaluationProvenance& provenance);

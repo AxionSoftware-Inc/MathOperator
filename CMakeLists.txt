@@ -6,6 +6,66 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 option(OPFORGE_BUILD_TESTS "Build tests" ON)
 set(OPFORGE_LEAN_EXECUTABLE "" CACHE FILEPATH "Lean 4 executable used by Layer 25 formal verification")
+
+# V3.8D release provenance is bound to the exact committed source path sets
+# selected at configure time.  Tree/path fingerprints deliberately avoid a
+# whole-repository identity, because fixtures and reports can change without
+# changing production or evaluator semantics.
+find_package(Git REQUIRED)
+function(opforge_v38d_git output)
+  execute_process(
+    COMMAND "${GIT_EXECUTABLE}" -C "${CMAKE_SOURCE_DIR}" ${ARGN}
+    RESULT_VARIABLE result
+    OUTPUT_VARIABLE value
+    ERROR_VARIABLE error
+    OUTPUT_STRIP_TRAILING_WHITESPACE)
+  if(NOT result EQUAL 0)
+    message(FATAL_ERROR "Cannot establish V3.8D provenance identity: ${error}")
+  endif()
+  set(${output} "${value}" PARENT_SCOPE)
+endfunction()
+function(opforge_v38d_path_fingerprint output)
+  execute_process(
+    COMMAND "${GIT_EXECUTABLE}" -C "${CMAKE_SOURCE_DIR}" ls-tree -r --full-tree
+            "${OPFORGE_V38D_FROZEN_SOURCE_COMMIT}" -- ${ARGN}
+    RESULT_VARIABLE result
+    OUTPUT_VARIABLE listing
+    ERROR_VARIABLE error)
+  if(NOT result EQUAL 0 OR listing STREQUAL "")
+    message(FATAL_ERROR "Cannot fingerprint V3.8D provenance paths: ${error}")
+  endif()
+  string(SHA256 fingerprint "${listing}")
+  set(${output} "${fingerprint}" PARENT_SCOPE)
+endfunction()
+opforge_v38d_git(OPFORGE_V38D_FROZEN_SOURCE_COMMIT rev-parse HEAD)
+opforge_v38d_git(OPFORGE_V38D_FROZEN_SOURCE_TREE rev-parse HEAD^{tree})
+opforge_v38d_path_fingerprint(OPFORGE_V38D_PRODUCTION_PATHS_SHA256 src include)
+opforge_v38d_path_fingerprint(OPFORGE_V38D_EVALUATOR_PATHS_SHA256
+                              CMakeLists.txt
+                              evaluation/v3_8d_provenance_identity
+                              evaluation/v3_8d_attempt14
+                              evaluation/v3_8d_release_evaluation
+                              evaluation/v3_8d_typed_evidence_projection
+                              evaluation/v3_8d_evaluator_hardening)
+execute_process(
+  COMMAND "${GIT_EXECUTABLE}" -C "${CMAKE_SOURCE_DIR}" show
+          "${OPFORGE_V38D_FROZEN_SOURCE_COMMIT}:evaluation/v3_8d_attempt14_final_fresh_manifest.json"
+  RESULT_VARIABLE OPFORGE_V38D_FIXTURE_RESULT
+  OUTPUT_VARIABLE OPFORGE_V38D_FIXTURE_CONTENT
+  ERROR_VARIABLE OPFORGE_V38D_FIXTURE_ERROR)
+if(NOT OPFORGE_V38D_FIXTURE_RESULT EQUAL 0 OR OPFORGE_V38D_FIXTURE_CONTENT STREQUAL "")
+  message(FATAL_ERROR "Cannot fingerprint V3.8D frozen fixture: ${OPFORGE_V38D_FIXTURE_ERROR}")
+endif()
+string(SHA256 OPFORGE_V38D_FIXTURE_SOURCE_SHA256 "${OPFORGE_V38D_FIXTURE_CONTENT}")
+set(OPFORGE_V38D_PROVENANCE_DEFINITIONS
+    OPFORGE_V38D_FROZEN_SOURCE_COMMIT="${OPFORGE_V38D_FROZEN_SOURCE_COMMIT}"
+    OPFORGE_V38D_FROZEN_SOURCE_TREE="${OPFORGE_V38D_FROZEN_SOURCE_TREE}"
+    OPFORGE_V38D_PRODUCTION_PATHS_SHA256="${OPFORGE_V38D_PRODUCTION_PATHS_SHA256}"
+    OPFORGE_V38D_EVALUATOR_PATHS_SHA256="${OPFORGE_V38D_EVALUATOR_PATHS_SHA256}"
+    OPFORGE_V38D_FIXTURE_SOURCE_SHA256="${OPFORGE_V38D_FIXTURE_SOURCE_SHA256}")
+function(opforge_bind_v38d_provenance target)
+  target_compile_definitions(${target} PRIVATE ${OPFORGE_V38D_PROVENANCE_DEFINITIONS})
+endfunction()
 add_library(opforge_core src/atlas/atlas.cpp src/atlas/validation.cpp src/atlas/loader.cpp src/atlas/geometry.cpp src/discovery/composition.cpp src/atlas/seed.cpp src/patterns/analyzer.cpp src/patterns/meta.cpp src/synthesis/candidate.cpp src/synthesis/registry.cpp src/synthesis/goal.cpp src/synthesis/schema.cpp src/research/evaluation.cpp src/research/residual.cpp src/research/oracles.cpp src/research/structure_analysis.cpp src/research/scientific.cpp src/research/deep.cpp src/research/campaign.cpp src/research/v3/model.cpp src/research/v3/state.cpp src/research/v3/lemma.cpp src/research/v3/lifecycle_models.cpp src/research/v3/validation.cpp src/research/v3/result.cpp src/research/v3/lifecycle.cpp src/research/v3/serialization.cpp src/research/v3/generation_models.cpp src/research/v3/generation_relevance.cpp src/research/v3/generator.cpp src/research/v3/strategy_models.cpp src/research/v3/strategy_planner.cpp src/research/v3/strategy_selector.cpp src/research/v3/strategy_executor.cpp src/research/v3/research_control_models.cpp src/research/v3/research_frontier.cpp src/research/v3/research_controller.cpp src/research/v3/verification_repair_controller.cpp src/research/v3/research_control_codec.cpp src/research/v3/agenda.cpp src/research/v3/scheduler.cpp src/research/v3/scheduling_episode.cpp src/research/v3/scheduling_codec.cpp src/research/v3/verification_feedback.cpp src/research/v3/proof_repair.cpp src/research/v3/verification_repair_episode.cpp src/research/v3/verification_repair_codec.cpp src/axiomatic/engine.cpp src/axiomatic/unknown.cpp src/semantic/core.cpp src/semantic/closure.cpp src/semantic/layer23.cpp src/semantic/layer23/semantic_index.cpp src/semantic/rich_to_reasoning.cpp src/search/quotient.cpp src/search/layer24.cpp src/search/layer24_report.cpp src/reasoning/bidirectional.cpp src/proof/planning.cpp src/verification/layer19.cpp src/formal/layer25.cpp src/utility/layer20.cpp src/generation/layer21.cpp src/constraints/layer22.cpp src/evaluation/layer26.cpp src/evaluation/layer26b.cpp src/analogy/engine.cpp src/numerics/executor.cpp src/numerics/adversarial.cpp src/numerics/truth.cpp src/numerics/curved.cpp src/benchmarks/rediscovery.cpp src/benchmarks/residual.cpp src/benchmarks/schema.cpp src/benchmarks/geometry.cpp)
 target_sources(opforge_core PRIVATE ${OPFORGE_V3_8R_RELATION_CONTRACT_SOURCE})
 target_sources(opforge_core PRIVATE src/research/v3/verification_dispatch.cpp)
@@ -232,22 +292,26 @@ if(OPFORGE_BUILD_TESTS)
   add_executable(opforge_v3_8d_typed_evidence_projection
                  evaluation/v3_8d_typed_evidence_projection/main.cpp
                  evaluation/v3_8d_typed_evidence_projection/evidence_projection.cpp
+                 evaluation/v3_8d_provenance_identity/provenance_identity.cpp
                  evaluation/v3_8d_evaluator_hardening/hardening.cpp)
   target_include_directories(opforge_v3_8d_typed_evidence_projection PRIVATE
                              evaluation/v3_8d_typed_evidence_projection
                              evaluation/v3_8d_evaluator_hardening)
   target_link_libraries(opforge_v3_8d_typed_evidence_projection PRIVATE opforge_core)
+  opforge_bind_v38d_provenance(opforge_v3_8d_typed_evidence_projection)
   add_executable(opforge_v3_8d_release_path_singularity_tests
                  tests/v3_8d_release_path_singularity_tests.cpp
                  evaluation/v3_8d_release_evaluation/release_evaluator.cpp
                  evaluation/v3_8d_release_evaluation/future_attempt_template.cpp
                  evaluation/v3_8d_typed_evidence_projection/evidence_projection.cpp
+                 evaluation/v3_8d_provenance_identity/provenance_identity.cpp
                  evaluation/v3_8d_evaluator_hardening/hardening.cpp)
   target_include_directories(opforge_v3_8d_release_path_singularity_tests PRIVATE
                              evaluation/v3_8d_release_evaluation
                              evaluation/v3_8d_typed_evidence_projection
                              evaluation/v3_8d_evaluator_hardening)
   target_link_libraries(opforge_v3_8d_release_path_singularity_tests PRIVATE opforge_core)
+  opforge_bind_v38d_provenance(opforge_v3_8d_release_path_singularity_tests)
   add_executable(opforge_v3_8d_release_attempt_source_guard
                  tests/v3_8d_release_attempt_source_guard_tests.cpp)
   target_compile_definitions(opforge_v3_8d_release_attempt_source_guard PRIVATE
@@ -258,6 +322,7 @@ if(OPFORGE_BUILD_TESTS)
                  evaluation/v3_8d_release_evaluation/release_evaluator.cpp
                  evaluation/v3_8d_release_evaluation/future_attempt_template.cpp
                  evaluation/v3_8d_typed_evidence_projection/evidence_projection.cpp
+                 evaluation/v3_8d_provenance_identity/provenance_identity.cpp
                  evaluation/v3_8d_evaluator_hardening/hardening.cpp)
   target_include_directories(opforge_v3_8d_forensic_remediation_tests PRIVATE
                              evaluation/v3_8d_forensic_remediation
@@ -265,12 +330,14 @@ if(OPFORGE_BUILD_TESTS)
                              evaluation/v3_8d_typed_evidence_projection
                              evaluation/v3_8d_evaluator_hardening)
   target_link_libraries(opforge_v3_8d_forensic_remediation_tests PRIVATE opforge_core)
+  opforge_bind_v38d_provenance(opforge_v3_8d_forensic_remediation_tests)
   add_executable(opforge_v3_8d_attempt13_harness
                  evaluation/v3_8d_attempt13/main.cpp
                  evaluation/v3_8d_attempt13/attempt13.cpp
                  evaluation/v3_8d_release_evaluation/release_evaluator.cpp
                  evaluation/v3_8d_release_evaluation/future_attempt_template.cpp
                  evaluation/v3_8d_typed_evidence_projection/evidence_projection.cpp
+                 evaluation/v3_8d_provenance_identity/provenance_identity.cpp
                  evaluation/v3_8d_evaluator_hardening/hardening.cpp)
   target_include_directories(opforge_v3_8d_attempt13_harness PRIVATE
                              evaluation/v3_8d_attempt13
@@ -278,12 +345,14 @@ if(OPFORGE_BUILD_TESTS)
                              evaluation/v3_8d_typed_evidence_projection
                              evaluation/v3_8d_evaluator_hardening)
   target_link_libraries(opforge_v3_8d_attempt13_harness PRIVATE opforge_core)
+  opforge_bind_v38d_provenance(opforge_v3_8d_attempt13_harness)
   add_executable(opforge_v3_8d_attempt14_harness
                  evaluation/v3_8d_attempt14/main.cpp
                  evaluation/v3_8d_attempt14/attempt14.cpp
                  evaluation/v3_8d_release_evaluation/release_evaluator.cpp
                  evaluation/v3_8d_release_evaluation/future_attempt_template.cpp
                  evaluation/v3_8d_typed_evidence_projection/evidence_projection.cpp
+                 evaluation/v3_8d_provenance_identity/provenance_identity.cpp
                  evaluation/v3_8d_evaluator_hardening/hardening.cpp)
   target_include_directories(opforge_v3_8d_attempt14_harness PRIVATE
                              evaluation/v3_8d_attempt14
@@ -291,6 +360,7 @@ if(OPFORGE_BUILD_TESTS)
                              evaluation/v3_8d_typed_evidence_projection
                              evaluation/v3_8d_evaluator_hardening)
   target_link_libraries(opforge_v3_8d_attempt14_harness PRIVATE opforge_core)
+  opforge_bind_v38d_provenance(opforge_v3_8d_attempt14_harness)
   add_test(NAME opforge_verification_tests COMMAND opforge_verification_tests)
   add_test(NAME opforge_utility_tests COMMAND opforge_utility_tests)
   add_test(NAME opforge_generation_tests COMMAND opforge_generation_tests)
