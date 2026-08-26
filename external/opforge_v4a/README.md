@@ -28,6 +28,12 @@ not as production reasoning data.
   evaluator-only classifications.
 - `batch2_baseline_results.md` preserves the pre-remediation raw baseline.
 - `batch2_final_results.md` records the post-remediation Batch-2 results.
+- `batch3_c01_c30_inputs.md` preserves the input-only Batch-3 cases C01-C30.
+- `batch3_c01_c30_inputs.sha256` records the Batch-3 input digest.
+- `batch3_record.md` records the frozen Batch-3 baseline metadata.
+- `batch3_pass.cpp` is the frozen external Batch-3 runner.
+- `batch3_results.md` records the single raw Batch-3 run and its scientific
+  boundary observations. It is not an evaluator answer file.
 
 ## Leakage boundary
 
