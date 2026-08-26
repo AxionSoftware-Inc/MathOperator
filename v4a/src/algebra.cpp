@@ -211,6 +211,9 @@ TypeCheckResult infer_type(const TermPtr& term) {
     case TermKind::ScalarLiteral:
     case TermKind::Zero: {
       if (term->declared_type().is_unknown()) return unknown("term type is unknown");
+      if (term->kind() == TermKind::Zero && !term->declared_type().is_scalar() &&
+          !term->declared_type().is_operator())
+        return invalid("zero must have a scalar or operator type");
       return valid(term->declared_type());
     }
 
@@ -231,6 +234,8 @@ TypeCheckResult infer_type(const TermPtr& term) {
       if (invalid_child || unknown_child)
         return unresolved_children(invalid_child, unknown_child, "addition operand type is unresolved");
       if (left.type != right.type) return invalid("addition operands have different types");
+      if (!left.type.is_scalar() && !left.type.is_operator())
+        return invalid("addition requires scalar or operator operands");
       return valid(left.type);
     }
 

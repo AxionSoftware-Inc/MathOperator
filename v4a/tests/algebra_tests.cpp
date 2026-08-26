@@ -62,6 +62,9 @@ void test_rejects_unsafe_combinations() {
   const auto h_to_k = Term::symbol("C", Type::operator_type(h, k));
 
   expect_status(infer_type(Term::add(a, b)), TypeStatus::Invalid);
+  expect_status(infer_type(Term::add(Term::symbol("H1", h), Term::symbol("H2", h))),
+                TypeStatus::Invalid);
+  expect_status(infer_type(Term::zero(h)), TypeStatus::Invalid);
   expect_status(infer_type(Term::compose(a, h_to_k)), TypeStatus::Invalid);
   expect_status(infer_type(Term::scale(Term::scalar("2", "C"), a)), TypeStatus::Invalid);
   expect_status(infer_type(Term::scale(a, a)), TypeStatus::Invalid);

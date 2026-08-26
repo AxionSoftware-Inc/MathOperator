@@ -73,7 +73,7 @@ class Term {
   const std::string& name() const { return name_; }
   const Type& declared_type() const { return declared_type_; }
   const std::vector<TermPtr>& operands() const { return operands_; }
- std::string canonical() const;
+  std::string canonical() const;
 
  private:
   static TermPtr create(TermKind kind, std::string name, const Type& declared_type,
