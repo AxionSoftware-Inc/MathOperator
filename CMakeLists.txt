@@ -351,9 +351,9 @@ if(OPFORGE_BUILD_TESTS)
              COMMAND opforge_v3_8d_attempt14_harness --preflight)
     add_test(NAME opforge_v3_8d_attempt14_self_test
              COMMAND opforge_v3_8d_attempt14_harness --self-test)
-    add_test(NAME opforge_v3_8d_attempt14_validator_regression
-             COMMAND opforge_v3_8d_attempt14_harness --validator-self-test)
   endif()
+  add_test(NAME opforge_v3_8d_attempt14_validator_regression
+           COMMAND opforge_v3_8d_attempt14_harness --validator-self-test)
   set_tests_properties(opforge_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_semantic_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_quotient_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
@@ -398,12 +398,12 @@ if(OPFORGE_BUILD_TESTS)
                        PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(opforge_v3_8d_release_attempt_source_guard
                        PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(opforge_v3_8d_attempt14_validator_regression
+                       PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   if(OPFORGE_ENABLE_HISTORICAL_ATTEMPT14_CTEST)
     set_tests_properties(opforge_v3_8d_attempt14_preflight
                          PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
     set_tests_properties(opforge_v3_8d_attempt14_self_test
-                         PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-    set_tests_properties(opforge_v3_8d_attempt14_validator_regression
                          PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   endif()
 endif()
