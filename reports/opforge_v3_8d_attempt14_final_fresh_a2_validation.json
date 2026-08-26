@@ -1,0 +1,12 @@
+{
+  "schema":"opforge-v3.8d-attempt14-a2-validation-proof-v1",
+  "a1_commit":"7835b97e317933191db41e07f55257b93c42a886",
+  "a1_tree":"069d9978569e47695fbc7d1026698ac3261788bf",
+  "a2_commit":"e8a358193d451c7f0f0989f68347dc603c1109b7",
+  "a2_tree":"ad7249189d1958f4ac97c1cd19400a7b554fd427",
+  "binary":"build-v3_8d-release-path-release/opforge_v3_8d_attempt14_harness",
+  "binary_sha256":"26dbdf04d41271a85b30832895f1e5264b084deaade188ad817284b2ce735549",
+  "validation_command":"--validate-a2 evaluation/v3_8d_attempt14_final_fresh_a2.json",
+  "validation_result":"A2_VALIDATION_PASS",
+  "primary_cases_executed":0
+}
