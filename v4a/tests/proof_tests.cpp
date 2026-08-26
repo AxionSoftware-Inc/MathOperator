@@ -223,6 +223,59 @@ void test_banach_commutator_contradiction() {
   assert(replay(result.certificate, context));
 }
 
+void test_general_semantic_closures() {
+  const auto h = Type::space("H-general");
+  const auto op = Type::operator_type(h, h, "C");
+  const auto a = Term::symbol("A-general", op);
+  const auto b = Term::symbol("B-general", op);
+  const auto c = Term::symbol("C-general", op);
+  ProofContext commuting;
+  commuting.hilbert_space = true;
+  for (const auto& value : {a, b, c})
+    commuting.add_equality({product({Term::adjoint(value), value}),
+                            product({value, Term::adjoint(value)}), "normal"});
+  commuting.add_equality({product({a, b}), product({b, a}), "AB-commutes"});
+  commuting.add_equality({product({a, c}), product({c, a}), "AC-commutes"});
+  commuting.add_equality({product({b, c}), product({c, b}), "BC-commutes"});
+  const auto nested_sum = Term::add(Term::add(a, b), c);
+  expect_proved({product({Term::adjoint(nested_sum), nested_sum}),
+                 product({nested_sum, Term::adjoint(nested_sum)}), "nested-normal-sum"},
+                commuting);
+  const auto three_factor_product = product({a, b, c});
+  expect_proved({product({Term::adjoint(three_factor_product), three_factor_product}),
+                 product({three_factor_product, Term::adjoint(three_factor_product)}),
+                 "three-factor-normal-product"},
+                commuting);
+
+  const auto n = Term::symbol("N-general", op);
+  ProofContext nilpotent;
+  nilpotent.hilbert_space = true;
+  nilpotent.add_equality({power(n, h, 4), Term::zero(op), "higher-power-nilpotence"});
+  nilpotent.add_equality({product({Term::adjoint(n), n}),
+                          product({n, Term::adjoint(n)}), "normal"});
+  expect_proved({power(n, h, 2), Term::zero(op), "derived-power-zero"}, nilpotent);
+}
+
+void test_degree_independent_similarity_transport() {
+  const auto h = Type::space("H-similarity");
+  const auto op = Type::operator_type(h, h);
+  const auto s = Term::symbol("S-similarity", op);
+  const auto a = Term::symbol("A-similarity", op);
+  const auto b = Term::symbol("B-similarity", op);
+  const auto identity = Term::identity(h);
+  const auto polynomial = [&](const TermPtr& value) {
+    return Term::add(
+        Term::add(power(value, h, 6), Term::scale(Term::scalar("-3"), power(value, h, 4))),
+        Term::add(Term::scale(Term::scalar("2"), power(value, h, 2)),
+                  Term::scale(Term::scalar("-1"), identity)));
+  };
+  ProofContext context;
+  context.add_invertible(s, "similarity-invertible");
+  context.add_equality({b, product({s, a, Term::inverse(s)}), "similarity-relation"});
+  context.add_equality({polynomial(a), Term::zero(op), "polynomial-premise"});
+  expect_proved({polynomial(b), Term::zero(op), "transported-polynomial"}, context);
+}
+
 }  // namespace
 
 int main() {
@@ -235,4 +288,6 @@ int main() {
   test_commutation_with_invertible_sum();
   test_resolvent_identity_from_invertibility_facts();
   test_banach_commutator_contradiction();
+  test_general_semantic_closures();
+  test_degree_independent_similarity_transport();
 }

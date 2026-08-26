@@ -1,0 +1,167 @@
+# OpForge V4-A development roadmap
+
+**Status:** active implementation roadmap  
+**Branch:** `development/math-core-v4-remediation`  
+**Reference:** frozen V3.9 tag `math-core-v3.9.0` and frozen V3 release evidence  
+**Scope:** reusable mathematical reasoning; no challenge-specific production rules
+
+This document is the current execution roadmap. The detailed architecture
+contract remains in [`V4A_ARCHITECTURE_DESIGN.md`](V4A_ARCHITECTURE_DESIGN.md).
+The original `development/math-core-v4` branch and the V3.9 baseline remain
+unchanged references; this remediation branch is the only branch changed by
+the current work.
+
+## Current capability and evidence
+
+The first V4-A layers are implemented under `v4a/`:
+
+1. One recursive typed term language for scalars, operators, sums, scalar
+   multiples, composition, adjoint, inverse candidates, and commutators.
+2. Exact rational/formal scalar normalization with field preservation.
+3. Premise-directed equality rewriting with replayable proof certificates.
+4. Generic substitution, associativity, inverse, adjoint, commutator,
+   resolvent, and inverse-intertwining reasoning.
+5. Explicit semantic context for finite-dimensional, Hilbert-space, and
+   unital Banach-algebra assumptions.
+6. Exact finite rational counterexample construction and an exact infinite
+   unilateral-shift counterexample route.
+7. Evidence-sensitive verification and suppression of identical unresolved
+   work when its evidence state has not changed.
+
+The current external evidence is:
+
+| Suite | Result |
+| --- | --- |
+| X01-X12 | 9 proved, 3 exact falsifications, 12/12 replay-valid accepted results |
+| Batch 2 | 15 proved, 4 exact falsifications, 1 mathematically open case, 19/19 accepted results replay-valid |
+| Batch 3 remediation | 23 proved, 7 exact falsifications, 0 open, 30/30 replay-valid |
+| Fresh hard Batch 4 | 11 proved, 3 exact falsifications, 1 open, 14/14 accepted results replay-valid |
+| V4-A CTest | 11/11 tests passed |
+
+The remaining Batch 4 open case is the general claim that `AB = I` implies
+`BA = I` without a finite-dimensional assumption. It remains open because
+the claim is not valid in general infinite-dimensional operator settings;
+silently proving it would be a soundness failure.
+
+## V3.9-level assessment
+
+V4-A now handles the tested operator-algebraic reasoning level represented by
+the frozen V3.9 work: typed expressions, premise-directed algebraic chains,
+inverse/adjoint/commutator laws, exact refutation, and replayable evidence.
+It is not yet justified to claim that every V3.9 production problem is solved
+until the frozen V3.9 suite is run through an explicit compatibility harness
+and compared outcome-for-outcome. The acceptance criterion is parity without
+weakening V3 epistemic invariants, not merely a higher pass count on the
+external examples.
+
+## Remaining capability gaps, in simple terms
+
+- A general one-sided inverse theorem still needs an explicit assumption such
+  as finite dimension, surjectivity, or injectivity. The engine correctly
+  refuses to invent that assumption.
+- The proof planner is still shallow: it can apply a strong generic rule when
+  its premises are visible, but it does not yet search broadly for useful
+  intermediate lemmas or invent missing semantic side conditions.
+- Infinite-dimensional counterexamples currently cover a small exact family;
+  broader operator families and symbolic action evaluation are still needed.
+- Semantic properties are currently represented mainly by replayable facts
+  and structural closure. A richer property-judgment system is needed for
+  boundedness, range/kernel conditions, positivity, unitary/surjective facts,
+  and composed side conditions.
+
+## Phased implementation plan
+
+### A7 — General proof-kernel closure
+
+**Goal:** make the derivation kernel degree- and arity-independent.
+
+Work:
+
+- structural substitution through arbitrary term syntax;
+- polynomial and similarity transport without degree-specific paths;
+- recursive finite-sum/product closure from pairwise commutation;
+- power/divisibility reasoning for nilpotence;
+- explicit side-condition objects instead of hidden boolean checks.
+
+Exit gates: fresh higher-degree similarity, three-or-more-factor normal
+products/sums, derived nilpotent powers, and replay tests all pass without
+case identifiers or expected classifications in production.
+
+### A8 — Semantic property system
+
+**Goal:** turn semantic assumptions into typed, replayable judgments.
+
+Work:
+
+- judgments for normal, self-adjoint, positive, isometric, unitary,
+  injective, surjective, invertible, bounded, and Banach/Hilbert regimes;
+- compositional side-condition propagation;
+- clear separation between a premise, a derived property, and an evaluator
+  declaration;
+- sound handling of finite-versus-infinite-dimensional consequences.
+
+Exit gates: positive/normal/adjoint and range-kernel regression families,
+including negative controls where a missing side condition leaves the result
+unresolved.
+
+### A9 — Exact model backends
+
+**Goal:** expand falsification beyond the current finite matrices and one
+  unilateral shift family.
+
+Work:
+
+- exact finite fields and algebraic complex scalars where required;
+- symbolic sparse/infinite action models;
+- more exact shift, projection, nilpotent, and weighted operator families;
+- model-search bounds and replayable model provenance.
+
+Exit gates: every accepted falsification replays from declarations, exact
+assignments, evaluation trace, and unequal result; numerical discovery alone
+cannot be accepted.
+
+### A10 — Research proof planning and scheduler integration
+
+**Goal:** make the engine research-like rather than a growing list of direct
+  rules.
+
+Work:
+
+- bounded bidirectional proof search and lemma synthesis;
+- derivation DAGs with reusable intermediate results;
+- dependency-aware caching;
+- unresolved-obligation keys containing target, context, regime, strategy,
+  and evidence-state digests;
+- suppression/coalescing only when that complete evidence state is unchanged.
+
+Exit gates: repeated identical unresolved work is suppressed, while a new
+premise, model bound, normalization result, or verifier fact reopens the
+obligation and produces a distinct replayable attempt.
+
+### A11 — Compatibility and blind release gate
+
+**Goal:** prove that V4 improves capability without contaminating or weakening
+  V3.
+
+Required checks:
+
+- run the frozen V3.9 suite through an adapter/harness;
+- compare classifications and epistemic outcomes;
+- run X01-X12, Batch 2, Batch 3, and fresh blind batches from immutable input
+  files;
+- scan `v4a/src` for case IDs, expected-answer data, and evaluator-only data;
+- verify certificate replay, stale-context rejection, wrong-target rejection,
+  and exact-model trust boundaries;
+- preserve the frozen V3 source, evaluator semantics, and release evidence.
+
+Release gate: no unexplained V3 regression, no false proof on negative
+controls, all accepted evidence replay-valid, and fresh blind performance
+improves for general capability rather than only for recorded examples.
+
+## Immediate next milestone
+
+The next implementation milestone is A7/A8 foundation work: replace remaining
+implicit semantic booleans with explicit judgments and add bounded proof
+planning around the generalized kernel. Before declaring V4 research-engine
+ready, run the frozen V3.9 compatibility harness and at least one new blind
+batch whose inputs were authored after the implementation freeze.

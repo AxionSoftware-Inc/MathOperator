@@ -8,20 +8,20 @@ evidence.
 
 - RUN_MODE: `fresh-external-hard-blind`
 - INPUT_SHA256: `020042e4ec79b2781332e043f6715e5e44566c063a07e65370e2f91f5e557e67`
-- RAW_RUN_SHA256: `d26614c3ea5c2f51e5805a677ff4c99684484544306e17d8bb4237ed5d2bf7b5`
+- RAW_RUN_SHA256: `54f38b832f2d35484d463b38d8996d48a32bc70a5a42efea3e863556a3fafbd8`
 - CASES: 15
-- PROVED: 7
+- PROVED: 11
 - FALSIFIED: 3
-- OPEN_UNKNOWN: 5
-- REPLAY_VALID_ACCEPTED_RESULTS: 10
+- OPEN_UNKNOWN: 1
+- REPLAY_VALID_ACCEPTED_RESULTS: 14
 
 | Case | Engine result | Evidence replay |
 |---|---|---|
 | H01 | OPEN_UNKNOWN | false |
 | H02 | PROVED | true |
-| H03 | OPEN_UNKNOWN | false |
+| H03 | PROVED | true |
 | H04 | PROVED | true |
-| H05 | OPEN_UNKNOWN | false |
+| H05 | PROVED | true |
 | H06 | PROVED | true |
 | H07 | PROVED | true |
 | H08 | FALSIFIED | true |
@@ -29,15 +29,14 @@ evidence.
 | H10 | PROVED | true |
 | H11 | FALSIFIED | true |
 | H12 | PROVED | true |
-| H13 | OPEN_UNKNOWN | false |
-| H14 | OPEN_UNKNOWN | false |
+| H13 | PROVED | true |
+| H14 | PROVED | true |
 | H15 | PROVED | true |
 
 The prior unanswered B18 was also rerun separately and remained
 `OPEN/UNKNOWN`, correctly preserving the general infinite-dimensional
 boundary rather than asserting a false one-sided-inverse law.
 
-Fresh open boundaries are H03 (higher-degree similarity closure), H05
-(three-way normal-sum closure), H13 (normal nilpotent consequence at a
-nontrivial target power), and H14 (three-factor normal-product closure), plus
-H01’s intentionally non-finite one-sided inverse case.
+The remaining fresh open boundary is H01: the general non-finite one-sided
+inverse case. H03, H05, H13, and H14 are now handled by general structural
+closure rules and their accepted certificates replay successfully.

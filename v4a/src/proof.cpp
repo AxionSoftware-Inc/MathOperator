@@ -794,6 +794,45 @@ bool context_has_normal(const TermPtr& value, const ProofContext& context) {
 }
 
 bool context_has_commutation(const TermPtr& left, const TermPtr& right,
+                             const ProofContext& context);
+
+bool commutes_under_context(const TermPtr& left, const TermPtr& right,
+                            const ProofContext& context) {
+  if (!left || !right) return false;
+  if (same_term(left, right)) return true;
+  if (context_has_commutation(left, right, context)) return true;
+
+  // If a value is a sum or product, it commutes with another value when each
+  // of its components does. This is the reusable closure behind pairwise
+  // commutation of finite sums/products; it does not assume commutativity
+  // merely from the outer syntax.
+  if ((left->kind() == TermKind::Addition || left->kind() == TermKind::Composition) &&
+      left->operands().size() == 2) {
+    return commutes_under_context(left->operands()[0], right, context) &&
+           commutes_under_context(left->operands()[1], right, context);
+  }
+  if ((right->kind() == TermKind::Addition || right->kind() == TermKind::Composition) &&
+      right->operands().size() == 2) {
+    return commutes_under_context(left, right->operands()[0], context) &&
+           commutes_under_context(left, right->operands()[1], context);
+  }
+  return false;
+}
+
+bool normal_under_context(const TermPtr& value, const ProofContext& context) {
+  if (!value) return false;
+  if (context_has_normal(value, context)) return true;
+  if ((value->kind() == TermKind::Addition || value->kind() == TermKind::Composition) &&
+      value->operands().size() == 2) {
+    const auto& left = value->operands()[0];
+    const auto& right = value->operands()[1];
+    return normal_under_context(left, context) && normal_under_context(right, context) &&
+           commutes_under_context(left, right, context);
+  }
+  return false;
+}
+
+bool context_has_commutation(const TermPtr& left, const TermPtr& right,
                              const ProofContext& context) {
   for (const auto& fact : context.facts) {
     if (fact.kind != FactKind::Equality) continue;
@@ -832,12 +871,37 @@ bool power_of(const TermPtr& term, const TermPtr& base, std::size_t& exponent) {
 }
 
 bool context_has_nilpotent_power(const TermPtr& value, const ProofContext& context) {
+  if (!value) return false;
+
+  // Direct nilpotence: value^n = 0 for n > 1.
   for (const auto& fact : context.facts) {
     if (fact.kind != FactKind::Equality) continue;
     const auto inspect = [&](const TermPtr& power_term, const TermPtr& zero) {
       if (!zero || zero->kind() != TermKind::Zero) return false;
       std::size_t exponent = 0;
       return power_of(power_term, value, exponent) && exponent > 1;
+    };
+    if (inspect(fact.equality.left, fact.equality.right) ||
+        inspect(fact.equality.right, fact.equality.left))
+      return true;
+  }
+
+  // Derived nilpotence: if value = base^k and base^n = 0 with k | n, then
+  // value^(n/k) = base^n = 0. The divisibility check is purely structural and
+  // therefore works for arbitrary powers without a target-specific rule.
+  TermPtr outer;
+  TermPtr base;
+  std::size_t value_exponent = 0;
+  if (!composition_parts(value, outer, base) ||
+      !power_of(value, base, value_exponent) || value_exponent <= 1)
+    return false;
+  for (const auto& fact : context.facts) {
+    if (fact.kind != FactKind::Equality) continue;
+    const auto inspect = [&](const TermPtr& power_term, const TermPtr& zero) {
+      if (!zero || zero->kind() != TermKind::Zero) return false;
+      std::size_t base_exponent = 0;
+      return power_of(power_term, base, base_exponent) && base_exponent > 1 &&
+             base_exponent % value_exponent == 0;
     };
     if (inspect(fact.equality.left, fact.equality.right) ||
         inspect(fact.equality.right, fact.equality.left))
@@ -855,6 +919,107 @@ bool matches_equality(const Equality& target, const TermPtr& expected_left,
   if (!target_left || !target_right || !left || !right) return false;
   return (*target_left == *left && *target_right == *right) ||
          (*target_left == *right && *target_right == *left);
+}
+
+bool structural_replace(const TermPtr& source, const TermPtr& from,
+                        const TermPtr& to, TermPtr& result) {
+  if (!source || !from || !to) return false;
+  if (same_term(source, from)) {
+    result = to;
+    return true;
+  }
+  switch (source->kind()) {
+    case TermKind::Symbol:
+    case TermKind::ScalarLiteral:
+    case TermKind::Zero:
+    case TermKind::Identity:
+      result = source;
+      return true;
+    case TermKind::Addition:
+    case TermKind::ScalarMultiplication:
+    case TermKind::Composition:
+    case TermKind::Commutator: {
+      if (source->operands().size() != 2) return false;
+      TermPtr left;
+      TermPtr right;
+      if (!structural_replace(source->operands()[0], from, to, left) ||
+          !structural_replace(source->operands()[1], from, to, right))
+        return false;
+      if (source->kind() == TermKind::Addition) result = Term::add(left, right);
+      else if (source->kind() == TermKind::ScalarMultiplication) result = Term::scale(left, right);
+      else if (source->kind() == TermKind::Composition) result = Term::compose(left, right);
+      else result = Term::commutator(left, right);
+      return true;
+    }
+    case TermKind::Adjoint:
+    case TermKind::InverseCandidate: {
+      if (source->operands().size() != 1) return false;
+      TermPtr operand;
+      if (!structural_replace(source->operands()[0], from, to, operand)) return false;
+      result = source->kind() == TermKind::Adjoint ? Term::adjoint(operand)
+                                                   : Term::inverse(operand);
+      return true;
+    }
+  }
+  return false;
+}
+
+bool similarity_relation(const Equality& equality, TermPtr& source, TermPtr& image,
+                         TermPtr& similarity) {
+  const auto inspect = [&](const TermPtr& simple, const TermPtr& conjugate) {
+    if (!simple || !conjugate) return false;
+    if (!same_type(simple, conjugate)) return false;
+    std::vector<TermPtr> factors;
+    const auto flatten = [&](const auto& self, const TermPtr& term) -> void {
+      if (term && term->kind() == TermKind::Composition && term->operands().size() == 2) {
+        self(self, term->operands()[0]);
+        self(self, term->operands()[1]);
+      } else if (term) {
+        factors.push_back(term);
+      }
+    };
+    flatten(flatten, conjugate);
+    if (factors.size() != 3 || factors[2]->kind() != TermKind::InverseCandidate ||
+        factors[2]->operands().size() != 1 ||
+        !same_term(factors[2]->operands()[0], factors[0]))
+      return false;
+    source = factors[1];
+    image = simple;
+    similarity = factors[0];
+    const auto similarity_type = algebra::infer_type(similarity);
+    return source && image && similarity && same_type(source, image) &&
+           similarity_type.status == algebra::TypeStatus::Valid &&
+           similarity_type.type.is_operator() &&
+           similarity_type.type.domain() == similarity_type.type.codomain();
+  };
+  return inspect(equality.left, equality.right) || inspect(equality.right, equality.left);
+}
+
+bool similarity_polynomial_transport_matches(const Equality& target,
+                                              const ProofContext& context,
+                                              const NormalizationTheory& theory) {
+  for (const auto& similarity_fact : context.facts) {
+    if (similarity_fact.kind != FactKind::Equality) continue;
+    TermPtr source;
+    TermPtr image;
+    TermPtr similarity;
+    if (!similarity_relation(similarity_fact.equality, source, image, similarity) ||
+        !context_knows_invertible(similarity, context))
+      continue;
+    for (const auto& polynomial_fact : context.facts) {
+      if (polynomial_fact.kind != FactKind::Equality) continue;
+      const auto inspect = [&](const TermPtr& expression, const TermPtr& zero) {
+        if (!zero || zero->kind() != TermKind::Zero) return false;
+        TermPtr transported;
+        if (!structural_replace(expression, source, image, transported)) return false;
+        return matches_equality(target, transported, zero, theory);
+      };
+      if (inspect(polynomial_fact.equality.left, polynomial_fact.equality.right) ||
+          inspect(polynomial_fact.equality.right, polynomial_fact.equality.left))
+        return true;
+    }
+  }
+  return false;
 }
 
 bool negative_product(const TermPtr& term, TermPtr& left, TermPtr& right) {
@@ -973,10 +1138,7 @@ std::optional<std::string> hilbert_property_match(const Equality& target,
       (normal_value->kind() == TermKind::Composition ||
        normal_value->kind() == TermKind::Addition) &&
       normal_value->operands().size() == 2) {
-    const auto& left = normal_value->operands()[0];
-    const auto& right = normal_value->operands()[1];
-    if (context_has_normal(left, context) && context_has_normal(right, context) &&
-        context_has_commutation(left, right, context))
+    if (normal_under_context(normal_value, context))
       return normal_value->kind() == TermKind::Composition
                  ? "commuting-normal-product"
                  : "commuting-normal-sum";
@@ -988,7 +1150,7 @@ std::optional<std::string> hilbert_property_match(const Equality& target,
   if ((target.left && target.left->kind() == TermKind::Zero) ||
       (target.right && target.right->kind() == TermKind::Zero)) {
     const auto value = target.left->kind() == TermKind::Zero ? target.right : target.left;
-    if (context_has_normal(value, context) && context_has_nilpotent_power(value, context))
+    if (normal_under_context(value, context) && context_has_nilpotent_power(value, context))
       return "normal-nilpotent-zero";
     if (value && value->kind() == TermKind::Symbol) {
       for (const auto& fact : context.facts) {
@@ -1021,7 +1183,7 @@ std::optional<std::string> hilbert_property_match(const Equality& target,
   else if (target.right && target.right->kind() == TermKind::Adjoint &&
            target.right->operands().size() == 1 && same_term(target.left, target.right->operands()[0]))
     self_adjoint_value = target.left;
-  if (self_adjoint_value && context_has_normal(self_adjoint_value, context) &&
+  if (self_adjoint_value && normal_under_context(self_adjoint_value, context) &&
       context_has_idempotence(self_adjoint_value, context))
     return "normal-idempotent-self-adjoint";
 
@@ -1066,6 +1228,12 @@ ProofResult prove_internal(const Equality& target, const ProofContext& context,
     result.status = ProofStatus::Proved;
     result.reason = "typed normalization made both sides identical";
     result.certificate.steps.push_back({"typed-normalization", target, {}});
+    return result;
+  }
+  if (similarity_polynomial_transport_matches(target, context, theory)) {
+    result.status = ProofStatus::Proved;
+    result.reason = "polynomial equality transported through a proved similarity relation";
+    result.certificate.steps.push_back({"similarity-polynomial-transport", target, {}});
     return result;
   }
   if (const auto semantic_rule = hilbert_property_match(target, context, theory)) {
