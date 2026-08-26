@@ -44,4 +44,8 @@ if(OPFORGE_V4A_BUILD_TESTS)
   add_executable(opforge_v4a_external_full_suite ../external/opforge_v4a/full_suite_pass.cpp)
   target_link_libraries(opforge_v4a_external_full_suite PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_external_full_suite COMMAND opforge_v4a_external_full_suite)
+
+  add_executable(opforge_v4a_external_batch2 ../external/opforge_v4a/batch2_pass.cpp)
+  target_link_libraries(opforge_v4a_external_batch2 PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_external_batch2 COMMAND opforge_v4a_external_batch2)
 endif()

@@ -32,6 +32,7 @@ struct ProofContext {
   std::vector<Fact> facts;
   std::string id;
   std::string regime_id{"default"};
+  bool finite_dimensional{false};
 
   void refresh_id();
   std::string canonical() const;

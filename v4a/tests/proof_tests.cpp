@@ -112,6 +112,28 @@ void test_self_adjoint_commuting_product() {
   assert(!prove({Term::adjoint(product_ab), product_ab, "missing-commutation"}, non_commuting).proved());
 }
 
+void test_generic_invertibility_and_finite_dimension_laws() {
+  const auto h = Type::space("H");
+  const auto type = Type::operator_type(h, h);
+  const auto a = Term::symbol("A4", type);
+  const auto b = Term::symbol("B4", type);
+  const auto identity = Term::identity(h);
+
+  ProofContext invertible_idempotent;
+  invertible_idempotent.add_equality({product({a, a}), a, "idempotent"});
+  invertible_idempotent.add_invertible(a, "invertible");
+  expect_proved({a, identity, "invertible-idempotent"}, invertible_idempotent);
+
+  ProofContext finite;
+  finite.finite_dimensional = true;
+  finite.add_equality({product({a, b}), identity, "one-sided-inverse"});
+  expect_proved({product({b, a}), identity, "finite-dimensional-inverse"}, finite);
+
+  ProofContext general;
+  general.add_equality({product({a, b}), identity, "one-sided-inverse"});
+  assert(!prove({product({b, a}), identity, "without-finite-dimension"}, general).proved());
+}
+
 }  // namespace
 
 int main() {
@@ -119,4 +141,5 @@ int main() {
   test_linear_relation_rewrite();
   test_inverse_witness_and_adjoint_law();
   test_self_adjoint_commuting_product();
+  test_generic_invertibility_and_finite_dimension_laws();
 }

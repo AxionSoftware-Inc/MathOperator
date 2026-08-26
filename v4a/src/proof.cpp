@@ -274,6 +274,63 @@ bool is_invertible(const TermPtr& term, const std::set<std::string>& known) {
   return false;
 }
 
+bool composition_parts(const TermPtr& term, TermPtr& outer, TermPtr& inner) {
+  if (!term || term->kind() != TermKind::Composition || term->operands().size() != 2)
+    return false;
+  outer = term->operands()[0];
+  inner = term->operands()[1];
+  return outer && inner;
+}
+
+bool identity_space(const TermPtr& term, Type& space) {
+  if (!term || term->kind() != TermKind::Identity) return false;
+  const auto type = algebra::infer_type(term);
+  if (type.status != algebra::TypeStatus::Valid || !type.type.is_operator() ||
+      type.type.domain() != type.type.codomain())
+    return false;
+  space = type.type.domain();
+  return true;
+}
+
+bool idempotent_relation(const Equality& equality, TermPtr& value) {
+  TermPtr left_outer;
+  TermPtr left_inner;
+  if (composition_parts(equality.left, left_outer, left_inner) &&
+      left_outer->canonical() == left_inner->canonical() && equality.right &&
+      equality.right->canonical() == left_outer->canonical()) {
+    value = left_outer;
+    return true;
+  }
+  TermPtr right_outer;
+  TermPtr right_inner;
+  if (composition_parts(equality.right, right_outer, right_inner) &&
+      right_outer->canonical() == right_inner->canonical() && equality.left &&
+      equality.left->canonical() == right_outer->canonical()) {
+    value = right_outer;
+    return true;
+  }
+  return false;
+}
+
+bool one_sided_inverse_relation(const Equality& equality, TermPtr& left,
+                                TermPtr& right, Type& space) {
+  auto inspect = [&](const TermPtr& product, const TermPtr& identity) {
+    if (!composition_parts(product, left, right) || !identity_space(identity, space)) return false;
+    const auto left_type = algebra::infer_type(left);
+    const auto right_type = algebra::infer_type(right);
+    if (left_type.status != algebra::TypeStatus::Valid ||
+        right_type.status != algebra::TypeStatus::Valid ||
+        !left_type.type.is_operator() || !right_type.type.is_operator() ||
+        left_type.type != right_type.type || left_type.type.domain() != space ||
+        left_type.type.codomain() != space)
+      return false;
+    return true;
+  };
+  if (inspect(equality.left, equality.right)) return true;
+  if (inspect(equality.right, equality.left)) return true;
+  return false;
+}
+
 std::vector<Fact> expanded_facts(const ProofContext& context,
                                  const NormalizationTheory& theory) {
   (void)theory;
@@ -329,6 +386,29 @@ std::vector<Fact> expanded_facts(const ProofContext& context,
           Term::compose(Term::inverse(left_outer), Term::inverse(left_inner)),
           Term::compose(Term::inverse(left_inner), Term::inverse(left_outer)),
           "inverse-inverse-commutation"}));
+    }
+  }
+  for (const auto& fact : base_facts) {
+    if (fact.kind != FactKind::Equality) continue;
+    TermPtr idempotent;
+    if (idempotent_relation(fact.equality, idempotent) &&
+        is_invertible(idempotent, invertible)) {
+      const auto type = algebra::infer_type(idempotent);
+      if (type.status == algebra::TypeStatus::Valid && type.type.is_operator() &&
+          type.type.domain() == type.type.codomain()) {
+        facts.push_back(Fact::equality_fact({
+            idempotent, Term::identity(type.type.domain()), "invertible-idempotent-law"}));
+      }
+    }
+    if (context.finite_dimensional) {
+      TermPtr left;
+      TermPtr right;
+      Type space = Type::unknown();
+      if (one_sided_inverse_relation(fact.equality, left, right, space)) {
+        facts.push_back(Fact::equality_fact({
+            Term::compose(right, left), Term::identity(space),
+            "finite-dimensional-one-sided-inverse-law"}));
+      }
     }
   }
   // Product inverse is a generic law, but only when both operands are known
@@ -477,7 +557,8 @@ std::string ProofContext::canonical() const {
   values.reserve(facts.size());
   for (const auto& fact : facts) values.push_back(fact.canonical());
   std::sort(values.begin(), values.end());
-  std::string result = "context(regime=" + regime_id + ";";
+  std::string result = "context(regime=" + regime_id + ";finite=" +
+                       (finite_dimensional ? "true" : "false") + ";";
   for (const auto& value : values) result += value + ";";
   return result + ")";
 }

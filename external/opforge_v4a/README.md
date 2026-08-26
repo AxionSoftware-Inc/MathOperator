@@ -18,6 +18,16 @@ not as production reasoning data.
   theorem-proving score and no mathematical correctness result.
 - `full_suite_results.md` records the current end-to-end V4-A proof/model/
   verifier run. It is an external report, not a production reasoning input.
+- `batch2_b01_b20_inputs.md` preserves the input-only External Blind Challenge
+  Batch 2 cases B01-B20. It contains no expected classifications.
+- `batch2_b01_b20_inputs.sha256` records the deterministic digest for the
+  Batch 2 input fixture.
+- `batch2_record.md` records the Batch 2 freeze/base metadata and confirms
+  that no solver execution or production change occurred during preservation.
+- `batch2_pass.cpp` is the generic external Batch-2 runner. It does not read
+  evaluator-only classifications.
+- `batch2_baseline_results.md` preserves the pre-remediation raw baseline.
+- `batch2_final_results.md` records the post-remediation Batch-2 results.
 
 ## Leakage boundary
 
@@ -27,6 +37,10 @@ terms supplied by its caller. The type-only harness imports the input concepts
 as generic operator terms and does not open the evaluator-only file. Expected
 classifications are available only to a separately named future evaluator
 boundary.
+
+Batch 2 is preserved under the same boundary. Its B01-B20 identifiers and
+input statements are external fixture metadata only; production modules must
+not branch on them.
 
 The external area may mention X01-X12 because it is the acceptance fixture
 boundary. Production modules must not branch on those IDs, target strings, or
