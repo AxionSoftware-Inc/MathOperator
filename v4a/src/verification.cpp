@@ -8,7 +8,8 @@ namespace {
 VerificationResult base_result(const VerificationRequest& request) {
   auto context = request.context;
   if (context.id.empty()) context.refresh_id();
-  return {ResultKind::Unresolved, request.target.canonical(), context.id,
+  const auto target = request.goal ? request.goal->canonical() : request.target.canonical();
+  return {ResultKind::Unresolved, target, context.id,
           request.regime_id.empty() ? context.regime_id : request.regime_id, {}};
 }
 
@@ -37,6 +38,33 @@ VerificationResult verify_proof(const VerificationRequest& request,
   }
   result.kind = ResultKind::ProofAccepted;
   result.reason = "typed proof certificate replayed under the requested context and regime";
+  return result;
+}
+
+VerificationResult verify_goal(const VerificationRequest& request,
+                               const proof::GoalProofCertificate& certificate) {
+  auto result = base_result(request);
+  auto context = request.context;
+  if (context.id.empty()) context.refresh_id();
+  const auto expected_regime = request.regime_id.empty() ? context.regime_id : request.regime_id;
+  const auto requested_goal = request.goal.value_or(proof::Goal::equality_goal(request.target));
+  if (certificate.target.canonical() != requested_goal.canonical()) {
+    result.kind = ResultKind::Rejected;
+    result.reason = "goal proof certificate target does not match request";
+    return result;
+  }
+  if (certificate.context_id != context.id || certificate.regime_id != expected_regime) {
+    result.kind = ResultKind::Rejected;
+    result.reason = "goal proof certificate context or regime does not match request";
+    return result;
+  }
+  if (!proof::replay(certificate, context)) {
+    result.kind = ResultKind::Rejected;
+    result.reason = "goal proof certificate replay failed";
+    return result;
+  }
+  result.kind = ResultKind::ProofAccepted;
+  result.reason = "typed goal proof certificate replayed under the requested context and regime";
   return result;
 }
 
@@ -69,12 +97,20 @@ VerificationResult verify_counterexample(
 }
 
 VerificationResult verify(const VerificationRequest& request, const EvidenceBundle& evidence) {
-  if (evidence.proof_certificate && evidence.counterexample_certificate) {
+  if ((evidence.proof_certificate || evidence.goal_proof_certificate) &&
+      evidence.counterexample_certificate) {
     auto result = base_result(request);
     result.kind = ResultKind::Rejected;
     result.reason = "proof and counterexample evidence cannot be accepted together";
     return result;
   }
+  if (evidence.proof_certificate && evidence.goal_proof_certificate) {
+    auto result = base_result(request);
+    result.kind = ResultKind::Rejected;
+    result.reason = "two proof evidence forms cannot be accepted together";
+    return result;
+  }
+  if (evidence.goal_proof_certificate) return verify_goal(request, *evidence.goal_proof_certificate);
   if (evidence.proof_certificate) return verify_proof(request, *evidence.proof_certificate);
   if (evidence.counterexample_certificate)
     return verify_counterexample(request, *evidence.counterexample_certificate);

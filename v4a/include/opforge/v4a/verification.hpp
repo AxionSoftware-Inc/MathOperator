@@ -11,10 +11,12 @@ struct VerificationRequest {
   proof::Equality target;
   proof::ProofContext context;
   std::string regime_id{"default"};
+  std::optional<proof::Goal> goal;
 };
 
 struct EvidenceBundle {
   std::optional<proof::ProofCertificate> proof_certificate;
+  std::optional<proof::GoalProofCertificate> goal_proof_certificate;
   std::optional<model::ExactCounterexampleCertificate> counterexample_certificate;
 };
 
@@ -35,6 +37,8 @@ struct VerificationResult {
 VerificationResult verify(const VerificationRequest& request, const EvidenceBundle& evidence);
 VerificationResult verify_proof(const VerificationRequest& request,
                                 const proof::ProofCertificate& certificate);
+VerificationResult verify_goal(const VerificationRequest& request,
+                               const proof::GoalProofCertificate& certificate);
 VerificationResult verify_counterexample(
     const VerificationRequest& request,
     const model::ExactCounterexampleCertificate& certificate);

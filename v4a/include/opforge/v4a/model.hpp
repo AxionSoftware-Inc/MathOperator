@@ -68,6 +68,14 @@ struct Model {
   std::optional<std::size_t> dimension(const algebra::Type& space) const;
 };
 
+enum class InfiniteOperatorKind { UnilateralShift };
+
+struct InfiniteModel {
+  std::map<std::string, InfiniteOperatorKind> assignments;
+
+  std::string canonical() const;
+};
+
 struct Value {
   bool scalar{false};
   Rational scalar_value;
@@ -90,6 +98,7 @@ struct ExactCounterexampleCertificate {
   std::vector<proof::Equality> premises;
   std::vector<proof::Fact> facts;
   Model model;
+  std::optional<InfiniteModel> infinite_model;
   std::string context_id;
   std::string regime_id;
   Matrix target_left{Matrix::zero(0, 0)};
@@ -121,6 +130,7 @@ struct ModelSearchResult {
 };
 
 ModelSearchResult find_counterexample(const ModelSearchRequest& request);
+ModelSearchResult find_infinite_counterexample(const ModelSearchRequest& request);
 bool replay(const ExactCounterexampleCertificate& certificate, std::string* reason = nullptr);
 
 const char* to_string(SearchStatus status);

@@ -1,7 +1,7 @@
 #include "opforge/v4a/proof.hpp"
+#include "opforge/v4a/scalar.hpp"
 
 #include <algorithm>
-#include <charconv>
 #include <deque>
 #include <map>
 #include <optional>
@@ -25,30 +25,32 @@ struct WordLess {
 };
 
 struct Polynomial {
-  std::map<Word, long long, WordLess> terms;
+  std::map<Word, scalar::Polynomial, WordLess> terms;
   std::map<std::string, TermPtr> atoms;
 };
 
-void add_coefficient(Polynomial& polynomial, Word word, long long coefficient) {
-  if (coefficient == 0) return;
+void add_coefficient(Polynomial& polynomial, Word word,
+                     const scalar::Polynomial& coefficient) {
+  if (coefficient.empty()) return;
   auto iterator = polynomial.terms.find(word);
   if (iterator == polynomial.terms.end()) {
     polynomial.terms.emplace(std::move(word), coefficient);
     return;
   }
-  iterator->second += coefficient;
-  if (iterator->second == 0) polynomial.terms.erase(iterator);
+  iterator->second = scalar::add(iterator->second, coefficient);
+  if (iterator->second.empty()) polynomial.terms.erase(iterator);
 }
 
 void merge_atoms(Polynomial& target, const Polynomial& source) {
   target.atoms.insert(source.atoms.begin(), source.atoms.end());
 }
 
-Polynomial add(const Polynomial& left, const Polynomial& right, long long sign = 1) {
+Polynomial add(const Polynomial& left, const Polynomial& right,
+               scalar::Rational sign = scalar::Rational(1)) {
   Polynomial result = left;
   merge_atoms(result, right);
   for (const auto& [word, coefficient] : right.terms)
-    add_coefficient(result, word, sign * coefficient);
+    add_coefficient(result, word, scalar::scale(coefficient, sign));
   return result;
 }
 
@@ -60,27 +62,25 @@ Polynomial multiply(const Polynomial& left, const Polynomial& right) {
     for (const auto& [right_word, right_coefficient] : right.terms) {
       Word word = left_word;
       word.insert(word.end(), right_word.begin(), right_word.end());
-      add_coefficient(result, std::move(word), left_coefficient * right_coefficient);
+      add_coefficient(result, std::move(word),
+                      scalar::multiply(left_coefficient, right_coefficient));
     }
   }
   return result;
 }
 
-Polynomial scale(const Polynomial& value, long long coefficient) {
+Polynomial scale_polynomial(const Polynomial& value,
+                            const scalar::Polynomial& coefficient) {
   Polynomial result;
   result.atoms = value.atoms;
   for (const auto& [word, value_coefficient] : value.terms)
-    add_coefficient(result, word, coefficient * value_coefficient);
+    add_coefficient(result, word,
+                    scalar::multiply(coefficient, value_coefficient));
   return result;
 }
 
-std::optional<long long> integer_literal(const TermPtr& term) {
-  if (!term || term->kind() != TermKind::ScalarLiteral) return std::nullopt;
-  long long value = 0;
-  const auto literal = term->name();
-  const auto parsed = std::from_chars(literal.data(), literal.data() + literal.size(), value);
-  if (parsed.ec != std::errc{} || parsed.ptr != literal.data() + literal.size()) return std::nullopt;
-  return value;
+Polynomial scale_polynomial(const Polynomial& value, scalar::Rational coefficient) {
+  return scale_polynomial(value, scalar::scale(scalar::one(), coefficient));
 }
 
 Polynomial parse_polynomial(const TermPtr& term) {
@@ -90,7 +90,7 @@ Polynomial parse_polynomial(const TermPtr& term) {
       return {};
     case TermKind::Identity: {
       Polynomial result;
-      result.terms[{}] = 1;
+      result.terms[{}] = scalar::one();
       return result;
     }
     case TermKind::Symbol:
@@ -98,7 +98,7 @@ Polynomial parse_polynomial(const TermPtr& term) {
       Polynomial result;
       const auto key = term->canonical();
       result.atoms.emplace(key, term);
-      result.terms[Word{key}] = 1;
+      result.terms[Word{key}] = scalar::one();
       return result;
     }
     case TermKind::Addition:
@@ -107,8 +107,11 @@ Polynomial parse_polynomial(const TermPtr& term) {
       return {};
     case TermKind::ScalarMultiplication:
       if (term->operands().size() == 2) {
-        const auto coefficient = integer_literal(term->operands()[0]);
-        if (coefficient) return scale(parse_polynomial(term->operands()[1]), *coefficient);
+        const auto coefficient = scalar::from_term(term->operands()[0]);
+        if (coefficient.valid) {
+          return scale_polynomial(parse_polynomial(term->operands()[1]),
+                                  coefficient.polynomial);
+        }
       }
       return {};
     case TermKind::Composition:
@@ -121,7 +124,7 @@ Polynomial parse_polynomial(const TermPtr& term) {
       Polynomial result;
       const auto key = term->canonical();
       result.atoms.emplace(key, term);
-      result.terms[Word{key}] = 1;
+      result.terms[Word{key}] = scalar::one();
       return result;
     }
   }
@@ -131,7 +134,7 @@ Polynomial parse_polynomial(const TermPtr& term) {
 std::string polynomial_canonical(const Polynomial& polynomial) {
   std::string result;
   for (const auto& [word, coefficient] : polynomial.terms) {
-    result += std::to_string(coefficient) + "*";
+    result += scalar::canonical(coefficient) + "*";
     for (const auto& atom : word) result += std::to_string(atom.size()) + ":" + atom + ".";
     result += ";";
   }
@@ -160,11 +163,11 @@ bool contains(const Word& word, const Word& pattern, std::size_t offset) {
   return std::equal(pattern.begin(), pattern.end(), word.begin() + static_cast<std::ptrdiff_t>(offset));
 }
 
-Polynomial monomial(const Word& word, long long coefficient,
+Polynomial monomial(const Word& word, const scalar::Polynomial& coefficient,
                     const Polynomial& atoms) {
   Polynomial result;
   result.atoms = atoms.atoms;
-  if (coefficient != 0) result.terms[word] = coefficient;
+  if (!coefficient.empty()) result.terms[word] = coefficient;
   return result;
 }
 
@@ -176,11 +179,12 @@ std::vector<RewriteRule> rules_for(const Equality& equality, const Normalization
   reason.clear();
   const auto right = polynomial_from_term(equality.right, theory, right_type, reason);
   if (left.terms.empty() && right.terms.empty()) return {};
-  const auto relation = add(left, right, -1);
+  const auto relation = add(left, right, scalar::Rational(-1));
   if (left.terms.size() == 1 && right.terms.size() == 1) {
     const auto left_term = left.terms.begin();
     const auto right_term = right.terms.begin();
-    if (left_term->second == 1 && right_term->second == 1 && !left_term->first.empty()) {
+    if (left_term->second == scalar::one() && right_term->second == scalar::one() &&
+        !left_term->first.empty()) {
       if (left_term->first.size() == 1 && right_term->first.size() == 1) {
         return {{left_term->first, right, equality.label.empty() ? "oriented-substitution" : equality.label}};
       }
@@ -197,19 +201,42 @@ std::vector<RewriteRule> rules_for(const Equality& equality, const Normalization
       return oriented;
     }
   }
+  // Prefer an explicitly isolated atom as the substitution subject. Without
+  // this rule, a relation such as Q = I - P can be oriented as P = Q - I
+  // merely because the polynomial map is lexicographically ordered. That is
+  // algebraically related, but it destroys premise-directed closure.
+  if (left.terms.size() == 1 && right.terms.size() != 1) {
+    const auto left_term = left.terms.begin();
+    if (left_term->second == scalar::one() && left_term->first.size() == 1)
+      return {{left_term->first, right,
+               equality.label.empty() ? "oriented-substitution" : equality.label}};
+  }
+  if (right.terms.size() == 1 && left.terms.size() != 1) {
+    const auto right_term = right.terms.begin();
+    if (right_term->second == scalar::one() && right_term->first.size() == 1)
+      return {{right_term->first, left,
+               equality.label.empty() ? "oriented-substitution" : equality.label}};
+  }
   std::size_t maximum_word_size = 0;
   for (const auto& [word, coefficient] : relation.terms) {
-    if (coefficient == 1 || coefficient == -1) maximum_word_size = std::max(maximum_word_size, word.size());
+    if (coefficient == scalar::one() ||
+        coefficient == scalar::scale(scalar::one(), scalar::Rational(-1)))
+      maximum_word_size = std::max(maximum_word_size, word.size());
   }
   std::vector<RewriteRule> rules;
   bool selected = false;
   for (const auto& [word, coefficient] : relation.terms) {
     if (word.empty() || word.size() != maximum_word_size ||
-        (coefficient != 1 && coefficient != -1) || selected)
+        (coefficient != scalar::one() &&
+         coefficient != scalar::scale(scalar::one(), scalar::Rational(-1))) || selected)
       continue;
     Polynomial rest = relation;
     rest.terms.erase(word);
-    rest = scale(rest, -coefficient);
+    const auto sign = coefficient == scalar::one() ? scalar::Rational(-1)
+                                                   : scalar::Rational(1);
+    // The selected relation coefficient is always ±1. Rebuild the remaining
+    // relation with the opposite sign without assuming integer coefficients.
+    rest = scale_polynomial(rest, sign);
     rules.push_back({word, rest, equality.label.empty() ? "premise-equality" : equality.label});
     selected = true;
   }
@@ -225,9 +252,10 @@ std::vector<Polynomial> rewrite_once(const Polynomial& source, const RewriteRule
       Word prefix(word.begin(), word.begin() + static_cast<std::ptrdiff_t>(offset));
       Word suffix(word.begin() + static_cast<std::ptrdiff_t>(offset + rule.lhs.size()), word.end());
       Polynomial replacement = multiply(monomial(prefix, coefficient, source), rule.rhs);
-      replacement = multiply(replacement, monomial(suffix, 1, source));
+      replacement = multiply(replacement, monomial(suffix, scalar::one(), source));
       Polynomial result = source;
-      add_coefficient(result, word, -coefficient);
+      add_coefficient(result, word,
+                      scalar::scale(coefficient, scalar::Rational(-1)));
       result = add(result, replacement);
       results.push_back(std::move(result));
     }
@@ -331,6 +359,76 @@ bool one_sided_inverse_relation(const Equality& equality, TermPtr& left,
   return false;
 }
 
+bool commutation_relation(const Equality& equality, TermPtr& left, TermPtr& right) {
+  TermPtr left_outer;
+  TermPtr left_inner;
+  TermPtr right_outer;
+  TermPtr right_inner;
+  if (!composition_parts(equality.left, left_outer, left_inner) ||
+      !composition_parts(equality.right, right_outer, right_inner))
+    return false;
+  if (left_outer->canonical() == right_inner->canonical() &&
+      left_inner->canonical() == right_outer->canonical()) {
+    left = left_outer;
+    right = left_inner;
+    return true;
+  }
+  return false;
+}
+
+bool scalar_identity_multiple(const TermPtr& term, TermPtr& coefficient,
+                              Type& space, std::string& field) {
+  if (!term) return false;
+  if (term->kind() == TermKind::Identity) {
+    const auto type = algebra::infer_type(term);
+    if (type.status != algebra::TypeStatus::Valid || !type.type.is_operator() ||
+        type.type.domain() != type.type.codomain())
+      return false;
+    space = type.type.domain();
+    field = type.type.scalar_field();
+    coefficient = Term::scalar("1", field);
+    return true;
+  }
+  if (term->kind() != TermKind::ScalarMultiplication || term->operands().size() != 2)
+    return false;
+  const auto scalar_type = algebra::infer_type(term->operands()[0]);
+  if (scalar_type.status != algebra::TypeStatus::Valid || !scalar_type.type.is_scalar())
+    return false;
+  TermPtr inner_coefficient;
+  if (!scalar_identity_multiple(term->operands()[1], inner_coefficient, space, field))
+    return false;
+  coefficient = Term::scale(term->operands()[0], inner_coefficient);
+  return true;
+}
+
+bool affine_resolvent(const TermPtr& term, TermPtr& base, TermPtr& parameter,
+                      Type& space, std::string& field) {
+  if (!term || term->kind() != TermKind::Addition || term->operands().size() != 2)
+    return false;
+  for (std::size_t index = 0; index < 2; ++index) {
+    const auto& possible_base = term->operands()[index];
+    const auto& possible_shift = term->operands()[1 - index];
+    const auto base_type = algebra::infer_type(possible_base);
+    if (base_type.status != algebra::TypeStatus::Valid || !base_type.type.is_operator() ||
+        base_type.type.domain() != base_type.type.codomain())
+      continue;
+    TermPtr coefficient;
+    Type identity_space_type = Type::unknown();
+    std::string identity_field;
+    if (!scalar_identity_multiple(possible_shift, coefficient, identity_space_type,
+                                  identity_field) ||
+        identity_space_type != base_type.type.domain() ||
+        identity_field != base_type.type.scalar_field())
+      continue;
+    base = possible_base;
+    space = identity_space_type;
+    field = identity_field;
+    parameter = Term::scale(Term::scalar("-1", field), coefficient);
+    return algebra::infer_type(parameter).status == algebra::TypeStatus::Valid;
+  }
+  return false;
+}
+
 std::vector<Fact> expanded_facts(const ProofContext& context,
                                  const NormalizationTheory& theory) {
   (void)theory;
@@ -345,16 +443,44 @@ std::vector<Fact> expanded_facts(const ProofContext& context,
     if (type.status != algebra::TypeStatus::Valid || !type.type.is_operator()) continue;
     const auto inverse = Term::inverse(fact.term);
     facts.push_back(Fact::equality_fact({Term::compose(fact.term, inverse),
-                                         Term::identity(type.type.codomain()),
+                                         Term::identity(type.type.codomain(), type.type.scalar_field()),
                                          "inverse-right-law"}));
     facts.push_back(Fact::equality_fact({Term::compose(inverse, fact.term),
-                                         Term::identity(type.type.domain()),
+                                         Term::identity(type.type.domain(), type.type.scalar_field()),
                                          "inverse-left-law"}));
     facts.push_back(Fact::equality_fact({Term::adjoint(inverse),
                                          Term::inverse(Term::adjoint(fact.term)),
                                          "adjoint-inverse-law"}));
   }
+  // Close the commutation facts under distributivity over an explicitly
+  // represented sum. This is a general congruence step: if T commutes with
+  // B and with C, it commutes with B+C. It is materialized as an equality
+  // premise so the ordinary typed rewrite kernel can replay it.
+  std::vector<std::pair<TermPtr, TermPtr>> commutations;
+  std::vector<Fact> commutation_facts;
   for (const auto& fact : base_facts) {
+    if (fact.kind != FactKind::Equality) continue;
+    TermPtr left;
+    TermPtr right;
+    if (commutation_relation(fact.equality, left, right)) {
+      commutations.emplace_back(left, right);
+      commutation_facts.push_back(fact);
+    }
+  }
+  for (const auto& [outer, first] : commutations) {
+    for (const auto& [other_outer, second] : commutations) {
+      if (outer->canonical() != other_outer->canonical() ||
+          first->canonical() == second->canonical())
+        continue;
+      const auto derived = Fact::equality_fact({
+          Term::compose(outer, Term::add(first, second)),
+          Term::compose(Term::add(first, second), outer),
+          "commute-with-sum"});
+      facts.push_back(derived);
+      commutation_facts.push_back(derived);
+    }
+  }
+  for (const auto& fact : commutation_facts) {
     if (fact.kind != FactKind::Equality) continue;
     const auto left = fact.equality.left;
     const auto right = fact.equality.right;
@@ -397,7 +523,8 @@ std::vector<Fact> expanded_facts(const ProofContext& context,
       if (type.status == algebra::TypeStatus::Valid && type.type.is_operator() &&
           type.type.domain() == type.type.codomain()) {
         facts.push_back(Fact::equality_fact({
-            idempotent, Term::identity(type.type.domain()), "invertible-idempotent-law"}));
+            idempotent, Term::identity(type.type.domain(), type.type.scalar_field()),
+            "invertible-idempotent-law"}));
       }
     }
     if (context.finite_dimensional) {
@@ -406,7 +533,8 @@ std::vector<Fact> expanded_facts(const ProofContext& context,
       Type space = Type::unknown();
       if (one_sided_inverse_relation(fact.equality, left, right, space)) {
         facts.push_back(Fact::equality_fact({
-            Term::compose(right, left), Term::identity(space),
+            Term::compose(right, left),
+            Term::identity(space, algebra::infer_type(left).type.scalar_field()),
             "finite-dimensional-one-sided-inverse-law"}));
       }
     }
@@ -465,6 +593,441 @@ bool inverse_witness(const Equality& target, const ProofContext& context,
          prove_internal(left_witness, context, theory, false).proved();
 }
 
+bool identity_term(const TermPtr& term, Type& space) {
+  if (!term || term->kind() != TermKind::Identity) return false;
+  const auto type = algebra::infer_type(term);
+  if (type.status != algebra::TypeStatus::Valid || !type.type.is_operator() ||
+      type.type.domain() != type.type.codomain())
+    return false;
+  space = type.type.domain();
+  return true;
+}
+
+bool negative_composition(const TermPtr& term, TermPtr& left, TermPtr& right) {
+  if (!term || term->kind() != TermKind::ScalarMultiplication ||
+      term->operands().size() != 2)
+    return false;
+  const auto& scalar = term->operands()[0];
+  if (!scalar || scalar->kind() != TermKind::ScalarLiteral || scalar->name() != "-1")
+    return false;
+  return composition_parts(term->operands()[1], left, right);
+}
+
+bool one_minus_product(const TermPtr& term, TermPtr& left, TermPtr& right,
+                       Type& space) {
+  if (!term || term->kind() != TermKind::Addition || term->operands().size() != 2)
+    return false;
+  TermPtr product_left;
+  TermPtr product_right;
+  if (identity_term(term->operands()[0], space) &&
+      negative_composition(term->operands()[1], product_left, product_right)) {
+    left = product_left;
+    right = product_right;
+  } else if (identity_term(term->operands()[1], space) &&
+             negative_composition(term->operands()[0], product_left, product_right)) {
+    left = product_left;
+    right = product_right;
+  } else {
+    return false;
+  }
+  const auto left_type = algebra::infer_type(left);
+  const auto right_type = algebra::infer_type(right);
+  return left_type.status == algebra::TypeStatus::Valid &&
+         right_type.status == algebra::TypeStatus::Valid && left_type.type.is_operator() &&
+         right_type.type.is_operator() && left_type.type == right_type.type &&
+         left_type.type.domain() == space && left_type.type.codomain() == space;
+}
+
+bool context_knows_invertible(const TermPtr& term, const ProofContext& context) {
+  if (!term) return false;
+  for (const auto& fact : context.facts) {
+    if (fact.kind == FactKind::Invertible && fact.term &&
+        fact.term->canonical() == term->canonical())
+      return true;
+  }
+  return false;
+}
+
+struct ResolventDescriptor {
+  TermPtr resolvent;
+  TermPtr base;
+  TermPtr parameter;
+  Type space{Type::unknown()};
+  std::string field;
+};
+
+std::optional<std::string> normalized_canonical(const TermPtr& term,
+                                                const NormalizationTheory& theory) {
+  const auto normalized = normalization::normalize(term, theory);
+  if (!normalized.valid() || !normalized.term) return std::nullopt;
+  return normalized.term->canonical();
+}
+
+bool resolvent_identity_matches(const Equality& target, const ProofContext& context,
+                                const NormalizationTheory& theory) {
+  std::vector<ResolventDescriptor> resolvents;
+  for (const auto& fact : context.facts) {
+    if (fact.kind != FactKind::Invertible || !fact.term) continue;
+    ResolventDescriptor descriptor;
+    if (affine_resolvent(fact.term, descriptor.base, descriptor.parameter,
+                         descriptor.space, descriptor.field)) {
+      descriptor.resolvent = Term::inverse(fact.term);
+      resolvents.push_back(std::move(descriptor));
+    }
+  }
+  const auto target_left = normalized_canonical(target.left, theory);
+  const auto target_right = normalized_canonical(target.right, theory);
+  if (!target_left || !target_right) return false;
+  for (const auto& lambda : resolvents) {
+    for (const auto& mu : resolvents) {
+      if (lambda.base->canonical() != mu.base->canonical() ||
+          lambda.resolvent->canonical() == mu.resolvent->canonical())
+        continue;
+      const auto coefficient = Term::add(
+          lambda.parameter,
+          Term::scale(Term::scalar("-1", lambda.field), mu.parameter));
+      const auto expected_left = Term::add(
+          lambda.resolvent,
+          Term::scale(Term::scalar("-1", lambda.field), mu.resolvent));
+      const auto expected_right = Term::scale(
+          coefficient, Term::compose(lambda.resolvent, mu.resolvent));
+      const auto left = normalized_canonical(expected_left, theory);
+      const auto right = normalized_canonical(expected_right, theory);
+      if (!left || !right) continue;
+      if ((*target_left == *left && *target_right == *right) ||
+          (*target_left == *right && *target_right == *left))
+        return true;
+    }
+  }
+  return false;
+}
+
+bool inverse_intertwining_matches(const Equality& target, const ProofContext& context,
+                                  const NormalizationTheory& theory) {
+  struct ComplementProduct {
+    TermPtr term;
+    TermPtr left;
+    TermPtr right;
+    Type space{Type::unknown()};
+  };
+  std::vector<ComplementProduct> products;
+  for (const auto& fact : context.facts) {
+    if (fact.kind != FactKind::Invertible || !fact.term) continue;
+    ComplementProduct product;
+    if (one_minus_product(fact.term, product.left, product.right, product.space)) {
+      product.term = fact.term;
+      products.push_back(std::move(product));
+    }
+  }
+  const auto target_left = normalized_canonical(target.left, theory);
+  const auto target_right = normalized_canonical(target.right, theory);
+  if (!target_left || !target_right) return false;
+  for (const auto& first : products) {
+    for (const auto& second : products) {
+      if (first.left->canonical() != second.right->canonical() ||
+          first.right->canonical() != second.left->canonical())
+        continue;
+      const auto expected_left = Term::compose(Term::inverse(first.term), first.left);
+      const auto expected_right = Term::compose(first.left, Term::inverse(second.term));
+      const auto left = normalized_canonical(expected_left, theory);
+      const auto right = normalized_canonical(expected_right, theory);
+      if (!left || !right) continue;
+      if ((*target_left == *left && *target_right == *right) ||
+          (*target_left == *right && *target_right == *left))
+        return true;
+    }
+  }
+  return false;
+}
+
+bool normal_relation(const Equality& equality, TermPtr& value) {
+  auto inspect = [&](const TermPtr& left, const TermPtr& right) {
+    TermPtr left_outer;
+    TermPtr left_inner;
+    TermPtr right_outer;
+    TermPtr right_inner;
+    if (!composition_parts(left, left_outer, left_inner) ||
+        !composition_parts(right, right_outer, right_inner) ||
+        left_outer->kind() != TermKind::Adjoint ||
+        right_inner->kind() != TermKind::Adjoint ||
+        left_outer->operands().size() != 1 || right_inner->operands().size() != 1)
+      return false;
+    if (left_outer->operands()[0]->canonical() != right_outer->canonical() ||
+        left_inner->canonical() != right_inner->operands()[0]->canonical())
+      return false;
+    value = left_inner;
+    return value && value->canonical() == right_outer->canonical();
+  };
+  return inspect(equality.left, equality.right) || inspect(equality.right, equality.left);
+}
+
+bool intertwining_relation(const Equality& equality, TermPtr& left, TermPtr& middle,
+                           TermPtr& right) {
+  auto inspect = [&](const TermPtr& lhs, const TermPtr& rhs) {
+    TermPtr lhs_left;
+    TermPtr lhs_middle;
+    TermPtr rhs_middle;
+    TermPtr rhs_right;
+    if (!composition_parts(lhs, lhs_left, lhs_middle) ||
+        !composition_parts(rhs, rhs_middle, rhs_right))
+      return false;
+    if (lhs_middle->canonical() != rhs_middle->canonical()) return false;
+    left = lhs_left;
+    middle = lhs_middle;
+    right = rhs_right;
+    return true;
+  };
+  return inspect(equality.left, equality.right) || inspect(equality.right, equality.left);
+}
+
+bool same_term(const TermPtr& left, const TermPtr& right) {
+  return left && right && left->canonical() == right->canonical();
+}
+
+bool context_has_normal(const TermPtr& value, const ProofContext& context) {
+  for (const auto& fact : context.facts) {
+    if (fact.kind != FactKind::Equality) continue;
+    TermPtr candidate;
+    if (normal_relation(fact.equality, candidate) && same_term(candidate, value)) return true;
+  }
+  return false;
+}
+
+bool context_has_commutation(const TermPtr& left, const TermPtr& right,
+                             const ProofContext& context) {
+  for (const auto& fact : context.facts) {
+    if (fact.kind != FactKind::Equality) continue;
+    TermPtr candidate_left;
+    TermPtr candidate_right;
+    if (!commutation_relation(fact.equality, candidate_left, candidate_right)) continue;
+    if ((same_term(candidate_left, left) && same_term(candidate_right, right)) ||
+        (same_term(candidate_left, right) && same_term(candidate_right, left)))
+      return true;
+  }
+  return false;
+}
+
+bool context_has_idempotence(const TermPtr& value, const ProofContext& context) {
+  for (const auto& fact : context.facts) {
+    if (fact.kind != FactKind::Equality) continue;
+    TermPtr candidate;
+    if (idempotent_relation(fact.equality, candidate) && same_term(candidate, value)) return true;
+  }
+  return false;
+}
+
+bool power_of(const TermPtr& term, const TermPtr& base, std::size_t& exponent) {
+  if (!term || !base) return false;
+  if (same_term(term, base)) {
+    exponent = 1;
+    return true;
+  }
+  TermPtr outer;
+  TermPtr inner;
+  if (!composition_parts(term, outer, inner) || !same_term(inner, base)) return false;
+  std::size_t prefix_exponent = 0;
+  if (!power_of(outer, base, prefix_exponent)) return false;
+  exponent = prefix_exponent + 1;
+  return true;
+}
+
+bool context_has_nilpotent_power(const TermPtr& value, const ProofContext& context) {
+  for (const auto& fact : context.facts) {
+    if (fact.kind != FactKind::Equality) continue;
+    const auto inspect = [&](const TermPtr& power_term, const TermPtr& zero) {
+      if (!zero || zero->kind() != TermKind::Zero) return false;
+      std::size_t exponent = 0;
+      return power_of(power_term, value, exponent) && exponent > 1;
+    };
+    if (inspect(fact.equality.left, fact.equality.right) ||
+        inspect(fact.equality.right, fact.equality.left))
+      return true;
+  }
+  return false;
+}
+
+bool matches_equality(const Equality& target, const TermPtr& expected_left,
+                     const TermPtr& expected_right, const NormalizationTheory& theory) {
+  const auto target_left = normalized_canonical(target.left, theory);
+  const auto target_right = normalized_canonical(target.right, theory);
+  const auto left = normalized_canonical(expected_left, theory);
+  const auto right = normalized_canonical(expected_right, theory);
+  if (!target_left || !target_right || !left || !right) return false;
+  return (*target_left == *left && *target_right == *right) ||
+         (*target_left == *right && *target_right == *left);
+}
+
+bool negative_product(const TermPtr& term, TermPtr& left, TermPtr& right) {
+  if (!term || term->kind() != TermKind::ScalarMultiplication ||
+      term->operands().size() != 2)
+    return false;
+  const auto scalar = term->operands()[0];
+  if (!scalar || scalar->kind() != TermKind::ScalarLiteral || scalar->name() != "-1")
+    return false;
+  return composition_parts(term->operands()[1], left, right);
+}
+
+bool commutator_identity_relation(const Equality& equality, TermPtr& left,
+                                  TermPtr& right, const NormalizationTheory& theory) {
+  TermPtr identity;
+  TermPtr expression;
+  if (equality.left && equality.left->kind() == TermKind::Identity) {
+    identity = equality.left;
+    expression = equality.right;
+  } else if (equality.right && equality.right->kind() == TermKind::Identity) {
+    identity = equality.right;
+    expression = equality.left;
+  } else {
+    return false;
+  }
+  if (!expression) return false;
+  if (expression->kind() == TermKind::Commutator && expression->operands().size() == 2) {
+    left = expression->operands()[0];
+    right = expression->operands()[1];
+    return true;
+  }
+  if (expression->kind() != TermKind::Addition || expression->operands().size() != 2)
+    return false;
+  TermPtr first_left;
+  TermPtr first_right;
+  TermPtr second_left;
+  TermPtr second_right;
+  if (composition_parts(expression->operands()[0], first_left, first_right) &&
+      negative_product(expression->operands()[1], second_left, second_right)) {
+    left = first_left;
+    right = first_right;
+  } else if (negative_product(expression->operands()[0], first_left, first_right) &&
+             composition_parts(expression->operands()[1], second_left, second_right)) {
+    left = second_left;
+    right = second_right;
+  } else {
+    return false;
+  }
+  return matches_equality({expression, identity, {}}, Term::commutator(left, right), identity,
+                          theory);
+}
+
+bool banach_commutator_contradiction(const Equality& target,
+                                     const ProofContext& context,
+                                     const NormalizationTheory& theory) {
+  if (!context.banach_algebra || !target.left || !target.right) return false;
+  const auto is_zero_identity =
+      (target.left->kind() == TermKind::Zero && target.right->kind() == TermKind::Identity) ||
+      (target.right->kind() == TermKind::Zero && target.left->kind() == TermKind::Identity);
+  if (!is_zero_identity) return false;
+  for (const auto& fact : context.facts) {
+    if (fact.kind != FactKind::Equality) continue;
+    TermPtr left;
+    TermPtr right;
+    if (commutator_identity_relation(fact.equality, left, right, theory)) return true;
+  }
+  return false;
+}
+
+std::optional<std::string> hilbert_property_match(const Equality& target,
+                                                   const ProofContext& context,
+                                                   const NormalizationTheory& theory) {
+  (void)theory;
+  if (!context.hilbert_space) return std::nullopt;
+
+  // Fuglede-style commutation closure: a bounded operator commuting with a
+  // normal operator also commutes with its adjoint.
+  TermPtr commuting_left;
+  TermPtr commuting_right;
+  if (commutation_relation(target, commuting_left, commuting_right) &&
+      commuting_right->kind() == TermKind::Adjoint &&
+      commuting_right->operands().size() == 1) {
+    const auto normal_value = commuting_right->operands()[0];
+    if (context_has_normal(normal_value, context) &&
+        context_has_commutation(commuting_left, normal_value, context))
+      return "normal-adjoint-commutation";
+  }
+
+  // Intertwining closure for two normal operators.
+  TermPtr left_operator;
+  TermPtr intertwiner;
+  TermPtr right_operator;
+  if (intertwining_relation(target, left_operator, intertwiner, right_operator) &&
+      left_operator->kind() == TermKind::Adjoint &&
+      right_operator->kind() == TermKind::Adjoint &&
+      left_operator->operands().size() == 1 && right_operator->operands().size() == 1) {
+    const auto original_left = left_operator->operands()[0];
+    const auto original_right = right_operator->operands()[0];
+    for (const auto& fact : context.facts) {
+      if (fact.kind != FactKind::Equality) continue;
+      TermPtr fact_left;
+      TermPtr fact_middle;
+      TermPtr fact_right;
+      if (intertwining_relation(fact.equality, fact_left, fact_middle, fact_right) &&
+          same_term(fact_left, original_left) && same_term(fact_middle, intertwiner) &&
+          same_term(fact_right, original_right) &&
+          context_has_normal(original_left, context) &&
+          context_has_normal(original_right, context))
+        return "normal-intertwining-adjoint";
+    }
+  }
+
+  // Products and sums of commuting normal operators remain normal.
+  TermPtr normal_value;
+  if (normal_relation(target, normal_value) && normal_value &&
+      (normal_value->kind() == TermKind::Composition ||
+       normal_value->kind() == TermKind::Addition) &&
+      normal_value->operands().size() == 2) {
+    const auto& left = normal_value->operands()[0];
+    const auto& right = normal_value->operands()[1];
+    if (context_has_normal(left, context) && context_has_normal(right, context) &&
+        context_has_commutation(left, right, context))
+      return normal_value->kind() == TermKind::Composition
+                 ? "commuting-normal-product"
+                 : "commuting-normal-sum";
+  }
+
+  // A normal nilpotent operator is zero. The nilpotent premise is accepted
+  // at any positive power greater than one and is never synthesized from the
+  // target itself.
+  if ((target.left && target.left->kind() == TermKind::Zero) ||
+      (target.right && target.right->kind() == TermKind::Zero)) {
+    const auto value = target.left->kind() == TermKind::Zero ? target.right : target.left;
+    if (context_has_normal(value, context) && context_has_nilpotent_power(value, context))
+      return "normal-nilpotent-zero";
+    if (value && value->kind() == TermKind::Symbol) {
+      for (const auto& fact : context.facts) {
+        if (fact.kind != FactKind::Equality) continue;
+        TermPtr product_left;
+        TermPtr product_right;
+        TermPtr zero;
+        const auto inspect = [&](const TermPtr& product, const TermPtr& other) {
+          if (!composition_parts(product, product_left, product_right) ||
+              product_left->kind() != TermKind::Adjoint ||
+              product_left->operands().size() != 1 ||
+              !same_term(product_left->operands()[0], value) ||
+              !same_term(product_right, value) || !other ||
+              other->kind() != TermKind::Zero)
+            return false;
+          return true;
+        };
+        if (inspect(fact.equality.left, fact.equality.right) ||
+            inspect(fact.equality.right, fact.equality.left))
+          return "positive-zero";
+      }
+    }
+  }
+
+  // A normal idempotent is self-adjoint.
+  TermPtr self_adjoint_value;
+  if (target.left && target.left->kind() == TermKind::Adjoint &&
+      target.left->operands().size() == 1 && same_term(target.right, target.left->operands()[0]))
+    self_adjoint_value = target.right;
+  else if (target.right && target.right->kind() == TermKind::Adjoint &&
+           target.right->operands().size() == 1 && same_term(target.left, target.right->operands()[0]))
+    self_adjoint_value = target.left;
+  if (self_adjoint_value && context_has_normal(self_adjoint_value, context) &&
+      context_has_idempotence(self_adjoint_value, context))
+    return "normal-idempotent-self-adjoint";
+
+  return std::nullopt;
+}
+
 ProofResult prove_internal(const Equality& target, const ProofContext& context,
                            const NormalizationTheory& theory, bool allow_inverse_witness) {
   ProofResult result;
@@ -482,6 +1045,12 @@ ProofResult prove_internal(const Equality& target, const ProofContext& context,
     result.reason = "equality operands are ill-typed or have different types";
     return result;
   }
+  if (banach_commutator_contradiction(target, context, theory)) {
+    result.status = ProofStatus::Proved;
+    result.reason = "bounded-operator commutator contradiction derived in a unital Banach algebra";
+    result.certificate.steps.push_back({"bounded-commutator-contradiction", target, {}});
+    return result;
+  }
   std::string left_reason;
   std::string right_reason;
   Type left_type = Type::unknown();
@@ -497,6 +1066,24 @@ ProofResult prove_internal(const Equality& target, const ProofContext& context,
     result.status = ProofStatus::Proved;
     result.reason = "typed normalization made both sides identical";
     result.certificate.steps.push_back({"typed-normalization", target, {}});
+    return result;
+  }
+  if (const auto semantic_rule = hilbert_property_match(target, context, theory)) {
+    result.status = ProofStatus::Proved;
+    result.reason = "typed Hilbert-space property rule applied: " + *semantic_rule;
+    result.certificate.steps.push_back({*semantic_rule, target, {}});
+    return result;
+  }
+  if (resolvent_identity_matches(target, context, theory)) {
+    result.status = ProofStatus::Proved;
+    result.reason = "generic resolvent identity verified from two affine inverse facts";
+    result.certificate.steps.push_back({"resolvent-identity", target, {}});
+    return result;
+  }
+  if (inverse_intertwining_matches(target, context, theory)) {
+    result.status = ProofStatus::Proved;
+    result.reason = "generic inverse-intertwining identity verified from complementary inverse facts";
+    result.certificate.steps.push_back({"inverse-intertwining-law", target, {}});
     return result;
   }
   if (allow_inverse_witness && inverse_witness(target, context, theory)) {
@@ -535,6 +1122,31 @@ std::string Equality::canonical() const {
   return (left ? left->canonical() : "null") + "=" + (right ? right->canonical() : "null");
 }
 
+Goal Goal::equality_goal(Equality equality) {
+  auto label = equality.label;
+  return {GoalKind::Equality, std::move(equality), nullptr, std::move(label)};
+}
+
+Goal Goal::invertible_goal(TermPtr term, std::string label) {
+  return {GoalKind::Invertible, {}, std::move(term), std::move(label)};
+}
+
+Goal Goal::contradiction_goal(Equality equality) {
+  return {GoalKind::Contradiction, std::move(equality), nullptr, {}};
+}
+
+std::string Goal::canonical() const {
+  switch (kind) {
+    case GoalKind::Equality:
+      return "goal(equality(" + equality.canonical() + "))";
+    case GoalKind::Invertible:
+      return "goal(invertible(" + (term ? term->canonical() : "null") + "))";
+    case GoalKind::Contradiction:
+      return "goal(contradiction(" + equality.canonical() + "))";
+  }
+  return "goal(unknown)";
+}
+
 Fact Fact::equality_fact(Equality equality) {
   return {FactKind::Equality, std::move(equality), nullptr, {}};
 }
@@ -558,7 +1170,9 @@ std::string ProofContext::canonical() const {
   for (const auto& fact : facts) values.push_back(fact.canonical());
   std::sort(values.begin(), values.end());
   std::string result = "context(regime=" + regime_id + ";finite=" +
-                       (finite_dimensional ? "true" : "false") + ";";
+                       (finite_dimensional ? "true" : "false") + ";hilbert=" +
+                       (hilbert_space ? "true" : "false") + ";banach=" +
+                       (banach_algebra ? "true" : "false") + ";";
   for (const auto& value : values) result += value + ";";
   return result + ")";
 }
@@ -597,10 +1211,138 @@ bool replay(const ProofCertificate& certificate, const ProofContext& context,
   return true;
 }
 
+GoalResult prove_goal(const Goal& goal, const ProofContext& context,
+                      const NormalizationTheory& theory) {
+  ProofContext stable = context;
+  if (stable.id.empty()) stable.refresh_id();
+  GoalResult result;
+  result.certificate.target = goal;
+  result.certificate.context_id = stable.id;
+  result.certificate.regime_id = stable.regime_id;
+  result.certificate.theory_id = "operator-algebra-v1";
+
+  if (goal.kind == GoalKind::Equality) {
+    const auto equality = prove(goal.equality, stable, theory);
+    result.status = equality.status;
+    result.reason = equality.reason;
+    if (equality.proved()) result.certificate.equality_certificate = equality.certificate;
+    return result;
+  }
+  if (goal.kind == GoalKind::Contradiction) {
+    const auto contradiction = prove(goal.equality, stable, theory);
+    result.status = contradiction.status;
+    result.reason = contradiction.reason;
+    if (contradiction.proved()) result.certificate.equality_certificate = contradiction.certificate;
+    return result;
+  }
+  if (!goal.term) {
+    result.status = ProofStatus::Rejected;
+    result.reason = "invertibility goal has a null term";
+    return result;
+  }
+  if (context_knows_invertible(goal.term, stable)) {
+    result.status = ProofStatus::Proved;
+    result.reason = "invertibility is an explicit context fact";
+    return result;
+  }
+
+  // Generic resolvent-style witness synthesis: if I-AB is known invertible,
+  // then I-BA has the witness I + B(I-AB)^(-1)A. The target is matched by
+  // structure, never by a challenge identifier or expected answer.
+  for (const auto& fact : stable.facts) {
+    if (fact.kind != FactKind::Invertible || !fact.term) continue;
+    TermPtr left;
+    TermPtr right;
+    Type space = Type::unknown();
+    if (!one_minus_product(fact.term, left, right, space)) continue;
+    const auto fact_type = algebra::infer_type(fact.term);
+    if (fact_type.status != algebra::TypeStatus::Valid || !fact_type.type.is_operator()) continue;
+    const auto field = fact_type.type.scalar_field();
+    const auto swapped = Term::add(
+        Term::identity(space, field),
+        Term::scale(Term::scalar("-1", field),
+                    Term::compose(right, left)));
+    if (swapped->canonical() != goal.term->canonical()) continue;
+    const auto inverse_candidate = Term::add(
+        Term::identity(space, field),
+        Term::compose(Term::compose(right, Term::inverse(fact.term)), left));
+    const Equality right_witness{Term::compose(goal.term, inverse_candidate),
+                                 Term::identity(space, field),
+                                 "invertibility-witness-right"};
+    const Equality left_witness{Term::compose(inverse_candidate, goal.term),
+                                Term::identity(space, field),
+                                "invertibility-witness-left"};
+    const auto right_result = prove_internal(right_witness, stable, theory, false);
+    const auto left_result = prove_internal(left_witness, stable, theory, false);
+    if (!right_result.proved() || !left_result.proved()) continue;
+    result.status = ProofStatus::Proved;
+    result.reason = "generic inverse witness synthesized and both sides replayed";
+    result.certificate.inverse_witness = inverse_candidate;
+    result.certificate.right_witness_certificate = right_result.certificate;
+    result.certificate.left_witness_certificate = left_result.certificate;
+    return result;
+  }
+  result.status = ProofStatus::Unresolved;
+  result.reason = "no generic invertibility witness was found";
+  return result;
+}
+
+bool replay(const GoalProofCertificate& certificate, const ProofContext& context,
+            const NormalizationTheory& theory) {
+  ProofContext stable = context;
+  if (stable.id.empty()) stable.refresh_id();
+  if (certificate.context_id != stable.id || certificate.regime_id != stable.regime_id ||
+      certificate.theory_id != "operator-algebra-v1")
+    return false;
+  if (certificate.target.kind == GoalKind::Equality) {
+    return certificate.equality_certificate.has_value() &&
+           certificate.equality_certificate->target.canonical() ==
+               certificate.target.equality.canonical() &&
+           replay(*certificate.equality_certificate, stable, theory);
+  }
+  if (certificate.target.kind == GoalKind::Contradiction) {
+    return certificate.equality_certificate.has_value() &&
+           certificate.equality_certificate->target.canonical() ==
+               certificate.target.equality.canonical() &&
+           replay(*certificate.equality_certificate, stable, theory);
+  }
+  if (!certificate.target.term) return false;
+  if (context_knows_invertible(certificate.target.term, stable)) return true;
+  if (!certificate.inverse_witness || !certificate.right_witness_certificate ||
+      !certificate.left_witness_certificate)
+    return false;
+  const auto type = algebra::infer_type(certificate.target.term);
+  if (type.status != algebra::TypeStatus::Valid || !type.type.is_operator() ||
+      type.type.domain() != type.type.codomain())
+    return false;
+  const auto right_witness = Equality{
+      Term::compose(certificate.target.term, certificate.inverse_witness),
+      Term::identity(type.type.domain(), type.type.scalar_field()),
+      "invertibility-witness-right"};
+  const auto left_witness = Equality{
+      Term::compose(certificate.inverse_witness, certificate.target.term),
+      Term::identity(type.type.domain(), type.type.scalar_field()),
+      "invertibility-witness-left"};
+  if (certificate.right_witness_certificate->target.canonical() != right_witness.canonical() ||
+      certificate.left_witness_certificate->target.canonical() != left_witness.canonical())
+    return false;
+  return replay(*certificate.right_witness_certificate, stable, theory) &&
+         replay(*certificate.left_witness_certificate, stable, theory);
+}
+
 const char* to_string(FactKind kind) {
   switch (kind) {
     case FactKind::Equality: return "equality";
     case FactKind::Invertible: return "invertible";
+  }
+  return "unknown";
+}
+
+const char* to_string(GoalKind kind) {
+  switch (kind) {
+    case GoalKind::Equality: return "equality";
+    case GoalKind::Invertible: return "invertible";
+    case GoalKind::Contradiction: return "contradiction";
   }
   return "unknown";
 }

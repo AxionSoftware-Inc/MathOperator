@@ -63,10 +63,29 @@ void test_commutator_expansion_and_disabled_law() {
   assert(!disabled_result.changed());
 }
 
+void test_rational_scalars_and_field_preservation() {
+  const auto h = Type::space("H");
+  const auto field = std::string("C");
+  const auto operator_type = Type::operator_type(h, h, field);
+  const auto a = Term::symbol("A", operator_type);
+  const auto half = Term::scalar("1/2", field);
+  const auto doubled = Term::add(Term::scale(half, a), Term::scale(half, a));
+  const auto result = normalize(doubled);
+  assert(result.valid());
+  assert(result.type == operator_type);
+  expect_same(result.term, a);
+
+  const auto identity_result = normalize(Term::identity(h, field));
+  assert(identity_result.valid());
+  assert(identity_result.type == Term::identity(h, field)->declared_type());
+  expect_same(identity_result.term, Term::identity(h, field));
+}
+
 }  // namespace
 
 int main() {
   test_typed_distributive_normalization();
   test_neutral_elements_and_adjoint_reversal();
   test_commutator_expansion_and_disabled_law();
+  test_rational_scalars_and_field_preservation();
 }

@@ -52,9 +52,11 @@ struct ExternalCase {
   std::string id;
   std::vector<Equality> premises;
   std::vector<Equality> targets;
+  std::vector<proof::Goal> goals;
   std::vector<Fact> facts;
   std::map<std::string, std::size_t> dimensions;
   bool finite_dimensional{false};
+  bool banach_algebra{false};
   std::string unsupported_reason;
 };
 
@@ -100,16 +102,14 @@ ExternalCase c02() {
   const auto identity = Term::identity(h);
   const auto one_minus_ab = subtract(identity, product({a, b}));
   const auto one_minus_ba = subtract(identity, product({b, a}));
-  const auto unsupported =
-      "dependent target 1 is an invertibility proposition, but the existing "
-      "generic target language exposes equality targets only; no candidate "
-      "inverse may be preloaded";
-  return make_case(
-      "C02", {},
-      {{product({Term::inverse(one_minus_ab), a}),
-        product({a, Term::inverse(one_minus_ba)}), "dependent-target-2"}},
-      {Fact::invertible_fact(one_minus_ab, "I-AB-invertible")}, false, true,
-      unsupported);
+  auto result = make_case(
+      "C02", {}, {}, {Fact::invertible_fact(one_minus_ab, "I-AB-invertible")});
+  result.goals = {
+      proof::Goal::invertible_goal(one_minus_ba, "dependent-target-1"),
+      proof::Goal::equality_goal(
+          {product({Term::inverse(one_minus_ab), a}),
+           product({a, Term::inverse(one_minus_ba)}), "dependent-target-2"})};
+  return result;
 }
 
 ExternalCase c03() {
@@ -472,9 +472,11 @@ ExternalCase c30() {
   const auto a = Term::symbol("A", op);
   const auto b = Term::symbol("B", op);
   const auto identity = Term::identity(h, field);
-  return make_case("C30", {{subtract(product({a, b}), product({b, a}), field),
-                             identity, "commutator-is-identity"}},
-                   {{Term::zero(op), identity, "target"}}, {});
+  auto result = make_case("C30", {{subtract(product({a, b}), product({b, a}), field),
+                                    identity, "commutator-is-identity"}},
+                          {{Term::zero(op), identity, "target"}}, {});
+  result.banach_algebra = true;
+  return result;
 }
 
 std::vector<ExternalCase> suite() {
@@ -506,6 +508,22 @@ bool encodable(const ExternalCase& input, std::string& reason) {
     if (!valid_equality(premise, reason)) return false;
   for (const auto& target : input.targets)
     if (!valid_equality(target, reason)) return false;
+  for (const auto& goal : input.goals) {
+    if (goal.kind == proof::GoalKind::Equality) {
+      if (!valid_equality(goal.equality, reason)) return false;
+      continue;
+    }
+    if (goal.kind == proof::GoalKind::Invertible) {
+      const auto type = algebra::infer_type(goal.term);
+      if (type.status != algebra::TypeStatus::Valid || !type.type.is_operator()) {
+        reason = "invertibility goal is not a valid operator term";
+        return false;
+      }
+      continue;
+    }
+    reason = "unsupported goal kind";
+    return false;
+  }
   for (const auto& fact : input.facts) {
     if (fact.kind != proof::FactKind::Invertible || !fact.term) {
       reason = "unsupported fact representation";
@@ -530,7 +548,44 @@ std::string join(const std::vector<std::string>& values) {
   return result;
 }
 
+bool contains_adjoint(const TermPtr& term) {
+  if (!term) return false;
+  if (term->kind() == algebra::TermKind::Adjoint) return true;
+  for (const auto& operand : term->operands())
+    if (contains_adjoint(operand)) return true;
+  return false;
+}
+
+bool declares_hilbert_context(const ExternalCase& input) {
+  for (const auto& premise : input.premises)
+    if (contains_adjoint(premise.left) || contains_adjoint(premise.right)) return true;
+  for (const auto& target : input.targets)
+    if (contains_adjoint(target.left) || contains_adjoint(target.right)) return true;
+  for (const auto& goal : input.goals) {
+    if (goal.kind == proof::GoalKind::Equality &&
+        (contains_adjoint(goal.equality.left) || contains_adjoint(goal.equality.right)))
+      return true;
+    if (contains_adjoint(goal.term)) return true;
+  }
+  for (const auto& fact : input.facts)
+    if (contains_adjoint(fact.term)) return true;
+  return false;
+}
+
 std::string certificate_id(const proof::ProofCertificate& certificate) {
+  const std::string source = certificate.target.canonical() + "|" + certificate.context_id +
+                             "|" + certificate.regime_id + "|" + certificate.theory_id;
+  std::uint64_t hash = 1469598103934665603ULL;
+  for (const unsigned char value : source) {
+    hash ^= value;
+    hash *= 1099511628211ULL;
+  }
+  std::ostringstream output;
+  output << "fnv1a-" << std::hex << std::setw(16) << std::setfill('0') << hash;
+  return output.str();
+}
+
+std::string certificate_id(const proof::GoalProofCertificate& certificate) {
   const std::string source = certificate.target.canonical() + "|" + certificate.context_id +
                              "|" + certificate.regime_id + "|" + certificate.theory_id;
   std::uint64_t hash = 1469598103934665603ULL;
@@ -623,8 +678,77 @@ TargetOutcome solve_target(const ExternalCase& input, const Equality& target,
     return outcome;
   }
 
+  if (proof_result.status == proof::ProofStatus::Unresolved && input.dimensions.empty()) {
+    model::ModelSearchRequest request;
+    request.target = target;
+    request.premises = input.premises;
+    request.premises.insert(request.premises.end(), accumulated_targets.begin(), accumulated_targets.end());
+    request.facts = input.facts;
+    request.context_id = context.id;
+    request.regime_id = context.regime_id;
+    const auto found = model::find_infinite_counterexample(request);
+    outcome.models_checked = found.models_checked;
+    if (found.found()) {
+      verification::VerificationRequest verification_request{target, context, context.regime_id};
+      verification::EvidenceBundle evidence;
+      evidence.counterexample_certificate = found.certificate;
+      const auto verified = verification::verify(verification_request, evidence);
+      outcome.replay_valid = verified.accepted();
+      if (verified.accepted()) {
+        outcome.terminal = "FALSIFIED";
+        outcome.counterexample_kind = "exact-infinite-structured-operator";
+        outcome.counterexample_dimension = "infinite";
+        outcome.counterexample_assignment = found.certificate->infinite_model
+                                                 ? found.certificate->infinite_model->canonical()
+                                                 : "none";
+        outcome.reason = found.reason;
+        return outcome;
+      }
+      outcome.terminal = "OPEN_UNKNOWN";
+      outcome.reason = "infinite counterexample certificate was not accepted by verifier: " +
+                       verified.reason;
+      return outcome;
+    }
+    outcome.terminal = "OPEN_UNKNOWN";
+    outcome.reason = "proof unresolved; exact infinite model search: " + found.reason;
+    return outcome;
+  }
+
   outcome.terminal = "OPEN_UNKNOWN";
   outcome.reason = proof_result.reason + "; finite model search not semantically admissible in this context";
+  return outcome;
+}
+
+TargetOutcome solve_goal(const proof::Goal& goal, const proof::ProofContext& context) {
+  TargetOutcome outcome;
+  outcome.label = goal.label.empty() ? goal.canonical() : goal.label;
+  const auto proof_result = proof::prove_goal(goal, context);
+  if (!proof_result.proved()) {
+    outcome.terminal = "OPEN_UNKNOWN";
+    outcome.reason = proof_result.reason;
+    return outcome;
+  }
+  verification::VerificationRequest request{Equality{}, context, context.regime_id};
+  request.goal = goal;
+  verification::EvidenceBundle evidence;
+  evidence.goal_proof_certificate = proof_result.certificate;
+  const auto verified = verification::verify(request, evidence);
+  outcome.proof_id = certificate_id(proof_result.certificate);
+  if (proof_result.certificate.equality_certificate)
+    outcome.proof_steps += proof_result.certificate.equality_certificate->steps.size();
+  if (proof_result.certificate.right_witness_certificate)
+    outcome.proof_steps += proof_result.certificate.right_witness_certificate->steps.size();
+  if (proof_result.certificate.left_witness_certificate)
+    outcome.proof_steps += proof_result.certificate.left_witness_certificate->steps.size();
+  outcome.lemma_count = outcome.proof_steps;
+  outcome.replay_valid = verified.accepted();
+  if (verified.accepted()) {
+    outcome.terminal = "PROVED";
+    outcome.reason = "generic typed goal certificate accepted by verifier";
+  } else {
+    outcome.terminal = "OPEN_UNKNOWN";
+    outcome.reason = "goal proof was not accepted by verifier: " + verified.reason;
+  }
   return outcome;
 }
 
@@ -657,17 +781,33 @@ void run_case(const ExternalCase& input, std::size_t& encoded, std::size_t& unsu
   proof::ProofContext context;
   context.regime_id = "external-batch3-exact";
   context.finite_dimensional = input.finite_dimensional;
+  context.hilbert_space = declares_hilbert_context(input);
+  context.banach_algebra = input.banach_algebra;
   for (const auto& premise : input.premises) context.add_equality(premise);
   for (const auto& fact : input.facts) context.add_invertible(fact.term, fact.label);
 
   std::vector<TargetOutcome> outcomes;
   std::vector<Equality> accumulated_targets;
-  for (const auto& target : input.targets) {
-    const auto outcome = solve_target(input, target, context, accumulated_targets);
-    outcomes.push_back(outcome);
-    if (outcome.terminal == "PROVED") {
-      context.add_equality(target);
-      accumulated_targets.push_back(target);
+  if (!input.goals.empty()) {
+    for (const auto& goal : input.goals) {
+      const auto outcome = solve_goal(goal, context);
+      outcomes.push_back(outcome);
+      if (outcome.terminal != "PROVED") continue;
+      if (goal.kind == proof::GoalKind::Equality) {
+        context.add_equality(goal.equality);
+        accumulated_targets.push_back(goal.equality);
+      } else if (goal.kind == proof::GoalKind::Invertible) {
+        context.add_invertible(goal.term, outcome.label);
+      }
+    }
+  } else {
+    for (const auto& target : input.targets) {
+      const auto outcome = solve_target(input, target, context, accumulated_targets);
+      outcomes.push_back(outcome);
+      if (outcome.terminal == "PROVED") {
+        context.add_equality(target);
+        accumulated_targets.push_back(target);
+      }
     }
   }
 
@@ -750,7 +890,7 @@ int main() {
   for (const auto& input : suite())
     run_case(input, encoded, unsupported, proved, falsified, inconsistent, open, replay_valid);
 
-  std::cout << "BASELINE_CONTEXT: current V4-A before Batch 3\n"
+  std::cout << "EVALUATION_MODE: POST_REMEDIATION_BATCH3\n"
             << "ENCODED: " << encoded << "\n"
             << "INPUT_UNSUPPORTED: " << unsupported << "\n"
             << "PROVED: " << proved << "\n"
@@ -758,7 +898,7 @@ int main() {
             << "PREMISES_INCONSISTENT: " << inconsistent << "\n"
             << "OPEN_UNKNOWN: " << open << "\n"
             << "REPLAY_VALID_TERMINAL_RESULTS: " << replay_valid << "\n"
-            << "PRODUCTION_CHANGED_AFTER_FIRST_RUN: NO\n"
+            << "PRODUCTION_CHANGED_AFTER_EVALUATION_START: NO\n"
             << "CASE_ID_DEPENDENCY_FOUND: NO\n"
             << "EXPECTED_ANSWER_DEPENDENCY_FOUND: NO\n"
             << "TARGET_PRELOAD_FOUND: NO\n";

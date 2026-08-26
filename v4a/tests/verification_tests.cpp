@@ -66,9 +66,58 @@ void test_exact_counterexample_evidence_and_context_firewall() {
   assert(verify(request, EvidenceBundle{}).kind == ResultKind::Unresolved);
 }
 
+void test_typed_invertibility_goal_and_witness_replay() {
+  const auto h = Type::space("H");
+  const auto type = Type::operator_type(h, h);
+  const auto a = Term::symbol("A", type);
+  const auto b = Term::symbol("B", type);
+  const auto identity = Term::identity(h);
+  const auto one_minus_ab = Term::add(identity, Term::scale(Term::scalar("-1"), product(a, b)));
+  const auto one_minus_ba = Term::add(identity, Term::scale(Term::scalar("-1"), product(b, a)));
+
+  ProofContext context;
+  context.regime_id = "goal-test";
+  context.add_invertible(one_minus_ab, "I-AB-invertible");
+  const auto goal = Goal::invertible_goal(one_minus_ba, "I-BA-invertible");
+  const auto result = prove_goal(goal, context);
+  assert(result.proved());
+  assert(replay(result.certificate, context));
+
+  VerificationRequest request{Equality{}, context, "goal-test"};
+  request.goal = goal;
+  EvidenceBundle evidence;
+  evidence.goal_proof_certificate = result.certificate;
+  const auto verified = verify(request, evidence);
+  assert(verified.kind == ResultKind::ProofAccepted);
+}
+
+void test_infinite_counterexample_evidence_replay() {
+  const auto h = Type::space("H");
+  const auto field = std::string("C");
+  const auto type = Type::operator_type(h, h, field);
+  const auto a = Term::symbol("S", type);
+  const auto identity = Term::identity(h, field);
+  ModelSearchRequest search;
+  search.target = {product(a, Term::adjoint(a)), identity, "coisometry"};
+  search.premises = {{product(Term::adjoint(a), a), identity, "isometry"}};
+  search.context_id = "infinite-test";
+  search.regime_id = "hilbert-infinite";
+  const auto found = find_infinite_counterexample(search);
+  assert(found.found());
+  ProofContext context;
+  context.id = "infinite-test";
+  context.regime_id = "hilbert-infinite";
+  VerificationRequest request{search.target, context, "hilbert-infinite"};
+  EvidenceBundle evidence;
+  evidence.counterexample_certificate = found.certificate;
+  assert(verify(request, evidence).kind == ResultKind::CounterexampleAccepted);
+}
+
 }  // namespace
 
 int main() {
   test_proof_evidence_is_bound_to_request();
   test_exact_counterexample_evidence_and_context_firewall();
+  test_typed_invertibility_goal_and_witness_replay();
+  test_infinite_counterexample_evidence_replay();
 }

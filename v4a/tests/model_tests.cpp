@@ -63,10 +63,32 @@ void test_exact_self_adjoint_product_failure_and_tamper_rejection() {
   assert(!replay(tampered));
 }
 
+void test_exact_infinite_unilateral_shift_counterexample() {
+  const auto h = Type::space("H");
+  const auto field = std::string("C");
+  const auto type = Type::operator_type(h, h, field);
+  const auto a = Term::symbol("S", type);
+  const auto identity = Term::identity(h, field);
+  ModelSearchRequest request;
+  request.target = {product(a, Term::adjoint(a)), identity, "coisometry"};
+  request.premises = {{product(Term::adjoint(a), a), identity, "isometry"}};
+  const auto result = find_infinite_counterexample(request);
+  assert(result.found());
+  assert(result.certificate->infinite_model.has_value());
+  assert(replay(*result.certificate));
+  auto tampered = *result.certificate;
+  tampered.infinite_model->assignments["S"] = InfiniteOperatorKind::UnilateralShift;
+  tampered.target = {identity, product(a, Term::adjoint(a)), "reversed"};
+  assert(replay(tampered));
+  tampered.target = {product(a, a), identity, "invalid"};
+  assert(!replay(tampered));
+}
+
 }  // namespace
 
 int main() {
   test_rational_matrix_arithmetic();
   test_exact_counterexample_for_one_sided_zero_product();
   test_exact_self_adjoint_product_failure_and_tamper_rejection();
+  test_exact_infinite_unilateral_shift_counterexample();
 }

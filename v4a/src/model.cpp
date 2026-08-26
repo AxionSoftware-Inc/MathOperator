@@ -111,6 +111,53 @@ bool satisfy_equalities(const std::vector<proof::Equality>& equalities, const Mo
   return true;
 }
 
+bool identity_side(const proof::Equality& equality, TermPtr& identity,
+                  TermPtr& expression) {
+  if (equality.left && equality.left->kind() == TermKind::Identity) {
+    identity = equality.left;
+    expression = equality.right;
+    return true;
+  }
+  if (equality.right && equality.right->kind() == TermKind::Identity) {
+    identity = equality.right;
+    expression = equality.left;
+    return true;
+  }
+  return false;
+}
+
+bool shift_isometry_relation(const proof::Equality& equality, TermPtr& symbol) {
+  TermPtr identity;
+  TermPtr expression;
+  if (!identity_side(equality, identity, expression) || !expression ||
+      expression->kind() != TermKind::Composition || expression->operands().size() != 2)
+    return false;
+  const auto& outer = expression->operands()[0];
+  const auto& inner = expression->operands()[1];
+  if (!outer || outer->kind() != TermKind::Adjoint || outer->operands().size() != 1 ||
+      !inner || outer->operands()[0]->canonical() != inner->canonical())
+    return false;
+  const auto type = algebra::infer_type(inner);
+  if (type.status != algebra::TypeStatus::Valid || !type.type.is_operator() ||
+      type.type.domain() != type.type.codomain() || type.type.scalar_field() != "C")
+    return false;
+  symbol = inner;
+  return true;
+}
+
+bool shift_coisometry_relation(const proof::Equality& equality, const TermPtr& symbol) {
+  TermPtr identity;
+  TermPtr expression;
+  if (!identity_side(equality, identity, expression) || !expression ||
+      expression->kind() != TermKind::Composition || expression->operands().size() != 2)
+    return false;
+  const auto& outer = expression->operands()[0];
+  const auto& inner = expression->operands()[1];
+  return outer && inner && outer->canonical() == symbol->canonical() &&
+         inner->kind() == TermKind::Adjoint && inner->operands().size() == 1 &&
+         inner->operands()[0]->canonical() == symbol->canonical();
+}
+
 }  // namespace
 
 Rational::Rational(std::int64_t numerator, std::int64_t denominator) {
@@ -268,6 +315,16 @@ std::string Model::canonical() const {
   return result + ")";
 }
 
+std::string InfiniteModel::canonical() const {
+  std::string result = "infinite-model(assignments=";
+  for (const auto& [symbol, kind] : assignments) {
+    result += symbol + ":";
+    result += kind == InfiniteOperatorKind::UnilateralShift ? "unilateral-shift" : "unknown";
+    result += ";";
+  }
+  return result + ")";
+}
+
 std::optional<std::size_t> Model::dimension(const Type& space) const {
   if (!space.is_space()) return std::nullopt;
   const auto found = dimensions.find(space.label());
@@ -383,8 +440,9 @@ EvaluationResult evaluate(const TermPtr& term, const Model& model) {
 }
 
 std::string ExactCounterexampleCertificate::canonical() const {
+  const auto model_description = infinite_model ? infinite_model->canonical() : model.canonical();
   return "counterexample(target=" + target.canonical() + ",context=" + context_id +
-         ",regime=" + regime_id + "," + model.canonical() + ",left=" + target_left.canonical() +
+         ",regime=" + regime_id + "," + model_description + ",left=" + target_left.canonical() +
          ",right=" + target_right.canonical() + ")";
 }
 
@@ -484,7 +542,84 @@ ModelSearchResult find_counterexample(const ModelSearchRequest& request) {
   return result;
 }
 
+ModelSearchResult find_infinite_counterexample(const ModelSearchRequest& request) {
+  ModelSearchResult result;
+  if (!request.target.left || !request.target.right) {
+    result.status = SearchStatus::Invalid;
+    result.reason = "counterexample target has a null operand";
+    return result;
+  }
+  if (!request.dimensions.empty()) {
+    result.status = SearchStatus::Unsupported;
+    result.reason = "infinite witness search cannot use finite dimensions";
+    return result;
+  }
+  if (!request.facts.empty()) {
+    result.status = SearchStatus::Unsupported;
+    result.reason = "unilateral-shift witness currently supports equality premises only";
+    return result;
+  }
+
+  TermPtr symbol;
+  bool has_isometry = false;
+  for (const auto& premise : request.premises) {
+    TermPtr candidate;
+    if (shift_isometry_relation(premise, candidate)) {
+      if (symbol && symbol->canonical() != candidate->canonical()) {
+        result.status = SearchStatus::Unsupported;
+        result.reason = "infinite shift witness found multiple operator symbols";
+        return result;
+      }
+      symbol = candidate;
+      has_isometry = true;
+    }
+  }
+  if (!has_isometry || !symbol || !shift_coisometry_relation(request.target, symbol)) {
+    result.status = SearchStatus::Unsupported;
+    result.reason = "no supported unilateral-shift counterexample schema matched";
+    return result;
+  }
+  result.models_checked = 1;
+  ExactCounterexampleCertificate certificate;
+  certificate.target = request.target;
+  certificate.premises = request.premises;
+  certificate.facts = request.facts;
+  certificate.infinite_model = InfiniteModel{{{symbol->name(), InfiniteOperatorKind::UnilateralShift}}};
+  certificate.context_id = request.context_id;
+  certificate.regime_id = request.regime_id;
+  result.certificate = std::move(certificate);
+  result.status = SearchStatus::Found;
+  result.reason = "exact infinite unilateral-shift model satisfies A*A=I and separates AA*=I";
+  return result;
+}
+
 bool replay(const ExactCounterexampleCertificate& certificate, std::string* reason) {
+  if (certificate.infinite_model) {
+    if (certificate.infinite_model->assignments.size() != 1 ||
+        certificate.infinite_model->assignments.begin()->second !=
+            InfiniteOperatorKind::UnilateralShift) {
+      if (reason) *reason = "infinite model is not a unilateral-shift assignment";
+      return false;
+    }
+    const auto assigned_symbol = certificate.infinite_model->assignments.begin()->first;
+    TermPtr symbol;
+    bool found_premise = false;
+    for (const auto& premise : certificate.premises) {
+      TermPtr candidate;
+      if (!shift_isometry_relation(premise, candidate)) continue;
+      if (candidate->name() != assigned_symbol) {
+        if (reason) *reason = "infinite model assignment does not match premise";
+        return false;
+      }
+      symbol = candidate;
+      found_premise = true;
+    }
+    if (!found_premise || !symbol || !shift_coisometry_relation(certificate.target, symbol)) {
+      if (reason) *reason = "unilateral-shift certificate schema does not replay";
+      return false;
+    }
+    return true;
+  }
   const auto left = evaluate(certificate.target.left, certificate.model);
   const auto right = evaluate(certificate.target.right, certificate.model);
   if (!left.valid || !right.valid || left.value.scalar || right.value.scalar) {

@@ -1,9 +1,8 @@
 #include "opforge/v4a/normalization.hpp"
+#include "opforge/v4a/scalar.hpp"
 
 #include <algorithm>
-#include <charconv>
 #include <map>
-#include <optional>
 #include <utility>
 
 namespace opforge::v4a::normalization {
@@ -20,7 +19,7 @@ struct WordLess {
 };
 
 struct Polynomial {
-  std::map<Word, long long, WordLess> terms;
+  std::map<Word, scalar::Polynomial, WordLess> terms;
   std::map<std::string, TermPtr> atoms;
 };
 
@@ -28,26 +27,28 @@ void register_atom(Polynomial& polynomial, const TermPtr& atom) {
   if (atom) polynomial.atoms.emplace(atom->canonical(), atom);
 }
 
-void add_coefficient(Polynomial& polynomial, Word word, long long coefficient) {
-  if (coefficient == 0) return;
+void add_coefficient(Polynomial& polynomial, Word word,
+                     const scalar::Polynomial& coefficient) {
+  if (coefficient.empty()) return;
   auto iterator = polynomial.terms.find(word);
   if (iterator == polynomial.terms.end()) {
     polynomial.terms.emplace(std::move(word), coefficient);
     return;
   }
-  iterator->second += coefficient;
-  if (iterator->second == 0) polynomial.terms.erase(iterator);
+  iterator->second = scalar::add(iterator->second, coefficient);
+  if (iterator->second.empty()) polynomial.terms.erase(iterator);
 }
 
 void merge_atoms(Polynomial& target, const Polynomial& source) {
   target.atoms.insert(source.atoms.begin(), source.atoms.end());
 }
 
-Polynomial add(const Polynomial& left, const Polynomial& right, long long right_sign = 1) {
+Polynomial add(const Polynomial& left, const Polynomial& right,
+               scalar::Rational right_sign = scalar::Rational(1)) {
   Polynomial result = left;
   merge_atoms(result, right);
   for (const auto& [word, coefficient] : right.terms)
-    add_coefficient(result, word, right_sign * coefficient);
+    add_coefficient(result, word, scalar::scale(coefficient, right_sign));
   return result;
 }
 
@@ -59,29 +60,19 @@ Polynomial multiply(const Polynomial& left, const Polynomial& right) {
     for (const auto& [right_word, right_coefficient] : right.terms) {
       Word word = left_word;
       word.insert(word.end(), right_word.begin(), right_word.end());
-      add_coefficient(result, std::move(word), left_coefficient * right_coefficient);
+      add_coefficient(result, std::move(word),
+                      scalar::multiply(left_coefficient, right_coefficient));
     }
   }
   return result;
 }
 
-Polynomial scale(const Polynomial& value, long long coefficient) {
+Polynomial scale_polynomial(const Polynomial& value, const scalar::Polynomial& coefficient) {
   Polynomial result;
   result.atoms = value.atoms;
   for (const auto& [word, value_coefficient] : value.terms)
-    add_coefficient(result, word, coefficient * value_coefficient);
+    add_coefficient(result, word, scalar::multiply(coefficient, value_coefficient));
   return result;
-}
-
-std::optional<long long> integer_literal(const TermPtr& term) {
-  if (!term || term->kind() != algebra::TermKind::ScalarLiteral) return std::nullopt;
-  long long value = 0;
-  const auto literal = term->name();
-  const auto* begin = literal.data();
-  const auto* end = begin + literal.size();
-  const auto parsed = std::from_chars(begin, end, value);
-  if (parsed.ec != std::errc{} || parsed.ptr != end) return std::nullopt;
-  return value;
 }
 
 TermPtr adjoint_atom(const TermPtr& atom) {
@@ -112,7 +103,7 @@ Polynomial adjoint(const Polynomial& value) {
 Polynomial atom_polynomial(const TermPtr& term) {
   Polynomial result;
   register_atom(result, term);
-  if (term) result.terms[Word{term->canonical()}] = 1;
+  if (term) result.terms[Word{term->canonical()}] = scalar::one();
   return result;
 }
 
@@ -123,7 +114,7 @@ Polynomial from_term(const TermPtr& term, const NormalizationTheory& theory) {
       return {};
     case algebra::TermKind::Identity: {
       Polynomial result;
-      result.terms[{}] = 1;
+      result.terms[{}] = scalar::one();
       return result;
     }
     case algebra::TermKind::Symbol:
@@ -136,9 +127,9 @@ Polynomial from_term(const TermPtr& term, const NormalizationTheory& theory) {
     }
     case algebra::TermKind::ScalarMultiplication: {
       if (term->operands().size() != 2) return atom_polynomial(term);
-      const auto coefficient = integer_literal(term->operands()[0]);
-      if (!coefficient) return atom_polynomial(term);
-      return scale(from_term(term->operands()[1], theory), *coefficient);
+      const auto coefficient = scalar::from_term(term->operands()[0]);
+      if (!coefficient.valid) return atom_polynomial(term);
+      return scale_polynomial(from_term(term->operands()[1], theory), coefficient.polynomial);
     }
     case algebra::TermKind::Composition: {
       if (term->operands().size() != 2 || !theory.composition_distributive)
@@ -163,14 +154,14 @@ Polynomial from_term(const TermPtr& term, const NormalizationTheory& theory) {
         return atom_polynomial(term);
       const auto left = from_term(term->operands()[0], theory);
       const auto right = from_term(term->operands()[1], theory);
-      return add(multiply(left, right), multiply(right, left), -1);
+      return add(multiply(left, right), multiply(right, left), scalar::Rational(-1));
     }
   }
   return atom_polynomial(term);
 }
 
 TermPtr word_term(const Word& word, const Polynomial& polynomial, const Type& type) {
-  if (word.empty()) return Term::identity(type.domain());
+  if (word.empty()) return Term::identity(type.domain(), type.scalar_field());
   TermPtr result;
   for (const auto& atom_key : word) {
     const auto atom = polynomial.atoms.find(atom_key);
@@ -186,10 +177,12 @@ TermPtr rebuild(const Polynomial& polynomial, const Type& type) {
   for (const auto& [word, coefficient] : polynomial.terms) {
     auto term = word_term(word, polynomial, type);
     if (!term) return nullptr;
-    if (coefficient == 1) {
+    if (coefficient == scalar::one()) {
       terms.push_back(term);
     } else {
-      terms.push_back(Term::scale(Term::scalar(std::to_string(coefficient), type.scalar_field()), term));
+      const auto coefficient_term = scalar::to_term(coefficient, type.scalar_field());
+      if (!coefficient_term) return nullptr;
+      terms.push_back(Term::scale(coefficient_term, term));
     }
   }
   TermPtr result = terms.front();

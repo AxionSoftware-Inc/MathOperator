@@ -134,6 +134,95 @@ void test_generic_invertibility_and_finite_dimension_laws() {
   assert(!prove({product({b, a}), identity, "without-finite-dimension"}, general).proved());
 }
 
+void test_complement_substitution_and_half_scalar_witness() {
+  const auto h = Type::space("H");
+  const auto type = Type::operator_type(h, h);
+  const auto identity = Term::identity(h);
+  const auto p = Term::symbol("P5", type);
+  const auto q = Term::symbol("Q5", type);
+  ProofContext complement;
+  complement.add_equality({product({p, p}), p, "idempotent"});
+  complement.add_equality({q, Term::add(identity, Term::scale(Term::scalar("-1"), p)),
+                           "complement"});
+  expect_proved({product({q, q}), q, "complement-idempotent"}, complement);
+  expect_proved({product({p, q}), Term::zero(type), "left-zero"}, complement);
+  expect_proved({product({q, p}), Term::zero(type), "right-zero"}, complement);
+
+  const auto a = Term::symbol("A5", type);
+  const auto b = Term::symbol("B5", type);
+  const auto sum = Term::add(a, b);
+  ProofContext involutions;
+  involutions.add_equality({product({a, a}), identity, "A-involution"});
+  involutions.add_equality({product({b, b}), identity, "B-involution"});
+  involutions.add_equality({product({a, b}), Term::scale(Term::scalar("-1"), product({b, a})),
+                            "anti-commutation"});
+  expect_proved({Term::inverse(sum), Term::scale(Term::scalar("1/2"), sum),
+                 "rational-inverse-witness"}, involutions);
+}
+
+void test_commutation_with_invertible_sum() {
+  const auto h = Type::space("H");
+  const auto type = Type::operator_type(h, h);
+  const auto a = Term::symbol("A6", type);
+  const auto b = Term::symbol("B6", type);
+  const auto c = Term::symbol("C6", type);
+  const auto sum = Term::add(b, c);
+  ProofContext context;
+  context.add_equality({product({a, b}), product({b, a}), "AB-BA"});
+  context.add_equality({product({a, c}), product({c, a}), "AC-CA"});
+  context.add_invertible(sum, "B-plus-C-invertible");
+  expect_proved({product({a, Term::inverse(sum)}),
+                 product({Term::inverse(sum), a}), "inverse-sum-commutes"}, context);
+}
+
+void test_resolvent_identity_from_invertibility_facts() {
+  const auto h = Type::space("H");
+  const std::string field = "C";
+  const auto type = Type::operator_type(h, h, field);
+  const auto scalar_type = Type::scalar(field);
+  const auto a = Term::symbol("A7", type);
+  const auto lambda = Term::symbol("lambda7", scalar_type);
+  const auto mu = Term::symbol("mu7", scalar_type);
+  const auto identity = Term::identity(h, field);
+  const auto lambda_term = Term::add(
+      a, Term::scale(lambda, Term::scale(Term::scalar("-1", field), identity)));
+  const auto mu_term = Term::add(
+      a, Term::scale(mu, Term::scale(Term::scalar("-1", field), identity)));
+  const auto lambda_inverse = Term::inverse(lambda_term);
+  const auto mu_inverse = Term::inverse(mu_term);
+  const auto coefficient = Term::add(
+      lambda, Term::scale(Term::scalar("-1", field), mu));
+  ProofContext context;
+  context.add_invertible(lambda_term, "lambda-resolvent");
+  context.add_invertible(mu_term, "mu-resolvent");
+  expect_proved({
+      Term::add(lambda_inverse,
+                Term::scale(Term::scalar("-1", field), mu_inverse)),
+      Term::scale(coefficient, product({lambda_inverse, mu_inverse})),
+                 "resolvent"},
+      context);
+}
+
+void test_banach_commutator_contradiction() {
+  const auto h = Type::space("H");
+  const auto field = std::string("C");
+  const auto type = Type::operator_type(h, h, field);
+  const auto a = Term::symbol("A8", type);
+  const auto b = Term::symbol("B8", type);
+  const auto identity = Term::identity(h, field);
+  ProofContext context;
+  context.banach_algebra = true;
+  context.add_equality({Term::add(product({a, b}),
+                                  Term::scale(Term::scalar("-1", field), product({b, a}))),
+                        identity, "commutator-is-identity"});
+  const auto target = Equality{Term::zero(type), identity, "contradiction"};
+  expect_proved(target, context);
+  const auto goal = Goal::contradiction_goal(target);
+  const auto result = prove_goal(goal, context);
+  assert(result.proved());
+  assert(replay(result.certificate, context));
+}
+
 }  // namespace
 
 int main() {
@@ -142,4 +231,8 @@ int main() {
   test_inverse_witness_and_adjoint_law();
   test_self_adjoint_commuting_product();
   test_generic_invertibility_and_finite_dimension_laws();
+  test_complement_substitution_and_half_scalar_witness();
+  test_commutation_with_invertible_sum();
+  test_resolvent_identity_from_invertibility_facts();
+  test_banach_commutator_contradiction();
 }
