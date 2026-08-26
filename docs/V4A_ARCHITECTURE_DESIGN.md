@@ -1,0 +1,316 @@
+# OpForge V4-A Architecture and Design Record
+
+**Status:** approved development baseline
+
+**Branch:** `development/math-core-v4`
+
+**Reference:** frozen tag `math-core-v3.9.0`
+
+**Record version:** V4-A/1.0
+
+## 1. Decision and scope
+
+V3.9 is frozen. V4-A is being developed as a new branch with the V3.9 tag as
+its ancestry and reference point. The V4-A build is initially isolated under
+`v4a/`; the root V3 build graph, V3 source paths, evaluator paths, release
+evidence, and evaluator semantics are not edited by the first milestone.
+
+The goal of V4-A is a reusable mathematical reasoning foundation. The
+External Blind Challenge X01-X12 is an acceptance suite, not a source of
+production answers. X01-X12 must remain unchanged and their expected outcomes
+must not be represented in production as case identifiers, target rules,
+answer tables, or evaluator-derived facts.
+
+This record is the architecture gate requested before broad capability work.
+Only the first implementation milestone, the unified term/type core, is
+authorized in this turn. It does not claim to solve any external challenge.
+
+## 2. Current failure boundaries
+
+The failures are architectural, not a collection of missing examples.
+
+| Boundary | Observed limitation | Consequence |
+| --- | --- | --- |
+| Expression typing | V3 has a separate `operator_type` path for a narrow operator subset, while general `type_check` handles addition and scalar multiplication independently. The two paths do not form one closed algebra. | Operator-valued sums and scalar multiples cannot reliably flow through composition, adjoint, inverse, or commutator reasoning. |
+| Algebraic normalization | There is no general canonical algebraic normalizer with explicit theory declarations. | Associativity, identity elimination, substitution, and premise-directed rewriting stop at surface or exact-literal matches. |
+| Equality reasoning | V3 equality rewriting is conservative and evidence-aware, but it can only use already supplied typed/evidence-backed equalities. | It cannot derive the reusable intermediate identities required by X01-X08 and X12. |
+| Law availability | Inverse, adjoint, commutator, and substitution laws are not represented as a compositional inference kernel with side conditions. | A valid chain of elementary laws is not generated or replayed as a proof. |
+| Counterexample construction | The existing counterexample route is centered on explicit `counterexample_for` evidence and a small set of recognized exact artifacts. | X09-X11 require a general exact finite model search and replay certificate, not a label-triggered branch. |
+| Evidence integration | Verification has strong trust controls, but the future algebra/model artifacts do not yet have a common evidence interface. | New capabilities could otherwise produce results that are mathematically plausible but not replay-valid. |
+| Scheduling | Repeated unresolved requests can be regenerated when the knowledge/evidence state is unchanged. | The engine spends budget repeating identical work instead of changing representation, premises, or search regime. |
+
+The challenge grouping is diagnostic only. The external suite remains outside
+the production reasoning implementation:
+
+- X01-X04, X06, X08, and X12 expose missing algebraic derivation and equality
+  closure.
+- X05 and X07 expose the missing unified operator-valued type closure.
+- X09-X11 expose the missing exact finite-model/counterexample capability.
+- The repeated unresolved attempts visible in the blind feedback expose a
+  scheduler/evidence-state problem that amplifies, but does not cause, the
+  mathematical failures.
+
+The direct V3 evidence for these boundaries is retained as reference in the
+following modules. They are not modified by V4-A:
+
+- `src/semantic/core/private_type_and_migration.inc` contains the narrow
+  operator typing path.
+- `src/semantic/core/type_system.inc` contains separate cases for addition and
+  scalar multiplication.
+- `src/verification/layer19/private_verifier.inc` contains exact equality and
+  existing certificate handling.
+- `src/research/v3/strategy_executor.cpp` contains the existing explicit
+  counterexample strategy boundary.
+- `src/research/v3/scheduler.cpp` and
+  `src/research/v3/verification_dispatch.cpp` contain the existing agenda and
+  request-identity behavior.
+
+## 3. V4-A module boundaries
+
+The V4-A architecture is layered so each result has a clear trust boundary.
+
+### A. Algebra term/type core
+
+Owns immutable expressions, typed operator signatures, scalar fields, spaces,
+and a single recursive type-inference entry point. It answers only “is this
+term well-typed, and what type does it have?” It does not assert equality.
+
+Planned public concepts:
+
+- `Type`: scalar, space, operator, or unknown; operator types carry domain,
+  codomain, and scalar field.
+- `Term`: symbol/literal, zero, identity, addition, scalar multiplication,
+  composition, adjoint, inverse candidate, and commutator.
+- `TypeCheckResult`: valid, invalid, or unknown with a deterministic reason.
+- `TypingContext`: later extension point for declarations, indexed families,
+  and side-condition facts.
+
+### B. Algebraic normalization
+
+Consumes typed terms and returns a canonical typed term plus a normalization
+certificate. It will implement only declared laws. Addition may be associative
+and commutative when the declared algebra permits it; composition is
+associative but remains non-commutative unless a theory explicitly supplies a
+commutation rule. Identity and zero elimination must preserve type.
+
+Normalization is a term transformation, not proof of a proposition. Its
+certificate records each accepted rule and the source term digest.
+
+### C. Rewrite and inference kernel
+
+Represents premises, conclusions, side conditions, rule direction, and
+certificate steps. Rewriting is premise-directed: a rule can fire only if its
+premises are typed, applicable in the current context/regime, and backed by
+acceptable evidence. The kernel must distinguish:
+
+- definitional/canonical normalization;
+- theory law application;
+- substitution through a proved equality;
+- unresolved applicability due to missing premises;
+- rejection due to ill-typed or incompatible premises.
+
+### D. Proof/evidence integration
+
+The proof layer translates a derivation into a replayable certificate. Every
+discharged equality must identify the typed source/target terms, context and
+regime digest, rule IDs, premises, and evidence. Unsupported or unresolved
+steps remain unresolved; they cannot be promoted to proof merely because the
+expression looks algebraically familiar.
+
+### E. Exact finite-model construction
+
+The model layer will search finite-dimensional spaces and exact scalar domains
+(initially rationals/integers where sufficient), assign symbols to exact
+matrices or vectors, evaluate terms, and emit a replay certificate. A
+counterexample is accepted only when the model declaration, assignment,
+evaluation trace, and unequal exact results all replay successfully. Floating
+point or discretized error is discovery evidence only, never an exact
+falsification certificate.
+
+### F. Verifier bridge
+
+The V4 verifier bridge will consume only typed derivations and exact model
+certificates. It will map them into V3-compatible epistemic outcomes through a
+small adapter while preserving V3’s rejection of untrusted proof,
+non-exact counterexample, stale certificate, wrong-target, wrong-context, and
+wrong-regime evidence. The bridge is not allowed to weaken V3 firewalls.
+
+### G. Evidence-sensitive scheduler
+
+The scheduler will key an unresolved obligation by target digest, context and
+regime digests, strategy family, and a dependency/evidence-state digest. If an
+identical unresolved obligation is requested while that evidence-state digest
+is unchanged, it is suppressed or coalesced. A new premise, normalization
+result, model bound, verifier feedback, or changed regime creates a new work
+state and is eligible for execution.
+
+### H. External acceptance adapter
+
+The adapter loads X01-X12 as opaque external cases. It provides no expected
+answers to production modules. Expected classifications are checked only at
+the external evaluator boundary, with provenance and leakage checks.
+
+## 4. Expression and type semantics
+
+V4-A uses one algebraic term language for scalar-valued and operator-valued
+terms. There is no separate “operator-only” expression channel that can be
+lost when an operator participates in addition or scalar multiplication.
+
+The core type rules are:
+
+1. A scalar has a scalar-field type, such as `Q`.
+2. A space has a space type, such as `H`.
+3. An operator has type `D -> C` over a scalar field. Its domain and codomain
+   are first-class types, not display strings.
+4. Addition requires two valid terms with exactly equal types. This applies to
+   scalars and operators alike.
+5. Scalar multiplication requires a scalar term and a value term. It preserves
+   the value type and requires the scalar field to match the value’s field.
+6. Composition `outer ∘ inner` requires `outer.domain == inner.codomain` and
+   has type `inner.domain -> outer.codomain`.
+7. Adjoint and inverse candidates reverse domain and codomain. An inverse
+   candidate is a typed term only; existence and inverse laws are later proof
+   obligations.
+8. Zero has the explicitly declared value type. Identity on `H` has type
+   `H -> H` and its scalar field is explicit.
+9. A commutator requires two endomorphisms on the same space. No commutation
+   is inferred from syntactic similarity.
+10. Unknown declarations produce `Unknown`, not `Valid`; malformed structures
+    produce `Invalid`.
+
+The type checker is intentionally total over the term grammar: every
+constructor is handled recursively by one entry point. This is the first
+architectural repair and prevents the V3 split-brain where an expression can
+be acceptable to one type path but unusable to another.
+
+## 5. Rewrite/inference contract
+
+The future rule schema will contain a rule ID, typed pattern variables,
+premises, side conditions, conclusion, direction, theory version, and
+certificate recipe. Matching is structural and type-aware. A rule cannot
+silently widen a type, commute a noncommutative composition, or discharge a
+side condition by textual similarity.
+
+The first law families are planned in this order:
+
+1. structural associativity and typed substitution;
+2. neutral/absorbing element laws;
+3. inverse laws with explicit invertibility premises;
+4. adjoint involution and composition reversal;
+5. commutator expansion and bilinearity under declared algebra assumptions.
+
+Each family must have positive, negative, missing-premise, wrong-regime, and
+certificate-replay tests. A law is not exposed to production reasoning until
+its certificate can be independently replayed.
+
+## 6. Model-construction contract
+
+The exact model search will be a bounded, deterministic constructor rather
+than a challenge-specific answer generator. Its search dimensions include
+space dimension, exact scalar domain, sparse/dense assignment policy, and
+bounded symbol values. It must emit:
+
+- a complete model declaration;
+- assignments for every free symbol used by the target;
+- exact term-evaluation values;
+- the target/context/regime digests;
+- a replay trace and final inequality witness.
+
+The verifier independently checks all of these. Incomplete assignments,
+approximate inequalities, target mismatch, and stale model digests remain
+unresolved or rejected.
+
+## 7. Scheduler interaction
+
+Scheduler deduplication is evidence-sensitive, not a global “try once” rule.
+The canonical work key is conceptually:
+
+`(target, context, regime, strategy, dependency-evidence-state)`
+
+An unresolved result is retained with its reason and the evidence state that
+caused it. Replaying the exact key without changed evidence is coalesced. A
+new algebraic lemma, premise, model bound, verifier response, or context
+change invalidates the suppression key and permits useful work. This avoids
+the blind-run amplification while preserving exploration after genuine state
+change.
+
+## 8. Trust boundaries and epistemic invariants
+
+V4-A must preserve the V3 epistemic invariants:
+
+- syntactic candidates are not proofs;
+- numerical support is not exact symbolic verification;
+- structural counterexample candidates are not falsifications;
+- exact certificates must be target/context/regime-bound and replay-valid;
+- stale or tampered evidence is rejected;
+- unresolved and unsupported outcomes remain visible and are not relabeled;
+- external expected answers never enter production reasoning;
+- evaluator-only knowledge is not available to the generator, planner, or
+  verifier.
+
+The term core itself is below the proof trust boundary: it can establish
+well-typedness, but not truth. Normalization certificates establish only the
+declared transformation. Proof and model certificates establish the stronger
+claims.
+
+## 9. V3 compatibility and freeze protection
+
+V3.9’s source and evaluator semantics remain reference-only. V4-A’s first
+milestone is physically isolated under `v4a/` and has its own CMake project;
+the root `CMakeLists.txt` and existing `src/`, `include/`, and `evaluation/`
+paths are not changed. This prevents V4 files from altering the V3 provenance
+path set or default V3 test graph.
+
+Compatibility will be introduced later through an explicit adapter with
+one-way conversion and tests that compare V3 behavior before and after the
+adapter. No V4 rule may mutate or reinterpret a V3 evaluator result.
+
+## 10. Phased implementation order
+
+| Phase | Deliverable | Gate |
+| --- | --- | --- |
+| A0 | This architecture/design record and isolated branch/build boundary | Reviewable record; V3 tree and root build untouched |
+| A1 | Immutable unified term/type core | Type closure, deterministic canonical form, negative typing, isolated tests |
+| A2 | Typed canonical normalization | Replayable normalization certificates; noncommutative safety |
+| A3 | Premise-directed rewrite and proof kernel | Substitution/associativity/inverse/adjoint/commutator law tests |
+| A4 | Exact finite models | Independent replay-valid falsification certificates |
+| A5 | Evidence-sensitive verifier bridge | V3 trust invariants and stale/wrong-target rejection |
+| A6 | Evidence-state scheduler suppression | Identical unresolved work coalesces; changed evidence reopens work |
+| A7 | External X01-X12 acceptance | X01-X08/X12 valid proofs where expressible; X09-X11 exact replay-valid falsification; leakage and ablation gates |
+
+## 11. A1 first implementation milestone
+
+The first code milestone implements only the algebra term/type core in
+`v4a/`:
+
+- typed scalar fields, spaces, and operators;
+- immutable terms for symbols, scalar literals, zero, identity, addition,
+  scalar multiplication, composition, adjoint, inverse candidates, and
+  commutators;
+- one recursive `infer_type` function for all constructors;
+- deterministic canonical serialization for type and term identity;
+- unit tests for operator-valued closure, domain/codomain flow, scalar-field
+  mismatches, commutator restrictions, unknown declarations, and malformed
+  terms.
+
+It deliberately does **not** implement rewrite rules, theorem proving,
+finite-model search, evaluator integration, scheduler changes, or any
+challenge-specific behavior. Passing A1 demonstrates representation and
+typing closure only; it is not evidence that X01-X12 are solved.
+
+## 12. Acceptance and regression gates
+
+Every phase must pass:
+
+1. isolated V4 unit and replay tests;
+2. deterministic repeatability checks;
+3. negative and missing-evidence tests;
+4. V3.9 regression tests without source/evaluator drift;
+5. external leakage scans confirming no expected answer or case-ID logic in
+   production modules;
+6. blind acceptance only after the phase’s declared capability is complete.
+
+The A1 gate is intentionally narrow: compile and run the isolated V4-A test
+binary, verify the V3.9 tag ancestry and clean root V3 paths, then stop for
+review before implementing A2 or any broader V4 invention.
+
