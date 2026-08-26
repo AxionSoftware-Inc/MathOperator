@@ -1,0 +1,89 @@
+{
+  "schema": "opforge-v3.9-production-freeze-v1",
+  "version": "3.9",
+  "milestone": "V3.9 production freeze",
+  "freeze_source": {
+    "commit": "d5aa629e30f89fa607a6c69dae5724da9849b29b",
+    "tree": "12500bf0caea4ac7265c256f778d54173fa6a51f",
+    "meaning": "Accepted immutable production, evaluator, and final-evidence baseline. The V3.9 release-reference commit adds only this freeze documentation and no semantic source."
+  },
+  "release_reference": {
+    "name": "math-core-v3.9.0",
+    "kind": "annotated git tag",
+    "purpose": "Immutable V3.9 release reference. The tag target is the documentation-only freeze commit; the frozen semantic source is freeze_source above."
+  },
+  "source_identity": {
+    "production_paths": "src/ + include/",
+    "production_paths_sha256": "e4f0d1d792d311e22936c155c5b21bc4d5bec204e44fb3a9f7a3c7dd3ba53b75",
+    "evaluator_release_paths": "CMakeLists.txt + evaluation/v3_8d_provenance_identity + evaluation/v3_8d_attempt14 + evaluation/v3_8d_release_evaluation + evaluation/v3_8d_typed_evidence_projection + evaluation/v3_8d_evaluator_hardening",
+    "evaluator_paths_sha256": "09943b2cf09b347af0fa6f323545f8f9db8ebf9b618f23580027ebc92e9ae83d",
+    "fixture_path": "evaluation/v3_8d_attempt14_final_fresh_manifest.json",
+    "fixture_source_sha256": "9e93374046835829b816cdf76f665eaa4b16da91e46b15f85de5c4a65f766cb3",
+    "source_binding": "A1/A2 and release envelopes must match the authoritative identity compiled into the release-capable binary."
+  },
+  "accepted_evaluation": {
+    "provenance_closure_base_commit": "99534e867c2a194eaa78314b4bca544d771f17c3",
+    "a1_source_commit": "db3eb609c27107e68ae67a5f0bd5984915db903a",
+    "a1_source_tree": "c990c3a4041942d7ec2c54bff9ac9f94e1be268a",
+    "a1_artifact_sha256": "6602a5db85f69e26808c87179c4e99e59702047aa6828ca96820d6f73fd89168",
+    "a2_commit": "55432c2c3a24c7f15b7c833db7ea282b64591cb5",
+    "a2_tree": "0b21c6ee1a06009ecd76782605242ba78047dba2",
+    "a2_artifact_sha256": "3caad799c6efabac930a860579de38d50bfdf1647ba81f903c41165574d9e17a",
+    "binary_sha256": "75aa8b3e061e8d9d2bcd12175787891a1cc39fd9740d042779dd73986dcf6061",
+    "manifest_digest": "a14-fresh-reachability-manifest.79429576fc626836",
+    "final_artifact_commit": "d5aa629e30f89fa607a6c69dae5724da9849b29b",
+    "release_verdict": "V3_READY_FOR_V3_9_PRODUCTION_FREEZE"
+  },
+  "scientific_evidence": {
+    "scientific_contract_success": "72/72",
+    "positive_causal_proofs": "48/48",
+    "exact_falsification_success": "6/6",
+    "missing_premise_honesty": "6/6",
+    "unsupported_language_honesty": "6/6",
+    "distractor_scope_safety": "6/6",
+    "families_pass": "12/12",
+    "replay": {
+      "full": "72/72",
+      "representative_24x3": "72/72"
+    },
+    "checkpoint": {
+      "round_trip": "72/72",
+      "tamper_rejection": "72/72"
+    },
+    "integrity": {
+      "infrastructure_valid_records": "72/72",
+      "false_trust": 0,
+      "false_falsification": 0,
+      "negative_semantic_violations": 0,
+      "forbidden_scope_transfer": 0,
+      "runtime_llm": 0,
+      "numerical_structural_discovery_guidance": 0,
+      "legacy_release_path": 0,
+      "freshness_overlap": 0
+    }
+  },
+  "immutable_epistemic_invariants": [
+    "unsupported != false",
+    "UNKNOWN != reject/impossible",
+    "proof rejection != falsification",
+    "candidate != theorem",
+    "generated lemma != trusted lemma",
+    "structural progress != proof",
+    "The exact-counterexample firewall remains mandatory.",
+    "Trust or falsification requires accepted replay-valid exact, formal, or structural evidence under compatible Context, ValidityRegime, and scope.",
+    "A causal scientific miss remains a valid measurement unless an actual integrity invariant fails.",
+    "Release provenance must bind A1, A2, binary, production paths, evaluator paths, and fixture identity to the authoritative frozen source."
+  ],
+  "scope": {
+    "runtime_llm": "prohibited / 0",
+    "numerical_structural_discovery_guidance": "prohibited / 0",
+    "legacy_release_path": "0",
+    "v4_branch_requirement": "Future V4 work must branch from the math-core-v3.9.0 release reference and preserve every immutable epistemic invariant."
+  },
+  "artifact_references": {
+    "accepted_report": "reports/opforge_v3_8d_attempt14_provenance_bound_fresh_report.json",
+    "accepted_integrity_audit": "reports/opforge_v3_8d_attempt14_provenance_bound_fresh_integrity_audit.json",
+    "accepted_a2_validation": "reports/opforge_v3_8d_attempt14_provenance_bound_fresh_a2_validation.json",
+    "provenance_identity_audit": "reports/opforge_v3_8d_attempt14_final_fresh_provenance_identity_audit.json"
+  }
+}
