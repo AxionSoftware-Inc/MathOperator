@@ -1,0 +1,22 @@
+{
+  "schema":"opforge-v3.8d-attempt14-source-bound-primary-run-counter-v1",
+  "primary_run_count":1,
+  "primary_cases_executed":72,
+  "primary_run_policy":"exactly once",
+  "a1_commit":"db3eb609c27107e68ae67a5f0bd5984915db903a",
+  "a1_tree":"c990c3a4041942d7ec2c54bff9ac9f94e1be268a",
+  "a2_commit":"55432c2c3a24c7f15b7c833db7ea282b64591cb5",
+  "a2_tree":"0b21c6ee1a06009ecd76782605242ba78047dba2",
+  "binary_sha256":"75aa8b3e061e8d9d2bcd12175787891a1cc39fd9740d042779dd73986dcf6061",
+  "manifest_digest":"a14-fresh-reachability-manifest.79429576fc626836",
+  "production_binding_matches":"72/72",
+  "evaluator_binding_matches":"72/72",
+  "fixture_binding_matches":"72/72",
+  "binary_a2_identity_matches":true,
+  "fresh_identity_overlap":0,
+  "ledger":"reports/opforge_v3_8d_attempt14_provenance_bound_fresh_case_ledger.json",
+  "report":"reports/opforge_v3_8d_attempt14_provenance_bound_fresh_report.json",
+  "integrity_audit":"reports/opforge_v3_8d_attempt14_provenance_bound_fresh_integrity_audit.json",
+  "evaluation_verdict":"V3_8D_ATTEMPT14_FINAL_FRESH_REACHABILITY_VALIDATED_CANONICAL_EVALUATION_COMPLETED",
+  "release_verdict":"V3_READY_FOR_V3_9_PRODUCTION_FREEZE"
+}

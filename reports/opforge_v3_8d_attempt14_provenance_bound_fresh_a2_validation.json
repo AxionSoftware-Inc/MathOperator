@@ -1,0 +1,23 @@
+{
+  "schema":"opforge-v3.8d-attempt14-source-bound-a2-validation-proof-v1",
+  "a1_commit":"db3eb609c27107e68ae67a5f0bd5984915db903a",
+  "a1_tree":"c990c3a4041942d7ec2c54bff9ac9f94e1be268a",
+  "a2_commit":"55432c2c3a24c7f15b7c833db7ea282b64591cb5",
+  "a2_tree":"0b21c6ee1a06009ecd76782605242ba78047dba2",
+  "source_bound_production_commit":"db3eb609c27107e68ae67a5f0bd5984915db903a",
+  "source_bound_production_tree":"c990c3a4041942d7ec2c54bff9ac9f94e1be268a",
+  "source_bound_evaluator_commit":"db3eb609c27107e68ae67a5f0bd5984915db903a",
+  "source_bound_evaluator_tree":"c990c3a4041942d7ec2c54bff9ac9f94e1be268a",
+  "production_paths_sha256":"e4f0d1d792d311e22936c155c5b21bc4d5bec204e44fb3a9f7a3c7dd3ba53b75",
+  "evaluator_paths_sha256":"09943b2cf09b347af0fa6f323545f8f9db8ebf9b618f23580027ebc92e9ae83d",
+  "fixture_source_sha256":"9e93374046835829b816cdf76f665eaa4b16da91e46b15f85de5c4a65f766cb3",
+  "a1_metadata_sha256":"6602a5db85f69e26808c87179c4e99e59702047aa6828ca96820d6f73fd89168",
+  "a2_metadata_sha256":"3caad799c6efabac930a860579de38d50bfdf1647ba81f903c41165574d9e17a",
+  "binary_sha256":"75aa8b3e061e8d9d2bcd12175787891a1cc39fd9740d042779dd73986dcf6061",
+  "current_production_identity":"PASS",
+  "current_evaluator_identity":"PASS",
+  "current_fixture_identity":"PASS",
+  "binary_sha_identity":"PASS",
+  "validation_result":"A2_VALIDATION_PASS",
+  "primary_cases_executed":0
+}
