@@ -102,6 +102,57 @@ std::vector<Matrix> candidate_matrices(std::size_t dimension,
     if (std::find(nonzero_values.begin(), nonzero_values.end(), value) == nonzero_values.end())
       nonzero_values.push_back(value);
   }
+  if (policy.family == MatrixFamily::Projection) {
+    std::function<void(std::size_t)> generate_projection = [&](std::size_t index) {
+      if (result.size() >= maximum) return;
+      if (index == dimension) {
+        result.push_back(current);
+        return;
+      }
+      current.at(index, index) = Rational(0);
+      generate_projection(index + 1);
+      if (result.size() >= maximum) return;
+      current.at(index, index) = Rational(1);
+      generate_projection(index + 1);
+    };
+    generate_projection(0);
+    return result;
+  }
+  if (policy.family == MatrixFamily::Nilpotent ||
+      policy.family == MatrixFamily::WeightedShift) {
+    std::vector<std::pair<std::size_t, std::size_t>> positions;
+    if (policy.family == MatrixFamily::WeightedShift) {
+      for (std::size_t row = 0; row + 1 < dimension; ++row)
+        positions.emplace_back(row, row + 1);
+    } else {
+      for (std::size_t row = 0; row < dimension; ++row)
+        for (std::size_t column = row + 1; column < dimension; ++column)
+          positions.emplace_back(row, column);
+    }
+    if (nonzero_values.empty()) nonzero_values.push_back(Rational(1));
+    const auto nonzero_limit = policy.max_nonzero_entries == 0
+                                   ? positions.size()
+                                   : std::min(policy.max_nonzero_entries, positions.size());
+    std::function<void(std::size_t, std::size_t)> generate_structured =
+        [&](std::size_t index, std::size_t nonzero_count) {
+          if (result.size() >= maximum) return;
+          if (index == positions.size()) {
+            result.push_back(current);
+            return;
+          }
+          const auto [row, column] = positions[index];
+          current.at(row, column) = Rational(0);
+          generate_structured(index + 1, nonzero_count);
+          if (result.size() >= maximum || nonzero_count >= nonzero_limit) return;
+          for (const auto& value : nonzero_values) {
+            current.at(row, column) = value;
+            generate_structured(index + 1, nonzero_count + 1);
+            if (result.size() >= maximum) return;
+          }
+        };
+    generate_structured(0, 0);
+    return result;
+  }
   std::function<void(std::size_t, std::size_t)> generate_sparse =
       [&](std::size_t index, std::size_t nonzero_count) {
         if (result.size() >= maximum) return;
@@ -1869,6 +1920,9 @@ const char* to_string(MatrixFamily family) {
   switch (family) {
     case MatrixFamily::Dense: return "dense";
     case MatrixFamily::SparseBoundedEntries: return "sparse-bounded-entries";
+    case MatrixFamily::Projection: return "projection";
+    case MatrixFamily::Nilpotent: return "nilpotent";
+    case MatrixFamily::WeightedShift: return "weighted-shift";
   }
   return "unknown";
 }

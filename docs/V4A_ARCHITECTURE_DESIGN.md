@@ -1,6 +1,6 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A9.4 completed, A9.5 next
+**Status:** approved development baseline; A0-A9.5 completed, A9.6 next
 
 **Branch:** `development/math-core-v4-remediation`
 

@@ -44,6 +44,8 @@ The first V4-A layers are implemented under `v4a/`:
     evaluation and replayable traces.
 15. A deterministic sparse finite-matrix family with explicit candidate and
     global model bounds recorded in counterexample certificates.
+16. Exact projection, nilpotent, and weighted-shift finite families, while
+    retaining the independent unilateral-shift route.
 
 The current external evidence is:
 
@@ -53,7 +55,7 @@ The current external evidence is:
 | Batch 2 | 15 proved, 4 exact falsifications, 1 mathematically open case, 19/19 accepted results replay-valid |
 | Batch 3 remediation | 23 proved, 7 exact falsifications, 0 open, 30/30 replay-valid |
 | Fresh hard Batch 4 | 11 proved, 3 exact falsifications, 1 open, 14/14 accepted results replay-valid |
-| V4-A CTest | 29/29 tests passed |
+| V4-A CTest | 30/30 tests passed |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -154,7 +156,7 @@ Exit gates: every accepted falsification replays from declarations, exact
 assignments, evaluation trace, and unequal result; numerical discovery alone
 cannot be accepted.
 
-A9.1 through A9.4 are complete; A9.5 is the current implementation step.
+A9.1 through A9.5 are complete; A9.6 is the current implementation step.
 
 ### A10 — Research proof planning and scheduler integration
 
@@ -196,8 +198,8 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is A9.5: add exact shift, projection,
-nilpotent, and weighted model families behind the A9.1
+The next implementation milestone is A9.6: add model-bound and provenance
+accounting behind the A9.1
 declaration/assignment/evaluation/replay boundary.
 This must preserve the A8 evidence boundary. Before declaring V4
 research-engine ready, run the frozen V3.9 compatibility harness and at least

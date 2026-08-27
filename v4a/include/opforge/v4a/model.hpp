@@ -403,7 +403,13 @@ bool replay_complex(const ComplexEvaluationTrace& trace,
                     const algebra::TermPtr& term, const ComplexModel& model,
                     std::string* reason = nullptr);
 
-enum class MatrixFamily { Dense, SparseBoundedEntries };
+enum class MatrixFamily {
+  Dense,
+  SparseBoundedEntries,
+  Projection,
+  Nilpotent,
+  WeightedShift
+};
 
 struct ModelSearchPolicy {
   MatrixFamily family{MatrixFamily::Dense};
