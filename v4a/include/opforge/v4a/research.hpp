@@ -4,6 +4,7 @@
 #include "opforge/v4a/scheduler.hpp"
 
 #include <cstddef>
+#include <optional>
 #include <string>
 
 namespace opforge::v4a::research {
@@ -11,6 +12,7 @@ namespace opforge::v4a::research {
 enum class StrategyKind {
   ForwardProof,
   BackwardProof,
+  BidirectionalProof,
   ExactFiniteModel,
   ExactInfiniteModel
 };
@@ -66,6 +68,47 @@ struct BoundedSearchState {
   scheduler::WorkIdentity work_identity() const;
 };
 
+enum class FrontierDirection { Forward, Backward };
+
+struct FrontierNode {
+  algebra::TermPtr term;
+  FrontierDirection direction{FrontierDirection::Forward};
+  std::size_t depth{0};
+  std::string parent_term_digest;
+  std::string via_label;
+
+  bool valid() const;
+  std::string canonical() const;
+};
+
+struct FrontierMeeting {
+  std::string term_digest;
+  FrontierNode forward;
+  FrontierNode backward;
+
+  bool valid() const;
+  std::string canonical() const;
+};
+
+enum class BidirectionalStatus { Found, BudgetEnded, Unresolved, Invalid };
+
+struct BidirectionalSearchResult {
+  BidirectionalStatus status{BidirectionalStatus::Unresolved};
+  std::optional<proof::ProofCertificate> certificate;
+  std::optional<FrontierMeeting> meeting;
+  SearchUsage usage;
+  std::string reason;
+
+  bool found() const { return status == BidirectionalStatus::Found && certificate.has_value(); }
+};
+
+// Execute the bounded bidirectional proof strategy over typed equality facts.
+// A frontier meeting is not itself a proof: the ordinary proof kernel must
+// produce a replayable certificate before the result can be Found.
+BidirectionalSearchResult bidirectional_prove(const BoundedSearchState& state);
+
 const char* to_string(StrategyKind kind);
+const char* to_string(FrontierDirection direction);
+const char* to_string(BidirectionalStatus status);
 
 }  // namespace opforge::v4a::research

@@ -6,10 +6,10 @@
 
 ## Purpose
 
-A10.1 defines the state contract that future proof and model search executors
-will consume. It does not run a search or claim that a strategy is
-successful. It makes the obligation, evidence boundary, strategy, and finite
-resource limits explicit before A10.2 adds frontier execution.
+A10.1 defines the state contract that proof and model search executors
+consume. It does not run a search or claim that a strategy is successful. It
+makes the obligation, evidence boundary, strategy, and finite resource limits
+explicit before A10.2's frontier executor.
 
 ## State contents
 
@@ -25,18 +25,23 @@ resource limits explicit before A10.2 adds frontier execution.
 
 The state is valid only when the target is typed and type-consistent, the
 regime and evidence digest are present, the strategy is exact-evidence-only,
-and usage is within every declared bound. An exact finite-model strategy must
-declare a positive model budget. Invalid states are rejected before a future
-executor can spend search budget.
+and usage is within every declared bound. The state regime must also equal the
+proof context regime so a certificate cannot be produced under a different
+research regime. An exact finite-model strategy must declare a positive model
+budget. Invalid states are rejected before an executor can spend search
+budget.
 
 ## Strategy contracts
 
-The initial generic strategy registry exposes:
+The A10.1 generic strategy registry initially exposed:
 
 - `proof-forward-v1`;
 - `proof-backward-v1`;
 - `model-finite-exact-v1`;
 - `model-infinite-exact-v1`.
+
+A10.2 adds the proof-only `proof-bidirectional-v1` contract. The registry
+still contains no challenge-specific strategy or expected classification.
 
 Each contract states whether it emits a proof or counterexample and whether it
 requires a model budget. No contract permits approximate evidence. The
@@ -62,7 +67,8 @@ AddressSanitizer/UndefinedBehaviorSanitizer isolated test **1/1**.
 
 ## Deliberate boundary
 
-The state contract does not yet perform forward/backward expansion, meet
-frontiers, synthesize lemmas, or choose alternative strategies. Those are
-A10.2 and later responsibilities. A valid state is a bounded research input,
-not a proof or a counterexample.
+The state contract does not itself synthesize lemmas, construct derivation
+DAGs, or choose alternative strategies. A10.2 performs only the bounded typed
+frontier execution described in
+[`V4A_A10_BIDIRECTIONAL_SEARCH.md`](V4A_A10_BIDIRECTIONAL_SEARCH.md). A valid
+state is a bounded research input, not a proof or a counterexample.

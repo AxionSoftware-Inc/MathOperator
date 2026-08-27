@@ -62,6 +62,9 @@ void test_state_validates_target_evidence_and_bounds() {
   auto missing_evidence = state;
   missing_evidence.evidence_state_digest.clear();
   require(!missing_evidence.valid(), "missing evidence digest was accepted");
+  auto mismatched_regime = state;
+  mismatched_regime.regime_id = "different-regime-A10.1";
+  require(!mismatched_regime.valid(), "context/state regime mismatch was accepted");
   auto over_budget = state;
   over_budget.usage.models = over_budget.budget.max_models + 1;
   require(!over_budget.valid(), "over-budget search usage was accepted");

@@ -54,6 +54,9 @@ The first V4-A layers are implemented under `v4a/`:
     finite enumeration, and deliberate bound-limited search provenance.
 20. A bounded research-state contract carrying typed target/context/regime,
     evidence state, strategy contract, and step/model/frontier/lemma budgets.
+21. A bounded bidirectional proof executor that joins only type-compatible
+    equality frontiers and requires an independently replayable proof
+    certificate before accepting a result.
 
 The current external evidence is:
 
@@ -64,7 +67,7 @@ The current external evidence is:
 | Batch 3 remediation | 23 proved, 7 exact falsifications, 0 open, 30/30 replay-valid |
 | Fresh hard Batch 4 | 11 proved, 3 exact falsifications, 1 open, 14/14 accepted results replay-valid |
 | Fresh exact-model Batch 5 | 1 proved, 7 exact falsifications, 4 open; 8 accepted results replay-valid; byte-identical repeat |
-| V4-A CTest | 34/34 tests passed |
+| V4-A CTest | 35/35 tests passed |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -168,7 +171,8 @@ enumeration of the requested finite space, and a budget-limited search.
 Replay also rejects wrong-target, stale, incomplete, policy-inconsistent, and
 non-exact evidence.
 
-A9.1 through A9.8 and A10.1 are complete; A10.2 is the current implementation step.
+A9.1 through A9.8, A10.1, and A10.2 are complete; A10.3 is the current
+implementation step.
 
 ### A10 — Research proof planning and scheduler integration
 
@@ -178,7 +182,8 @@ A9.1 through A9.8 and A10.1 are complete; A10.2 is the current implementation st
 Work:
 
 - bounded research state and versioned strategy contracts;
-- bounded bidirectional proof search and lemma synthesis;
+- bounded bidirectional proof search with typed frontier meetings;
+- reusable lemma synthesis and derivation DAGs;
 - derivation DAGs with reusable intermediate results;
 - dependency-aware caching;
 - unresolved-obligation keys containing target, context, regime, strategy,
@@ -211,8 +216,10 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is A10.2: implement bidirectional proof
-search with typed frontier meetings using the bounded state contract. A10.1’s
+The next implementation milestone is A10.3: implement reusable lemma
+synthesis and derivation DAGs on top of the bounded, typed frontier executor.
+A10.2’s result record is in
+[`V4A_A10_BIDIRECTIONAL_SEARCH.md`](V4A_A10_BIDIRECTIONAL_SEARCH.md), A10.1’s
 state record is in [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md), and
 A9.8’s fresh blind result is recorded in
 [`../external/opforge_v4a/batch5_fresh_results.md`](../external/opforge_v4a/batch5_fresh_results.md).
