@@ -1,8 +1,10 @@
 #include "opforge/v4a/property_rules.hpp"
 
+#include <algorithm>
 #include <set>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace opforge::v4a::property_rules {
 namespace {
@@ -48,6 +50,46 @@ bool identity_on(const TermPtr& term, const algebra::Type& space,
   return type.status == algebra::TypeStatus::Valid && type.type.is_operator() &&
          type.type.domain() == space && type.type.codomain() == space &&
          type.type.scalar_field() == scalar_field;
+}
+
+std::optional<std::string> regime_dependency(const ProofContext& context,
+                                              proof::SideConditionKind kind) {
+  proof::SideCondition requested;
+  switch (kind) {
+    case proof::SideConditionKind::FiniteDimensional:
+      requested = proof::SideCondition::finite_dimensional();
+      break;
+    case proof::SideConditionKind::HilbertSpace:
+      requested = proof::SideCondition::hilbert_space();
+      break;
+    case proof::SideConditionKind::BanachAlgebra:
+      requested = proof::SideCondition::banach_algebra();
+      break;
+    case proof::SideConditionKind::Invertible:
+      return std::nullopt;
+  }
+  if (!proof::check_side_condition(context, requested).satisfied()) return std::nullopt;
+
+  // Preserve the actual explicit declaration, including its evidence label,
+  // in derived judgment dependencies. Legacy boolean compatibility inputs
+  // fall back to the canonical requested condition.
+  std::vector<std::string> declarations;
+  for (const auto& condition : context.side_conditions) {
+    if (condition.kind == kind && condition.state == proof::SideConditionState::Satisfied)
+      declarations.push_back(condition.canonical());
+  }
+  if (!declarations.empty()) {
+    std::sort(declarations.begin(), declarations.end());
+    return declarations.front();
+  }
+  return requested.canonical();
+}
+
+std::optional<std::string> bounded_regime_dependency(const ProofContext& context) {
+  if (const auto hilbert =
+          regime_dependency(context, proof::SideConditionKind::HilbertSpace))
+    return hilbert;
+  return regime_dependency(context, proof::SideConditionKind::BanachAlgebra);
 }
 
 bool normal_relation(const Equality& equality, TermPtr& value) {
@@ -290,12 +332,18 @@ std::optional<PropertyJudgment> find_internal(PropertyKind kind, const TermPtr& 
         const auto left_judgment = find_child(kind, left, context, active);
         const auto right_judgment = find_child(kind, right, context, active);
         if (left_judgment && right_judgment &&
-            commutes_under_context(left, right, context))
+            commutes_under_context(left, right, context)) {
+          std::vector<std::string> dependencies{left_judgment->canonical(),
+                                                 right_judgment->canonical()};
+          if (const auto regime =
+                  regime_dependency(context, proof::SideConditionKind::HilbertSpace))
+            dependencies.push_back(*regime);
           return finish(PropertyJudgment::derived(
               kind, subject, PropertyStatus::Affirmed,
               subject->kind() == TermKind::Composition ? "commuting-normal-composition"
                                                        : "commuting-normal-sum",
-              {left_judgment->canonical(), right_judgment->canonical()}));
+              std::move(dependencies)));
+        }
       }
     }
     if (const auto self_adjoint = find_child(PropertyKind::SelfAdjoint, subject, context, active))
@@ -323,10 +371,15 @@ std::optional<PropertyJudgment> find_internal(PropertyKind kind, const TermPtr& 
         }
       }
       if (has_idempotence) {
-        if (const auto normal = find_child(PropertyKind::Normal, subject, context, active))
+        if (const auto normal = find_child(PropertyKind::Normal, subject, context, active)) {
+          std::vector<std::string> dependencies{normal->canonical()};
+          if (const auto regime =
+                  regime_dependency(context, proof::SideConditionKind::HilbertSpace))
+            dependencies.push_back(*regime);
           return finish(PropertyJudgment::derived(
               kind, subject, PropertyStatus::Affirmed,
-              "normal-idempotent-self-adjoint", {normal->canonical()}));
+              "normal-idempotent-self-adjoint", std::move(dependencies)));
+        }
       }
     }
   }
@@ -343,9 +396,93 @@ std::optional<PropertyJudgment> find_internal(PropertyKind kind, const TermPtr& 
     TermPtr right;
     if (proof::check_side_condition(context, proof::SideCondition::hilbert_space()).satisfied() &&
         composition_parts(subject, left, right) && left->kind() == TermKind::Adjoint &&
-        left->operands().size() == 1 && same_term(left->operands()[0], right))
+        left->operands().size() == 1 && same_term(left->operands()[0], right)) {
+      std::vector<std::string> dependencies;
+      if (const auto regime =
+              regime_dependency(context, proof::SideConditionKind::HilbertSpace))
+        dependencies.push_back(*regime);
       return finish(PropertyJudgment::derived(
-          kind, subject, PropertyStatus::Affirmed, "adjoint-product-positive", {}));
+          kind, subject, PropertyStatus::Affirmed, "adjoint-product-positive",
+          std::move(dependencies)));
+    }
+  }
+
+  if (kind == PropertyKind::Bounded) {
+    if (subject->kind() == TermKind::Zero || subject->kind() == TermKind::Identity)
+      return finish(PropertyJudgment::derived(
+          kind, subject, PropertyStatus::Affirmed, "canonical-bounded-operator", {}));
+
+    if (subject->kind() == TermKind::Adjoint && subject->operands().size() == 1) {
+      if (const auto regime =
+              regime_dependency(context, proof::SideConditionKind::HilbertSpace)) {
+        if (const auto child =
+                find_child(kind, subject->operands()[0], context, active))
+          return finish(PropertyJudgment::derived(
+              kind, subject, PropertyStatus::Affirmed,
+              "hilbert-adjoint-preserves-bounded", {child->canonical(), *regime}));
+      }
+    }
+
+    if (subject->kind() == TermKind::InverseCandidate && subject->operands().size() == 1) {
+      if (const auto regime = bounded_regime_dependency(context)) {
+        const auto base = subject->operands()[0];
+        if (const auto bounded = find_child(kind, base, context, active)) {
+          if (const auto invertible =
+                  find_child(PropertyKind::Invertible, base, context, active))
+            return finish(PropertyJudgment::derived(
+                kind, subject, PropertyStatus::Affirmed,
+                "bounded-inverse-of-bounded-invertible", {
+                    bounded->canonical(), invertible->canonical(), *regime}));
+        }
+      }
+    }
+
+    const bool compound = subject->kind() == TermKind::Addition ||
+                          subject->kind() == TermKind::Composition ||
+                          subject->kind() == TermKind::Commutator;
+    if (compound && subject->operands().size() == 2) {
+      if (const auto regime = bounded_regime_dependency(context)) {
+        const auto left = find_child(kind, subject->operands()[0], context, active);
+        const auto right = find_child(kind, subject->operands()[1], context, active);
+        if (left && right) {
+          const auto rule = subject->kind() == TermKind::Addition
+                                ? "bounded-addition-closure"
+                                : subject->kind() == TermKind::Composition
+                                      ? "bounded-composition-closure"
+                                      : "bounded-commutator-closure";
+          return finish(PropertyJudgment::derived(
+              kind, subject, PropertyStatus::Affirmed, rule,
+              {left->canonical(), right->canonical(), *regime}));
+        }
+      }
+    }
+
+    if (subject->kind() == TermKind::ScalarMultiplication &&
+        subject->operands().size() == 2) {
+      if (const auto regime = bounded_regime_dependency(context)) {
+        const auto scalar_type = algebra::infer_type(subject->operands()[0]);
+        if (scalar_type.status == algebra::TypeStatus::Valid && scalar_type.type.is_scalar()) {
+          if (const auto child = find_child(kind, subject->operands()[1], context, active))
+            return finish(PropertyJudgment::derived(
+                kind, subject, PropertyStatus::Affirmed,
+                "bounded-scalar-multiplication-closure", {child->canonical(), *regime}));
+        }
+      }
+    }
+
+    if (const auto regime =
+            regime_dependency(context, proof::SideConditionKind::HilbertSpace)) {
+      if (const auto isometric =
+              find_child(PropertyKind::Isometric, subject, context, active))
+        return finish(PropertyJudgment::derived(
+            kind, subject, PropertyStatus::Affirmed, "hilbert-isometry-is-bounded",
+            {isometric->canonical(), *regime}));
+      if (const auto unitary =
+              find_child(PropertyKind::Unitary, subject, context, active))
+        return finish(PropertyJudgment::derived(
+            kind, subject, PropertyStatus::Affirmed, "hilbert-unitary-is-bounded",
+            {unitary->canonical(), *regime}));
+    }
   }
 
   if (kind == PropertyKind::Unitary) {
@@ -360,10 +497,16 @@ std::optional<PropertyJudgment> find_internal(PropertyKind kind, const TermPtr& 
             .satisfied()) {
       if (const auto isometric =
               find_child(PropertyKind::Isometric, subject, context, active))
+      {
+        std::vector<std::string> dependencies{isometric->canonical()};
+        if (const auto regime =
+                regime_dependency(context, proof::SideConditionKind::FiniteDimensional))
+          dependencies.push_back(*regime);
         return finish(PropertyJudgment::derived(
             kind, subject, PropertyStatus::Affirmed,
             "finite-dimensional-endomorphism-isometry-is-unitary",
-            {isometric->canonical()}));
+            std::move(dependencies)));
+      }
     }
   }
 
@@ -376,9 +519,15 @@ std::optional<PropertyJudgment> find_internal(PropertyKind kind, const TermPtr& 
             .satisfied()) {
       if (const auto isometric =
               find_child(PropertyKind::Isometric, subject, context, active))
+      {
+        std::vector<std::string> dependencies{isometric->canonical()};
+        if (const auto regime =
+                regime_dependency(context, proof::SideConditionKind::HilbertSpace))
+          dependencies.push_back(*regime);
         return finish(PropertyJudgment::derived(
             kind, subject, PropertyStatus::Affirmed, "hilbert-isometry-implies-injective",
-            {isometric->canonical()}));
+            std::move(dependencies)));
+      }
     }
     if (is_endomorphism(subject) &&
         proof::check_side_condition(context, proof::SideCondition::finite_dimensional())
