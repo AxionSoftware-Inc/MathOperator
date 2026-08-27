@@ -21,6 +21,20 @@ add_test(
 set_tests_properties(opforge_v4a_v3_9_frozen_suite
                      PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")
 
+add_test(
+  NAME opforge_v4a_v3_9_reference_integrity
+  COMMAND "${CMAKE_COMMAND}" -E env sh
+          "${CMAKE_CURRENT_SOURCE_DIR}/run_reference_integrity.sh"
+          --repository "${V4A_REPOSITORY_ROOT}"
+          --reference "${V4A_FROZEN_REFERENCE}"
+          --commit "${V4A_FROZEN_COMMIT}"
+          --original-reference "math-core-v3.9.0"
+          --original-commit "c6da3b83ebea12903e7fd52b1bde4e3568242abd"
+          --common-ancestor "c6da3b83ebea12903e7fd52b1bde4e3568242abd"
+          --output "${CMAKE_CURRENT_BINARY_DIR}/reference_integrity.tsv")
+set_tests_properties(opforge_v4a_v3_9_reference_integrity
+                     PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")
+
 set(V4A_X_SUITE_EXECUTABLE
     "${V4A_REPOSITORY_ROOT}/build-v4a-a10/opforge_v4a_external_full_suite"
     CACHE FILEPATH "Built V4-A X01-X12 external runner")

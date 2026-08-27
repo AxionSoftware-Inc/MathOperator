@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A11.8 and R.1 completed, R.2 next
+**Status:** approved development baseline; A0-A11.8 and R.1-R.2 completed, R.3 next
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/2.8
+**Record version:** V4-A/2.9
 
 ## 1. Decision and scope
 
@@ -24,7 +24,7 @@ answer tables, or evaluator-derived facts.
 
 This record is the architecture gate for the V4-A capability program. The
 completed A0-A11.8 foundation and R.1 review are recorded below; the next
-authorized work is the V3.9 reference/ancestry confirmation in R.2. No phase claims universal mathematics
+authorized work is the fresh-blind and leakage confirmation in R.3. No phase claims universal mathematics
 or unbounded theorem-solving capability.
 
 ## 2. Current failure boundaries
@@ -302,7 +302,8 @@ distinct work identities. A11.2 through A11.8 have now closed the measured
 parity, preserved-rerun, answer-blindness, post-freeze unseen-batch,
 evaluator-isolation, certificate trust-boundary, and deterministic/resource
 gates, and published the measured capability/limitation report. R.1 then
-reviewed all phase records and explicit open boundaries. R.2 is the next
+reviewed all phase records and explicit open boundaries. R.2 confirmed the
+V3.9 reference/ancestry guard and compatibility boundary. R.3 is the next
 release milestone. See
 [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md).
 
@@ -399,7 +400,8 @@ open/unsupported boundaries; its result record is in
 [`V4A_A11_CAPABILITY_LIMITATIONS.md`](V4A_A11_CAPABILITY_LIMITATIONS.md). R.1
 reviewed all phase records and carried-forward boundaries; its record is in
 [`V4A_R1_RELEASE_REVIEW.md`](V4A_R1_RELEASE_REVIEW.md). No V4 rule may mutate
-or reinterpret a V3 evaluator result.
+or reinterpret a V3 evaluator result. R.2’s reference/ancestry record is in
+[`V4A_R2_REFERENCE_ANCESTRY.md`](V4A_R2_REFERENCE_ANCESTRY.md).
 
 ## 10. Phased implementation order
 

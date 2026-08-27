@@ -43,3 +43,8 @@ production source/include surface and compiled production archive for explicit
 fixture IDs, evaluator artifacts, target-preload tokens, filesystem ingress,
 and an external source dependency in the production library target. Generic
 typed provenance APIs remain allowed because they do not load evaluator data.
+
+The `opforge_v4a_v3_9_reference_integrity` test is the R.2 gate. It verifies
+the exact original and hardened V3.9 references, their expected commits, the
+V4/frozen common ancestor, required files in the frozen tree, and absence of
+drift in protected V3 paths from the V4 branch base.

@@ -129,13 +129,17 @@ V3.9 epistemic guarantees or learning evaluator answers.
 | ID | Task | Status | Required result |
 | --- | --- | --- | --- |
 | R.1 | Review all phase records and unresolved boundaries | DONE | [`V4A_R1_RELEASE_REVIEW.md`](V4A_R1_RELEASE_REVIEW.md); all A0-A11.8 records present, unresolved boundaries explicit, no protected V3-path drift |
-| R.2 | Confirm V3.9 reference and V4 branch ancestry | IN_PROGRESS | Frozen V3.9 remains unchanged |
-| R.3 | Confirm fresh blind improvement and no leakage | TODO | Generalization is evidenced outside recorded fixtures |
+| R.2 | Confirm V3.9 reference and V4 branch ancestry | DONE | [`V4A_R2_REFERENCE_ANCESTRY.md`](V4A_R2_REFERENCE_ANCESTRY.md); exact references, common ancestor, frozen tree paths, and protected-path drift guard PASS; compatibility 7/7 |
+| R.3 | Confirm fresh blind improvement and no leakage | IN_PROGRESS | Generalization is evidenced outside recorded fixtures |
 | R.4 | Tag only the measured V4-A scope | TODO | Freeze label does not imply universal mathematics |
 
 ## Current working item
 
-`R.2` is the current working item. R.1 closed with the release-record review
+`R.3` is the current working item. R.2 closed with exact V3.9 reference and
+ancestry confirmation in [`V4A_R2_REFERENCE_ANCESTRY.md`](V4A_R2_REFERENCE_ANCESTRY.md):
+the hardened commit, original peeled commit, common ancestor, frozen tree
+paths, and protected-path drift guard all passed; full compatibility is **7/7**.
+R.1 closed with the release-record review
 in [`V4A_R1_RELEASE_REVIEW.md`](V4A_R1_RELEASE_REVIEW.md): all A0-A11.8
 records are present, unresolved boundaries are explicit, and protected V3
 paths have no drift from the V4 branch base. A11.8 closed with the measured capability

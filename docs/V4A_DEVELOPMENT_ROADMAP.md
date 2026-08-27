@@ -106,6 +106,7 @@ The current external evidence is:
 | Determinism/resource gate | Dedicated test 1/1; Release and fresh ASan/UBSan CTest 43/43; compatibility 6/6; 12-case external output byte-identical |
 | Measured capability/limitations | 111 observed cases: 72 proved, 28 falsified, 11 open; 100/100 accepted evidence replay-valid; scope and boundaries documented |
 | R.1 release-record review | All A0-A11.8 records present; unresolved boundaries explicit; protected V3 paths show no drift from the V4 branch base |
+| R.2 reference/ancestry confirmation | Hardened/original references, common ancestor, frozen tree paths, and protected-path drift guard PASS; full compatibility 7/7 |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -210,7 +211,7 @@ Replay also rejects wrong-target, stale, incomplete, policy-inconsistent, and
 non-exact evidence.
 
 A9.1 through A9.8, A10.1 through A10.7, and A11.1 through A11.8 are complete;
-R.1 is complete and R.2 is the current implementation step.
+R.1 and R.2 are complete; R.3 is the current implementation step.
 
 ### A10 — Research proof planning and scheduler integration
 
@@ -253,8 +254,9 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is R.2: confirm the V3.9 reference and V4
-branch ancestry. R.1’s release-record review is in
+The next implementation milestone is R.3: confirm fresh-blind improvement and
+no leakage. R.2’s reference/ancestry record is in
+[`V4A_R2_REFERENCE_ANCESTRY.md`](V4A_R2_REFERENCE_ANCESTRY.md); R.1’s release-record review is in
 [`V4A_R1_RELEASE_REVIEW.md`](V4A_R1_RELEASE_REVIEW.md); A11.8’s measured capability and limitation report is in
 [`V4A_A11_CAPABILITY_LIMITATIONS.md`](V4A_A11_CAPABILITY_LIMITATIONS.md); A11.7’s deterministic/resource result record is in
 [`V4A_A11_DETERMINISM_RESOURCE.md`](V4A_A11_DETERMINISM_RESOURCE.md); A11.6’s

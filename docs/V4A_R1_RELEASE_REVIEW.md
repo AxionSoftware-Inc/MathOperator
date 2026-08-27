@@ -53,7 +53,8 @@ are not converted into false proofs or falsifications.
 
 The frozen references resolve as follows:
 
-- original `math-core-v3.9.0` tag: `4f8fec6233c7442e07d43011120d78f3748c924d`;
+- original `math-core-v3.9.0` peeled commit:
+  `c6da3b83ebea12903e7fd52b1bde4e3568242abd`;
 - hardened `math-core-v3.9.0-hardened` commit: `4a737709000afa279ed582726ab928a19599c5df`;
 - V4 branch common ancestor with the hardened reference:
   `c6da3b83ebea12903e7fd52b1bde4e3568242abd`.
@@ -62,7 +63,8 @@ The V4 remediation branch uses the frozen hardened V3.9 tree as a
 reference-only compatibility target; the harness builds it in a detached
 worktree. The V4 branch is intentionally a sibling from the original V3.9
 freeze ancestor rather than a descendant of the later hardened tag. This
-matches the isolated V4 architecture and must remain explicit in R.2.
+matches the isolated V4 architecture and is confirmed by the R.2 record in
+[`V4A_R2_REFERENCE_ANCESTRY.md`](V4A_R2_REFERENCE_ANCESTRY.md).
 
 The protected V3 paths (`CMakeLists.txt`, `src/`, `include/`, `evaluation/`,
 and `tests/`) have **no drift** from the V4 branch base. The V3.9 frozen suite,
