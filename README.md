@@ -1,5 +1,11 @@
 # OpForge — Operator Discovery Engine
 
+> **Current handoff:** the V4 project is temporarily frozen. Start with
+> [`docs/V4_PROJECT_FREEZE_HANDOFF.md`](docs/V4_PROJECT_FREEZE_HANDOFF.md),
+> then read [`docs/V4_LONG_HORIZON_ROADMAP.md`](docs/V4_LONG_HORIZON_ROADMAP.md)
+> and [`docs/V4_EXECUTION_LEDGER.md`](docs/V4_EXECUTION_LEDGER.md). The
+> measured V4-A tag and all V3.9 freeze tags are immutable.
+
 ## Project freeze documents
 
 Future maintainers and AI agents should begin with

@@ -2,6 +2,7 @@
 /build/
 /build-asan/
 /cmake-build-*/
+/build-*/
 
 # Local IDE and OS metadata
 .DS_Store

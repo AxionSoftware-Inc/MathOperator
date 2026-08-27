@@ -1,5 +1,10 @@
 # OpForge current state
 
+> **Current V4 handoff authority:**
+> [`docs/V4_PROJECT_FREEZE_HANDOFF.md`](docs/V4_PROJECT_FREEZE_HANDOFF.md).
+> The repository is temporarily frozen at the hardened V4-A handoff state;
+> V4-B onward is planned, not implemented.
+
 This is the first document a maintainer or future AI should read.
 
 ## Status
