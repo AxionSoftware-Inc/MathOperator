@@ -45,6 +45,10 @@ if(OPFORGE_V4A_BUILD_TESTS)
   target_link_libraries(opforge_v4a_a7_side_condition_tests PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_a7_side_condition_tests COMMAND opforge_v4a_a7_side_condition_tests)
 
+  add_executable(opforge_v4a_a7_negative_controls_tests tests/a7_negative_controls_tests.cpp)
+  target_link_libraries(opforge_v4a_a7_negative_controls_tests PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_a7_negative_controls_tests COMMAND opforge_v4a_a7_negative_controls_tests)
+
   add_executable(opforge_v4a_model_tests tests/model_tests.cpp)
   target_link_libraries(opforge_v4a_model_tests PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_model_tests COMMAND opforge_v4a_model_tests)

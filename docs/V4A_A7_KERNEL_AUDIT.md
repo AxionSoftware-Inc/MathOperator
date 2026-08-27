@@ -145,3 +145,16 @@ missing-invertibility behavior, and proof certificate replay. The isolated
 V4-A build and complete test set passed **16/16**.
 
 A7.6 is complete. The next task is `A7.7`.
+
+## A7.7 result
+
+The negative-control family confirms fail-closed behavior for missing premises,
+explicit incompatible regimes, legacy-flag conflicts, and theorem families
+that require a Hilbert or Banach assumption. The tests verify that a missing
+finite-dimensional premise does not reverse a one-sided inverse, that an
+explicit incompatible condition overrides a legacy `true` flag, and that
+wrong-regime property/contradiction claims are not promoted.
+
+The isolated V4-A build and complete test set passed **17/17**.
+
+A7.7 is complete. The next task is `A7.8`.

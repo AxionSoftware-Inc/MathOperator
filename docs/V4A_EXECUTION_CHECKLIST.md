@@ -58,8 +58,8 @@ keeping every inference typed, premise-directed, and replayable.
 | A7.4 | Add recursive finite-sum/product closure from pairwise commutation | DONE | Four-component sum/product closure; isolated CTest 14/14 |
 | A7.5 | Add power/divisibility reasoning for nilpotence | DONE | `PowerZeroDerivation` certificate/replay; isolated CTest 15/15 |
 | A7.6 | Replace hidden booleans with explicit side-condition objects in the kernel | DONE | Explicit condition states and compatibility path; isolated CTest 16/16 |
-| A7.7 | Add positive, negative, missing-premise, and wrong-regime tests | IN_PROGRESS | No false proof when a side condition is absent or incompatible |
-| A7.8 | Run a fresh A7 blind batch and leakage/ablation checks | TODO | Improvement transfers to unseen structures, not recorded examples |
+| A7.7 | Add positive, negative, missing-premise, and wrong-regime tests | DONE | Fail-closed controls; isolated CTest 17/17 |
+| A7.8 | Run a fresh A7 blind batch and leakage/ablation checks | IN_PROGRESS | Improvement transfers to unseen structures, not recorded examples |
 
 ## A8 — Typed semantic property system
 
@@ -135,8 +135,8 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A7.7` is the current working item. When it is complete, this table must be
-updated with its commit and evidence summary before `A7.8` is started. The
+`A7.8` is the current working item. When it is complete, this table must be
+updated with its commit and evidence summary before A7 is closed. The
 same rule applies to every later task. A user message containing only
 “keyingisi” means continue with the first remaining `TODO` after the current
 task, provided its predecessor is `DONE` and no gate has failed.
