@@ -299,6 +299,55 @@ bool same_type(const TermPtr& left, const TermPtr& right) {
          right_type.status == algebra::TypeStatus::Valid && left_type.type == right_type.type;
 }
 
+struct TermRewriteRule {
+  TermPtr from;
+  TermPtr to;
+  std::string label;
+};
+
+std::vector<TermRewriteRule> term_rewrite_rules(const std::vector<Fact>& facts) {
+  std::vector<TermRewriteRule> rules;
+  for (const auto& fact : facts) {
+    if (fact.kind != FactKind::Equality || !fact.equality.left || !fact.equality.right ||
+        fact.equality.left->canonical() == fact.equality.right->canonical() ||
+        !same_type(fact.equality.left, fact.equality.right))
+      continue;
+    rules.push_back({fact.equality.left, fact.equality.right, fact.equality.label});
+  }
+  return rules;
+}
+
+std::set<std::string> term_congruence_closure(
+    const TermPtr& source, const std::vector<TermRewriteRule>& rules) {
+  std::set<std::string> visited;
+  std::deque<TermPtr> pending;
+  if (!source) return visited;
+  pending.push_back(source);
+  visited.insert(source->canonical());
+  constexpr std::size_t kMaximumTermStates = 1024;
+  while (!pending.empty() && visited.size() < kMaximumTermStates) {
+    const auto current = pending.front();
+    pending.pop_front();
+    for (const auto& rule : rules) {
+      const auto replacement = substitute(current, rule.from, rule.to);
+      if (!replacement.changed() || !replacement.result) continue;
+      if (visited.insert(replacement.result->canonical()).second)
+        pending.push_back(replacement.result);
+      if (visited.size() >= kMaximumTermStates) break;
+    }
+  }
+  return visited;
+}
+
+bool term_congruence_matches(const Equality& target, const std::vector<Fact>& facts) {
+  const auto rules = term_rewrite_rules(facts);
+  const auto left_closure = term_congruence_closure(target.left, rules);
+  const auto right_closure = term_congruence_closure(target.right, rules);
+  for (const auto& value : left_closure)
+    if (right_closure.count(value) != 0) return true;
+  return false;
+}
+
 bool is_invertible(const TermPtr& term, const std::set<std::string>& known) {
   if (!term) return false;
   if (term->kind() == TermKind::Identity) return true;
@@ -1399,6 +1448,12 @@ ProofResult prove_internal(const Equality& target, const ProofContext& context,
   }
 
   const auto facts = expanded_facts(context, theory);
+  if (term_congruence_matches(target, facts)) {
+    result.status = ProofStatus::Proved;
+    result.reason = "premise-directed typed term congruence closures intersect";
+    result.certificate.steps.push_back({"premise-directed-term-congruence", target, {}});
+    return result;
+  }
   std::vector<RewriteRule> rules;
   std::vector<std::string> labels;
   for (const auto& fact : facts) {

@@ -117,3 +117,17 @@ add_test(
           --output "${CMAKE_CURRENT_BINARY_DIR}/fresh_blind_generalization.tsv")
 set_tests_properties(opforge_v4a_fresh_blind_generalization_gate
                      PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")
+
+add_test(
+  NAME opforge_v4a_hardening_batch_gate
+  COMMAND "${CMAKE_COMMAND}" -E env sh
+          "${CMAKE_CURRENT_SOURCE_DIR}/run_hardening_v4a_gate.sh"
+          --repository "${V4A_REPOSITORY_ROOT}"
+          --build "${V4A_REPOSITORY_ROOT}/build-v4a-hardening"
+          --runner "${V4A_REPOSITORY_ROOT}/build-v4a-hardening/opforge_v4a_external_hardening_v4a"
+          --input "${V4A_REPOSITORY_ROOT}/external/opforge_v4a/hardening_v4a_inputs.md"
+          --digest "${V4A_REPOSITORY_ROOT}/external/opforge_v4a/hardening_v4a_inputs.sha256"
+          --expected "${V4A_REPOSITORY_ROOT}/external/opforge_v4a/hardening_v4a_expected.tsv"
+          --output "${CMAKE_CURRENT_BINARY_DIR}/hardening_v4a.tsv")
+set_tests_properties(opforge_v4a_hardening_batch_gate
+                     PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")

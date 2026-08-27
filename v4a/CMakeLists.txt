@@ -155,6 +155,10 @@ if(OPFORGE_V4A_BUILD_TESTS)
   add_test(NAME opforge_v4a_a11_determinism_resource_tests
            COMMAND opforge_v4a_a11_determinism_resource_tests)
 
+  add_executable(opforge_v4a_congruence_tests tests/congruence_tests.cpp)
+  target_link_libraries(opforge_v4a_congruence_tests PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_congruence_tests COMMAND opforge_v4a_congruence_tests)
+
   add_executable(opforge_v4a_external_type_only ../external/opforge_v4a/type_only_pass.cpp)
   target_link_libraries(opforge_v4a_external_type_only PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_external_type_only COMMAND opforge_v4a_external_type_only)
@@ -188,4 +192,10 @@ if(OPFORGE_V4A_BUILD_TESTS)
   target_link_libraries(opforge_v4a_external_batch6_post_freeze PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_external_batch6_post_freeze
            COMMAND opforge_v4a_external_batch6_post_freeze)
+
+  add_executable(opforge_v4a_external_hardening_v4a
+                 ../external/opforge_v4a/hardening_v4a_pass.cpp)
+  target_link_libraries(opforge_v4a_external_hardening_v4a PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_external_hardening_v4a
+           COMMAND opforge_v4a_external_hardening_v4a)
 endif()

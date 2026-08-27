@@ -48,6 +48,12 @@ not as production reasoning data.
   recorded in `batch5_fresh_results.md`.
 - `batch5_fresh_results.md` records the first and byte-identical repeated raw
   run, including exact replay status and search coverage.
+- `hardening_v4a_inputs.md` is the post-freeze hardening input-only batch;
+  `hardening_v4a_inputs.sha256` records its immutable digest.
+- `hardening_v4a_expected.tsv` is evaluator-only data and must never be read
+  by `v4a/src` or the hardening runner.
+- `hardening_v4a_pass.cpp` is the generic hardening runner; its blind result
+  is recorded in `../docs/V4A_HARDENING_RESULTS.md`.
 
 ## Leakage boundary
 
@@ -57,6 +63,11 @@ terms supplied by its caller. The type-only harness imports the input concepts
 as generic operator terms and does not open the evaluator-only file. Expected
 classifications are available only to a separately named future evaluator
 boundary.
+
+The hardening batch follows the same boundary. Its expected classifications
+are compared only by a compatibility gate after the production-linked runner
+has completed; they are never part of the runner’s proof, model, verifier, or
+scheduler inputs.
 
 Batch 2 is preserved under the same boundary. Its B01-B20 identifiers and
 input statements are external fixture metadata only; production modules must
