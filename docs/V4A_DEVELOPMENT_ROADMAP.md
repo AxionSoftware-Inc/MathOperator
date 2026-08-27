@@ -2,7 +2,8 @@
 
 **Status:** active implementation roadmap  
 **Branch:** `development/math-core-v4-remediation`  
-**Reference:** frozen V3.9 tag `math-core-v3.9.0` and frozen V3 release evidence  
+**Reference:** hardened V3.9 freeze tag `math-core-v3.9.0-hardened`, with the
+original `math-core-v3.9.0` baseline and frozen V3 release evidence preserved
 **Scope:** reusable mathematical reasoning; no challenge-specific production rules
 
 This document is the current execution roadmap. The detailed architecture

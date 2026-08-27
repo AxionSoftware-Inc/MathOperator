@@ -1,19 +1,20 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline
+**Status:** approved development baseline; A0-A6 completed, A7 next
 
-**Branch:** `development/math-core-v4`
+**Branch:** `development/math-core-v4-remediation`
 
-**Reference:** frozen tag `math-core-v3.9.0`
+**Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/1.0
+**Record version:** V4-A/1.1
 
 ## 1. Decision and scope
 
-V3.9 is frozen. V4-A is being developed as a new branch with the V3.9 tag as
-its ancestry and reference point. The V4-A build is initially isolated under
-`v4a/`; the root V3 build graph, V3 source paths, evaluator paths, release
-evidence, and evaluator semantics are not edited by the first milestone.
+V3.9 is frozen. V4-A is being developed on the separate remediation branch
+with the hardened V3.9 freeze as its reference point and the original V3.9
+tag as preserved ancestry. The V4-A build is isolated under `v4a/`; the root
+V3 build graph, V3 source paths, evaluator paths, release evidence, and
+evaluator semantics remain outside the V4 development boundary.
 
 The goal of V4-A is a reusable mathematical reasoning foundation. The
 External Blind Challenge X01-X12 is an acceptance suite, not a source of
@@ -21,9 +22,10 @@ production answers. X01-X12 must remain unchanged and their expected outcomes
 must not be represented in production as case identifiers, target rules,
 answer tables, or evaluator-derived facts.
 
-This record is the architecture gate requested before broad capability work.
-Only the first implementation milestone, the unified term/type core, is
-authorized in this turn. It does not claim to solve any external challenge.
+This record is the architecture gate for the V4-A capability program. The
+initial A0-A6 implementation is recorded below; the next authorized work is
+the generic A7/A8 foundation. No phase claims universal mathematics or
+unbounded theorem-solving capability.
 
 ## 2. Current failure boundaries
 
@@ -276,11 +278,15 @@ adapter. No V4 rule may mutate or reinterpret a V3 evaluator result.
 | A4 | Exact finite models | Independent replay-valid falsification certificates |
 | A5 | Evidence-sensitive verifier bridge | V3 trust invariants and stale/wrong-target rejection |
 | A6 | Evidence-state scheduler suppression | Identical unresolved work coalesces; changed evidence reopens work |
-| A7 | External X01-X12 acceptance | X01-X08/X12 valid proofs where expressible; X09-X11 exact replay-valid falsification; leakage and ablation gates |
+| A7 | General proof-kernel closure | Degree/arity-independent substitution, products, sums, similarity, powers, side conditions, and replay |
+| A8 | Semantic property system | Typed replayable properties, regime propagation, and negative/missing-side-condition controls |
+| A9 | Exact model backends | Broader exact finite/infinite model families with independent replay-valid falsification |
+| A10 | Research planning and scheduler integration | Bounded proof search, lemma/DAG reuse, evidence-sensitive caching and reopening |
+| A11 | Compatibility and blind release gate | V3.9 parity, fresh blind improvement, leakage/trust/replay gates, and measured scope disclosure |
 
-## 11. A1 first implementation milestone
+## 11. Historical A1 implementation milestone
 
-The first code milestone implements only the algebra term/type core in
+The first code milestone implemented only the algebra term/type core in
 `v4a/`:
 
 - typed scalar fields, spaces, and operators;
@@ -310,9 +316,9 @@ Every phase must pass:
    production modules;
 6. blind acceptance only after the phase’s declared capability is complete.
 
-The A1 gate is intentionally narrow: compile and run the isolated V4-A test
-binary, verify the V3.9 tag ancestry and clean root V3 paths, then stop for
-review before implementing A2 or any broader V4 invention.
+The initial A1 gate was intentionally narrow. The same gate discipline now
+applies to A7-A11: each phase must complete its declared generic capability
+and replay/negative-control tests before the next phase is opened.
 
 ## 13. Implementation status after A6
 
