@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <charconv>
 #include <functional>
+#include <limits>
 #include <numeric>
 #include <sstream>
 #include <utility>
@@ -162,6 +163,39 @@ bool has_decomposed_model(const ExactCounterexampleCertificate& certificate) {
   return !certificate.declaration.dimensions.empty() ||
          !certificate.declaration.operator_types.empty() ||
          !certificate.assignment.operators.empty();
+}
+
+bool prime_modulus(std::uint64_t value) {
+  if (value < 2) return false;
+  if (value % 2 == 0) return value == 2;
+  for (std::uint64_t divisor = 3; divisor <= value / divisor; divisor += 2)
+    if (value % divisor == 0) return false;
+  return true;
+}
+
+std::uint64_t add_mod(std::uint64_t left, std::uint64_t right,
+                      std::uint64_t modulus) {
+  if (left >= modulus - right) return left - (modulus - right);
+  return left + right;
+}
+
+std::uint64_t multiply_mod(std::uint64_t left, std::uint64_t right,
+                           std::uint64_t modulus) {
+  std::uint64_t result = 0;
+  while (right != 0) {
+    if (right & 1U) result = add_mod(result, left, modulus);
+    right >>= 1U;
+    if (right != 0) left = add_mod(left, left, modulus);
+  }
+  return result;
+}
+
+bool same_field(const FiniteField& left, const FiniteField& right) {
+  return left.valid() && right.valid() && left.modulus() == right.modulus();
+}
+
+std::string finite_field_label(const FiniteField& field) {
+  return "F" + std::to_string(field.modulus());
 }
 
 }  // namespace
@@ -405,6 +439,313 @@ AssignmentResult assign(const ModelDeclaration& declaration,
   return result;
 }
 
+FiniteField::FiniteField(std::uint64_t modulus)
+    : modulus_(prime_modulus(modulus) &&
+                       modulus <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())
+                   ? modulus
+                   : 0) {}
+
+std::string FiniteField::canonical() const {
+  return valid() ? finite_field_label(*this) : "invalid-finite-field";
+}
+
+FiniteFieldElement::FiniteFieldElement(FiniteField field, std::int64_t value)
+    : field_(std::move(field)) {
+  if (!field_.valid()) return;
+  const auto modulus = field_.modulus();
+  if (value >= 0) {
+    value_ = static_cast<std::uint64_t>(value) % modulus;
+    return;
+  }
+  const auto magnitude = static_cast<std::uint64_t>(-(value + 1)) + 1;
+  const auto remainder = magnitude % modulus;
+  value_ = remainder == 0 ? 0 : modulus - remainder;
+}
+
+std::string FiniteFieldElement::canonical() const {
+  return field_.canonical() + ":" + std::to_string(value_);
+}
+
+FiniteFieldElement FiniteFieldElement::operator+(
+    const FiniteFieldElement& other) const {
+  if (!same_field(field_, other.field_)) return {};
+  return FiniteFieldElement(field_, static_cast<std::int64_t>(
+                                      add_mod(value_, other.value_, field_.modulus())));
+}
+
+FiniteFieldElement FiniteFieldElement::operator-(
+    const FiniteFieldElement& other) const {
+  if (!same_field(field_, other.field_)) return {};
+  const auto modulus = field_.modulus();
+  const auto difference = value_ >= other.value_ ? value_ - other.value_
+                                                  : modulus - (other.value_ - value_);
+  return FiniteFieldElement(field_, static_cast<std::int64_t>(difference));
+}
+
+FiniteFieldElement FiniteFieldElement::operator*(
+    const FiniteFieldElement& other) const {
+  if (!same_field(field_, other.field_)) return {};
+  return FiniteFieldElement(field_, static_cast<std::int64_t>(
+                                      multiply_mod(value_, other.value_, field_.modulus())));
+}
+
+FiniteFieldElement FiniteFieldElement::operator-() const {
+  if (!field_.valid() || value_ == 0) return *this;
+  return FiniteFieldElement(field_, static_cast<std::int64_t>(field_.modulus() - value_));
+}
+
+bool FiniteFieldElement::operator==(const FiniteFieldElement& other) const {
+  return field_.valid() == other.field_.valid() &&
+         (!field_.valid() || field_.modulus() == other.field_.modulus()) &&
+         value_ == other.value_;
+}
+
+std::optional<FiniteFieldElement> FiniteFieldElement::inverse() const {
+  if (!field_.valid() || value_ == 0) return std::nullopt;
+  std::uint64_t exponent = field_.modulus() - 2;
+  FiniteFieldElement base = *this;
+  FiniteFieldElement result(field_, 1);
+  while (exponent != 0) {
+    if (exponent & 1U) result = result * base;
+    exponent >>= 1U;
+    if (exponent != 0) base = base * base;
+  }
+  return result;
+}
+
+FiniteFieldMatrix::FiniteFieldMatrix(FiniteField field, std::size_t rows,
+                                     std::size_t columns)
+    : field_(std::move(field)), rows_(rows), columns_(columns),
+      values_(rows * columns) {}
+
+FiniteFieldMatrix FiniteFieldMatrix::zero(FiniteField field, std::size_t rows,
+                                          std::size_t columns) {
+  return FiniteFieldMatrix(std::move(field), rows, columns);
+}
+
+FiniteFieldMatrix FiniteFieldMatrix::identity(FiniteField field,
+                                              std::size_t dimension) {
+  FiniteFieldMatrix result = zero(field, dimension, dimension);
+  if (!result.field_.valid()) return result;
+  for (std::size_t index = 0; index < dimension; ++index)
+    result.values_[index * dimension + index] = 1 % result.field_.modulus();
+  return result;
+}
+
+FiniteFieldElement FiniteFieldMatrix::at(std::size_t row, std::size_t column) const {
+  return FiniteFieldElement(field_, static_cast<std::int64_t>(values_[row * columns_ + column]));
+}
+
+void FiniteFieldMatrix::set(std::size_t row, std::size_t column, std::int64_t value) {
+  values_[row * columns_ + column] = FiniteFieldElement(field_, value).value();
+}
+
+std::optional<FiniteFieldMatrix> FiniteFieldMatrix::add(
+    const FiniteFieldMatrix& other) const {
+  if (!same_field(field_, other.field_) || rows_ != other.rows_ ||
+      columns_ != other.columns_)
+    return std::nullopt;
+  FiniteFieldMatrix result = zero(field_, rows_, columns_);
+  for (std::size_t index = 0; index < values_.size(); ++index)
+    result.values_[index] = add_mod(values_[index], other.values_[index], field_.modulus());
+  return result;
+}
+
+std::optional<FiniteFieldMatrix> FiniteFieldMatrix::subtract(
+    const FiniteFieldMatrix& other) const {
+  if (!same_field(field_, other.field_) || rows_ != other.rows_ ||
+      columns_ != other.columns_)
+    return std::nullopt;
+  FiniteFieldMatrix result = zero(field_, rows_, columns_);
+  for (std::size_t index = 0; index < values_.size(); ++index) {
+    result.values_[index] = values_[index] >= other.values_[index]
+                                ? values_[index] - other.values_[index]
+                                : field_.modulus() - (other.values_[index] - values_[index]);
+  }
+  return result;
+}
+
+std::optional<FiniteFieldMatrix> FiniteFieldMatrix::multiply(
+    const FiniteFieldMatrix& other) const {
+  if (!same_field(field_, other.field_) || columns_ != other.rows_)
+    return std::nullopt;
+  FiniteFieldMatrix result = zero(field_, rows_, other.columns_);
+  for (std::size_t row = 0; row < rows_; ++row) {
+    for (std::size_t column = 0; column < other.columns_; ++column) {
+      std::uint64_t value = 0;
+      for (std::size_t index = 0; index < columns_; ++index)
+        value = add_mod(value,
+                        multiply_mod(values_[row * columns_ + index],
+                                     other.values_[index * other.columns_ + column],
+                                     field_.modulus()),
+                        field_.modulus());
+      result.values_[row * result.columns_ + column] = value;
+    }
+  }
+  return result;
+}
+
+FiniteFieldMatrix FiniteFieldMatrix::scale(const FiniteFieldElement& scalar) const {
+  if (!same_field(field_, scalar.field())) return {};
+  FiniteFieldMatrix result = zero(field_, rows_, columns_);
+  for (std::size_t index = 0; index < values_.size(); ++index)
+    result.values_[index] = multiply_mod(values_[index], scalar.value(), field_.modulus());
+  return result;
+}
+
+FiniteFieldMatrix FiniteFieldMatrix::transpose() const {
+  FiniteFieldMatrix result = zero(field_, columns_, rows_);
+  for (std::size_t row = 0; row < rows_; ++row)
+    for (std::size_t column = 0; column < columns_; ++column)
+      result.values_[column * result.columns_ + row] = values_[row * columns_ + column];
+  return result;
+}
+
+std::optional<FiniteFieldMatrix> FiniteFieldMatrix::inverse() const {
+  if (!field_.valid() || rows_ != columns_) return std::nullopt;
+  const auto dimension = rows_;
+  FiniteFieldMatrix augmented = zero(field_, dimension, dimension * 2);
+  for (std::size_t row = 0; row < dimension; ++row) {
+    for (std::size_t column = 0; column < dimension; ++column) {
+      augmented.values_[row * augmented.columns_ + column] = values_[row * columns_ + column];
+      augmented.values_[row * augmented.columns_ + dimension + column] =
+          row == column ? 1 % field_.modulus() : 0;
+    }
+  }
+  for (std::size_t pivot = 0; pivot < dimension; ++pivot) {
+    std::size_t pivot_row = pivot;
+    while (pivot_row < dimension &&
+           augmented.values_[pivot_row * augmented.columns_ + pivot] == 0)
+      ++pivot_row;
+    if (pivot_row == dimension) return std::nullopt;
+    if (pivot_row != pivot) {
+      for (std::size_t column = 0; column < augmented.columns_; ++column)
+        std::swap(augmented.values_[pivot * augmented.columns_ + column],
+                  augmented.values_[pivot_row * augmented.columns_ + column]);
+    }
+    const auto pivot_value = augmented.at(pivot, pivot);
+    const auto reciprocal = pivot_value.inverse();
+    if (!reciprocal) return std::nullopt;
+    for (std::size_t column = 0; column < augmented.columns_; ++column)
+      augmented.values_[pivot * augmented.columns_ + column] =
+          multiply_mod(augmented.values_[pivot * augmented.columns_ + column],
+                       reciprocal->value(), field_.modulus());
+    for (std::size_t row = 0; row < dimension; ++row) {
+      if (row == pivot) continue;
+      const auto factor = augmented.at(row, pivot);
+      if (factor.value() == 0) continue;
+      for (std::size_t column = 0; column < augmented.columns_; ++column) {
+        const auto product = multiply_mod(
+            factor.value(), augmented.values_[pivot * augmented.columns_ + column],
+            field_.modulus());
+        const auto offset = row * augmented.columns_ + column;
+        augmented.values_[offset] = augmented.values_[offset] >= product
+                                        ? augmented.values_[offset] - product
+                                        : field_.modulus() - (product - augmented.values_[offset]);
+      }
+    }
+  }
+  FiniteFieldMatrix result = zero(field_, dimension, dimension);
+  for (std::size_t row = 0; row < dimension; ++row)
+    for (std::size_t column = 0; column < dimension; ++column)
+      result.values_[row * dimension + column] =
+          augmented.values_[row * augmented.columns_ + dimension + column];
+  return result;
+}
+
+std::string FiniteFieldMatrix::canonical() const {
+  std::string result = field_.canonical() + ":" + std::to_string(rows_) + "x" +
+                       std::to_string(columns_) + "[";
+  for (const auto value : values_) result += std::to_string(value) + ";";
+  return result + "]";
+}
+
+bool FiniteFieldMatrix::operator==(const FiniteFieldMatrix& other) const {
+  return same_field(field_, other.field_) && rows_ == other.rows_ &&
+         columns_ == other.columns_ && values_ == other.values_;
+}
+
+std::string FiniteFieldModelAssignment::canonical() const {
+  std::string result = "finite-field-assignment(operators=";
+  for (const auto& [symbol, matrix] : operators)
+    result += symbol + ":" + matrix.canonical() + ";";
+  return result + ")";
+}
+
+bool validate_finite_field(const ModelDeclaration& declaration, FiniteField field,
+                           const FiniteFieldModelAssignment& assignment,
+                           std::string* reason) {
+  if (!field.valid()) {
+    if (reason) *reason = "finite-field declaration requires a prime modulus";
+    return false;
+  }
+  if (assignment.operators.size() != declaration.operator_types.size()) {
+    if (reason) *reason = "finite-field assignment is not complete for its declaration";
+    return false;
+  }
+  for (const auto& [symbol, type] : declaration.operator_types) {
+    if (type.scalar_field() != finite_field_label(field)) {
+      if (reason) *reason = "operator scalar field does not match finite-field modulus";
+      return false;
+    }
+    const auto assigned = assignment.operators.find(symbol);
+    const auto rows = declaration.dimension(type.codomain());
+    const auto columns = declaration.dimension(type.domain());
+    if (assigned == assignment.operators.end() || !rows || !columns ||
+        !same_field(assigned->second.field(), field) || assigned->second.rows() != *rows ||
+        assigned->second.columns() != *columns) {
+      if (reason) *reason = "finite-field matrix assignment shape or field is invalid";
+      return false;
+    }
+  }
+  for (const auto& [symbol, matrix] : assignment.operators) {
+    (void)matrix;
+    if (declaration.operator_types.find(symbol) == declaration.operator_types.end()) {
+      if (reason) *reason = "finite-field assignment contains an undeclared symbol";
+      return false;
+    }
+  }
+  if (reason) reason->clear();
+  return true;
+}
+
+FiniteFieldAssignmentResult assign_finite_field(
+    const ModelDeclaration& declaration, FiniteField field,
+    std::map<std::string, FiniteFieldMatrix> operators) {
+  FiniteFieldAssignmentResult result;
+  result.assignment.operators = std::move(operators);
+  result.valid = validate_finite_field(declaration, field, result.assignment, &result.reason);
+  return result;
+}
+
+std::string FiniteFieldModel::canonical() const {
+  return "finite-field-model(" + declaration.canonical() + "," + assignment.canonical() + ")";
+}
+
+FiniteFieldValue FiniteFieldValue::scalar_value_of(const FiniteFieldElement& value) {
+  FiniteFieldValue result;
+  result.scalar = true;
+  result.scalar_value = value;
+  return result;
+}
+
+FiniteFieldValue FiniteFieldValue::matrix_value_of(const FiniteFieldMatrix& value) {
+  FiniteFieldValue result;
+  result.scalar = false;
+  result.matrix_value = value;
+  return result;
+}
+
+std::string FiniteFieldValue::canonical() const {
+  return scalar ? "scalar(" + scalar_value.canonical() + ")"
+                : "matrix(" + matrix_value.canonical() + ")";
+}
+
+std::string FiniteFieldEvaluationResult::canonical() const {
+  return "finite-field-evaluation(valid=" + std::string(valid ? "true" : "false") +
+         ";value=" + value.canonical() + ";reason=" + reason + ")";
+}
+
 std::string InfiniteModel::canonical() const {
   std::string result = "infinite-model(assignments=";
   for (const auto& [symbol, kind] : assignments) {
@@ -539,6 +880,198 @@ EvaluationResult evaluate(const TermPtr& term, const Model& model) {
       return invalid("restriction evaluation requires a structured subspace model");
   }
   return invalid("unsupported term kind");
+}
+
+namespace {
+
+FiniteFieldEvaluationResult finite_invalid(std::string reason) {
+  return {false, {}, std::move(reason)};
+}
+
+FiniteFieldEvaluationResult finite_valid(FiniteFieldValue value) {
+  return {true, std::move(value), {}};
+}
+
+bool finite_type_matches(const Type& type, const FiniteField& field) {
+  return (type.is_scalar() || type.is_operator()) &&
+         type.scalar_field() == finite_field_label(field);
+}
+
+std::optional<FiniteFieldElement> rational_to_finite_field(const Rational& rational,
+                                                            const FiniteField& field) {
+  const FiniteFieldElement numerator(field, rational.numerator());
+  const FiniteFieldElement denominator(field, rational.denominator());
+  const auto inverse = denominator.inverse();
+  if (!inverse) return std::nullopt;
+  return numerator * *inverse;
+}
+
+FiniteFieldEvaluationResult evaluate_finite_field_internal(
+    const TermPtr& term, const FiniteFieldModel& model) {
+  if (!term) return finite_invalid("null term");
+  const auto type = algebra::infer_type(term);
+  if (type.status != algebra::TypeStatus::Valid)
+    return finite_invalid("term type is unresolved or invalid");
+  if ((type.type.is_scalar() || type.type.is_operator()) &&
+      !finite_type_matches(type.type, model.field))
+    return finite_invalid("term scalar field does not match finite-field model");
+
+  switch (term->kind()) {
+    case TermKind::ScalarLiteral: {
+      const auto parsed = parse_rational(term->name());
+      if (!parsed) return finite_invalid("scalar literal is not an exact rational");
+      const auto value = rational_to_finite_field(*parsed, model.field);
+      return value ? finite_valid(FiniteFieldValue::scalar_value_of(*value))
+                   : finite_invalid("scalar denominator is zero in the finite field");
+    }
+    case TermKind::Symbol: {
+      if (!type.type.is_operator())
+        return finite_invalid("finite-field scalar symbol assignments are unsupported");
+      const auto found = model.assignment.operators.find(term->name());
+      if (found == model.assignment.operators.end())
+        return finite_invalid("finite-field operator assignment is missing");
+      return finite_valid(FiniteFieldValue::matrix_value_of(found->second));
+    }
+    case TermKind::Zero: {
+      if (type.type.is_scalar())
+        return finite_valid(FiniteFieldValue::scalar_value_of(
+            FiniteFieldElement(model.field, 0)));
+      if (!type.type.is_operator()) return finite_invalid("zero type is not evaluable");
+      const auto rows = model.declaration.dimension(type.type.codomain());
+      const auto columns = model.declaration.dimension(type.type.domain());
+      if (!rows || !columns) return finite_invalid("space dimension is missing");
+      return finite_valid(FiniteFieldValue::matrix_value_of(
+          FiniteFieldMatrix::zero(model.field, *rows, *columns)));
+    }
+    case TermKind::Identity: {
+      if (!type.type.is_operator() || type.type.domain() != type.type.codomain())
+        return finite_invalid("identity requires a typed endomorphism");
+      const auto dimension = model.declaration.dimension(type.type.domain());
+      if (!dimension) return finite_invalid("identity dimension is missing");
+      return finite_valid(FiniteFieldValue::matrix_value_of(
+          FiniteFieldMatrix::identity(model.field, *dimension)));
+    }
+    case TermKind::Addition: {
+      if (term->operands().size() != 2) return finite_invalid("addition arity is invalid");
+      const auto left = evaluate_finite_field_internal(term->operands()[0], model);
+      const auto right = evaluate_finite_field_internal(term->operands()[1], model);
+      if (!left.valid || !right.valid) return finite_invalid("addition evaluation failed");
+      if (left.value.scalar && right.value.scalar)
+        return finite_valid(FiniteFieldValue::scalar_value_of(
+            left.value.scalar_value + right.value.scalar_value));
+      if (left.value.scalar || right.value.scalar)
+        return finite_invalid("addition mixes scalar and matrix values");
+      const auto sum = left.value.matrix_value.add(right.value.matrix_value);
+      return sum ? finite_valid(FiniteFieldValue::matrix_value_of(*sum))
+                 : finite_invalid("finite-field matrix addition dimensions do not match");
+    }
+    case TermKind::ScalarMultiplication: {
+      if (term->operands().size() != 2)
+        return finite_invalid("scalar multiplication arity is invalid");
+      const auto scalar = evaluate_finite_field_internal(term->operands()[0], model);
+      const auto value = evaluate_finite_field_internal(term->operands()[1], model);
+      if (!scalar.valid || !value.valid || !scalar.value.scalar)
+        return finite_invalid("finite-field scalar multiplication is not evaluable");
+      if (value.value.scalar)
+        return finite_valid(FiniteFieldValue::scalar_value_of(
+            scalar.value.scalar_value * value.value.scalar_value));
+      return finite_valid(FiniteFieldValue::matrix_value_of(
+          value.value.matrix_value.scale(scalar.value.scalar_value)));
+    }
+    case TermKind::Composition: {
+      if (term->operands().size() != 2)
+        return finite_invalid("composition arity is invalid");
+      const auto outer = evaluate_finite_field_internal(term->operands()[0], model);
+      const auto inner = evaluate_finite_field_internal(term->operands()[1], model);
+      if (!outer.valid || !inner.valid || outer.value.scalar || inner.value.scalar)
+        return finite_invalid("finite-field composition requires matrix values");
+      const auto product = outer.value.matrix_value.multiply(inner.value.matrix_value);
+      return product ? finite_valid(FiniteFieldValue::matrix_value_of(*product))
+                     : finite_invalid("finite-field matrix composition dimensions do not match");
+    }
+    case TermKind::Adjoint: {
+      if (term->operands().size() != 1) return finite_invalid("adjoint arity is invalid");
+      const auto value = evaluate_finite_field_internal(term->operands()[0], model);
+      if (!value.valid || value.value.scalar)
+        return finite_invalid("finite-field adjoint requires a matrix value");
+      return finite_valid(FiniteFieldValue::matrix_value_of(value.value.matrix_value.transpose()));
+    }
+    case TermKind::InverseCandidate: {
+      if (term->operands().size() != 1) return finite_invalid("inverse arity is invalid");
+      const auto value = evaluate_finite_field_internal(term->operands()[0], model);
+      if (!value.valid || value.value.scalar)
+        return finite_invalid("finite-field inverse requires a matrix value");
+      const auto inverse = value.value.matrix_value.inverse();
+      return inverse ? finite_valid(FiniteFieldValue::matrix_value_of(*inverse))
+                     : finite_invalid("finite-field matrix is not invertible");
+    }
+    case TermKind::Commutator: {
+      if (term->operands().size() != 2)
+        return finite_invalid("commutator arity is invalid");
+      const auto left = evaluate_finite_field_internal(term->operands()[0], model);
+      const auto right = evaluate_finite_field_internal(term->operands()[1], model);
+      if (!left.valid || !right.valid || left.value.scalar || right.value.scalar)
+        return finite_invalid("finite-field commutator requires matrix values");
+      const auto lr = left.value.matrix_value.multiply(right.value.matrix_value);
+      const auto rl = right.value.matrix_value.multiply(left.value.matrix_value);
+      if (!lr || !rl) return finite_invalid("finite-field commutator dimensions do not match");
+      const auto difference = lr->subtract(*rl);
+      return difference ? finite_valid(FiniteFieldValue::matrix_value_of(*difference))
+                        : finite_invalid("finite-field commutator dimensions do not match");
+    }
+    case TermKind::Restriction:
+      return finite_invalid("restriction evaluation requires a structured subspace model");
+  }
+  return finite_invalid("unsupported finite-field term kind");
+}
+
+}  // namespace
+
+FiniteFieldEvaluationResult evaluate_finite_field(const TermPtr& term,
+                                                  const FiniteFieldModel& model) {
+  std::string validation_reason;
+  if (!model.field.valid()) return finite_invalid("finite-field model has an invalid modulus");
+  if (!validate_finite_field(model.declaration, model.field, model.assignment,
+                             &validation_reason))
+    return finite_invalid(std::move(validation_reason));
+  return evaluate_finite_field_internal(term, model);
+}
+
+std::string FiniteFieldEvaluationTrace::canonical() const {
+  return "finite-field-evaluation-trace(term=" + term_digest + ";model=" + model_digest +
+         ";" + result.canonical() + ")";
+}
+
+FiniteFieldEvaluationTrace evaluate_finite_field_trace(const TermPtr& term,
+                                                       const FiniteFieldModel& model) {
+  FiniteFieldEvaluationTrace trace;
+  trace.term_digest = term ? term->canonical() : "null";
+  trace.model_digest = model.canonical();
+  trace.result = evaluate_finite_field(term, model);
+  return trace;
+}
+
+bool replay_finite_field(const FiniteFieldEvaluationTrace& trace, const TermPtr& term,
+                         const FiniteFieldModel& model, std::string* reason) {
+  if (trace.term_digest != (term ? term->canonical() : "null")) {
+    if (reason) *reason = "finite-field trace term does not match replay term";
+    return false;
+  }
+  if (trace.model_digest != model.canonical()) {
+    if (reason) *reason = "finite-field trace model digest does not match replay model";
+    return false;
+  }
+  if (!trace.result.valid) {
+    if (reason) *reason = "finite-field trace does not contain a valid exact result";
+    return false;
+  }
+  const auto current = evaluate_finite_field(term, model);
+  if (current.canonical() != trace.result.canonical()) {
+    if (reason) *reason = "finite-field trace result does not replay exactly";
+    return false;
+  }
+  if (reason) reason->clear();
+  return true;
 }
 
 EvaluationResult evaluate(const TermPtr& term, const ModelDeclaration& declaration,

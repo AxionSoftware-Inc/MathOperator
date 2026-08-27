@@ -81,6 +81,10 @@ if(OPFORGE_V4A_BUILD_TESTS)
   target_link_libraries(opforge_v4a_a9_model_boundary_tests PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_a9_model_boundary_tests COMMAND opforge_v4a_a9_model_boundary_tests)
 
+  add_executable(opforge_v4a_a9_finite_field_tests tests/a9_finite_field_tests.cpp)
+  target_link_libraries(opforge_v4a_a9_finite_field_tests PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_a9_finite_field_tests COMMAND opforge_v4a_a9_finite_field_tests)
+
   add_executable(opforge_v4a_model_tests tests/model_tests.cpp)
   target_link_libraries(opforge_v4a_model_tests PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_model_tests COMMAND opforge_v4a_model_tests)

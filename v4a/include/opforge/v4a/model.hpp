@@ -155,6 +155,138 @@ bool replay(const EvaluationTrace& trace, const algebra::TermPtr& term,
             const ModelDeclaration& declaration,
             const ModelAssignment& assignment, std::string* reason = nullptr);
 
+// Exact prime-field backend. This is intentionally separate from the
+// rational Matrix backend: a field tag is part of every value and cannot be
+// silently ignored during arithmetic or replay.
+class FiniteField {
+ public:
+  explicit FiniteField(std::uint64_t modulus = 0);
+
+  std::uint64_t modulus() const { return modulus_; }
+  bool valid() const { return modulus_ != 0; }
+  std::string canonical() const;
+
+ private:
+  std::uint64_t modulus_{0};
+};
+
+class FiniteFieldElement {
+ public:
+  FiniteFieldElement(FiniteField field = FiniteField(), std::int64_t value = 0);
+
+  const FiniteField& field() const { return field_; }
+  std::uint64_t value() const { return value_; }
+  bool valid() const { return field_.valid(); }
+  std::string canonical() const;
+
+  FiniteFieldElement operator+(const FiniteFieldElement& other) const;
+  FiniteFieldElement operator-(const FiniteFieldElement& other) const;
+  FiniteFieldElement operator*(const FiniteFieldElement& other) const;
+  FiniteFieldElement operator-() const;
+  bool operator==(const FiniteFieldElement& other) const;
+  bool operator!=(const FiniteFieldElement& other) const { return !(*this == other); }
+  std::optional<FiniteFieldElement> inverse() const;
+
+ private:
+  FiniteField field_;
+  std::uint64_t value_{0};
+};
+
+class FiniteFieldMatrix {
+ public:
+  FiniteFieldMatrix() = default;
+  static FiniteFieldMatrix zero(FiniteField field, std::size_t rows,
+                                std::size_t columns);
+  static FiniteFieldMatrix identity(FiniteField field, std::size_t dimension);
+
+  const FiniteField& field() const { return field_; }
+  std::size_t rows() const { return rows_; }
+  std::size_t columns() const { return columns_; }
+  FiniteFieldElement at(std::size_t row, std::size_t column) const;
+  void set(std::size_t row, std::size_t column, std::int64_t value);
+
+  std::optional<FiniteFieldMatrix> add(const FiniteFieldMatrix& other) const;
+  std::optional<FiniteFieldMatrix> subtract(const FiniteFieldMatrix& other) const;
+  std::optional<FiniteFieldMatrix> multiply(const FiniteFieldMatrix& other) const;
+  FiniteFieldMatrix scale(const FiniteFieldElement& scalar) const;
+  FiniteFieldMatrix transpose() const;
+  std::optional<FiniteFieldMatrix> inverse() const;
+  std::string canonical() const;
+  bool operator==(const FiniteFieldMatrix& other) const;
+  bool operator!=(const FiniteFieldMatrix& other) const { return !(*this == other); }
+
+ private:
+  FiniteFieldMatrix(FiniteField field, std::size_t rows, std::size_t columns);
+
+  FiniteField field_;
+  std::size_t rows_{0};
+  std::size_t columns_{0};
+  std::vector<std::uint64_t> values_;
+};
+
+struct FiniteFieldModelAssignment {
+  std::map<std::string, FiniteFieldMatrix> operators;
+
+  std::string canonical() const;
+};
+
+struct FiniteFieldAssignmentResult {
+  bool valid{false};
+  FiniteFieldModelAssignment assignment;
+  std::string reason;
+};
+
+FiniteFieldAssignmentResult assign_finite_field(
+    const ModelDeclaration& declaration, FiniteField field,
+    std::map<std::string, FiniteFieldMatrix> operators);
+bool validate_finite_field(const ModelDeclaration& declaration, FiniteField field,
+                           const FiniteFieldModelAssignment& assignment,
+                           std::string* reason = nullptr);
+
+struct FiniteFieldModel {
+  FiniteField field;
+  ModelDeclaration declaration;
+  FiniteFieldModelAssignment assignment;
+
+  std::string canonical() const;
+};
+
+struct FiniteFieldValue {
+  bool scalar{false};
+  FiniteFieldElement scalar_value;
+  FiniteFieldMatrix matrix_value;
+
+  static FiniteFieldValue scalar_value_of(const FiniteFieldElement& value);
+  static FiniteFieldValue matrix_value_of(const FiniteFieldMatrix& value);
+  std::string canonical() const;
+};
+
+struct FiniteFieldEvaluationResult {
+  bool valid{false};
+  FiniteFieldValue value;
+  std::string reason;
+
+  std::string canonical() const;
+};
+
+FiniteFieldEvaluationResult evaluate_finite_field(
+    const algebra::TermPtr& term, const FiniteFieldModel& model);
+
+struct FiniteFieldEvaluationTrace {
+  std::string term_digest;
+  std::string model_digest;
+  FiniteFieldEvaluationResult result;
+
+  std::string canonical() const;
+};
+
+FiniteFieldEvaluationTrace evaluate_finite_field_trace(
+    const algebra::TermPtr& term, const FiniteFieldModel& model);
+bool replay_finite_field(const FiniteFieldEvaluationTrace& trace,
+                         const algebra::TermPtr& term,
+                         const FiniteFieldModel& model,
+                         std::string* reason = nullptr);
+
 struct ExactCounterexampleCertificate {
   proof::Equality target;
   std::vector<proof::Equality> premises;
