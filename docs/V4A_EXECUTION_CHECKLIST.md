@@ -128,14 +128,17 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 | ID | Task | Status | Required result |
 | --- | --- | --- | --- |
-| R.1 | Review all phase records and unresolved boundaries | IN_PROGRESS | No silently incomplete task remains |
-| R.2 | Confirm V3.9 reference and V4 branch ancestry | TODO | Frozen V3.9 remains unchanged |
+| R.1 | Review all phase records and unresolved boundaries | DONE | [`V4A_R1_RELEASE_REVIEW.md`](V4A_R1_RELEASE_REVIEW.md); all A0-A11.8 records present, unresolved boundaries explicit, no protected V3-path drift |
+| R.2 | Confirm V3.9 reference and V4 branch ancestry | IN_PROGRESS | Frozen V3.9 remains unchanged |
 | R.3 | Confirm fresh blind improvement and no leakage | TODO | Generalization is evidenced outside recorded fixtures |
 | R.4 | Tag only the measured V4-A scope | TODO | Freeze label does not imply universal mathematics |
 
 ## Current working item
 
-`R.1` is the current working item. A11.8 closed with the measured capability
+`R.2` is the current working item. R.1 closed with the release-record review
+in [`V4A_R1_RELEASE_REVIEW.md`](V4A_R1_RELEASE_REVIEW.md): all A0-A11.8
+records are present, unresolved boundaries are explicit, and protected V3
+paths have no drift from the V4 branch base. A11.8 closed with the measured capability
 and limitation report in
 [`V4A_A11_CAPABILITY_LIMITATIONS.md`](V4A_A11_CAPABILITY_LIMITATIONS.md): 111
 observed cases, 72 proved, 28 falsified, 11 open, and 100/100 accepted
