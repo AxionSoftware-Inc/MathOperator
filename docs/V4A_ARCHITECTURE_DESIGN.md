@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A10.2 completed, A10.3 next
+**Status:** approved development baseline; A0-A10.3 completed, A10.4 next
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/1.4
+**Record version:** V4-A/1.5
 
 ## 1. Decision and scope
 
@@ -283,7 +283,11 @@ regime, full strategy contract, and evidence digest. The bidirectional
 executor expands type-valid equality frontiers from both target roots and
 requires the ordinary proof kernel to emit and replay a certificate after a
 meeting. It returns budget termination and non-replayable meetings as
-non-proof states. Lemma synthesis and derivation DAGs remain A10.3. See
+non-proof states. A10.3 adds replayable lemma nodes and derivation DAGs: a
+consumer can materialize only explicitly named dependencies in the original
+base context and regime, then must pass the ordinary proof replay boundary.
+Missing dependencies, cycles, stale contexts, and mixed regimes fail closed.
+Dependency-aware cache invalidation remains A10.4. See
 [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md).
 
 ## 8. Trust boundaries and epistemic invariants

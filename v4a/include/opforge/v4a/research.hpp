@@ -4,8 +4,10 @@
 #include "opforge/v4a/scheduler.hpp"
 
 #include <cstddef>
+#include <map>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace opforge::v4a::research {
 
@@ -107,8 +109,61 @@ struct BidirectionalSearchResult {
 // produce a replayable certificate before the result can be Found.
 BidirectionalSearchResult bidirectional_prove(const BoundedSearchState& state);
 
+enum class LemmaStatus { Synthesized, Reused, Unresolved, Invalid };
+
+struct LemmaNode {
+  std::string id;
+  proof::Equality conclusion;
+  proof::ProofCertificate certificate;
+  std::string source_context_digest;
+  std::string regime_id;
+  std::string theory_id;
+  std::vector<std::string> dependency_ids;
+
+  bool valid() const;
+  std::string canonical() const;
+};
+
+struct LemmaSynthesisResult {
+  LemmaStatus status{LemmaStatus::Unresolved};
+  std::string lemma_id;
+  std::optional<LemmaNode> node;
+  std::string reason;
+
+  bool accepted() const {
+    return status == LemmaStatus::Synthesized || status == LemmaStatus::Reused;
+  }
+};
+
+class DerivationDag {
+ public:
+  LemmaSynthesisResult synthesize(
+      const proof::Equality& target, const proof::ProofContext& base_context,
+      std::vector<std::string> dependency_ids = {},
+      const normalization::NormalizationTheory& theory =
+          normalization::NormalizationTheory::operator_algebra());
+
+  proof::ProofResult prove_for(
+      const proof::Equality& target, const proof::ProofContext& base_context,
+      const std::vector<std::string>& dependency_ids = {},
+      const normalization::NormalizationTheory& theory =
+          normalization::NormalizationTheory::operator_algebra()) const;
+
+  bool replay(const proof::ProofContext& base_context,
+              const normalization::NormalizationTheory& theory =
+                  normalization::NormalizationTheory::operator_algebra(),
+              std::string* reason = nullptr) const;
+
+  std::optional<LemmaNode> find(const std::string& lemma_id) const;
+  std::size_t size() const { return nodes_.size(); }
+
+ private:
+  std::map<std::string, LemmaNode> nodes_;
+};
+
 const char* to_string(StrategyKind kind);
 const char* to_string(FrontierDirection direction);
 const char* to_string(BidirectionalStatus status);
+const char* to_string(LemmaStatus status);
 
 }  // namespace opforge::v4a::research

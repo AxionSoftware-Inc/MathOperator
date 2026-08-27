@@ -4,6 +4,7 @@
 #include <deque>
 #include <map>
 #include <optional>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -152,6 +153,7 @@ const char* to_string(StrategyKind kind) {
 namespace {
 
 using algebra::TermPtr;
+constexpr const char* kProofTheoryId = "operator-algebra-v1";
 
 struct FrontierEdge {
   TermPtr neighbor;
@@ -197,6 +199,99 @@ std::optional<FrontierMeeting> meeting_for(const FrontierMap& forward,
   const auto backward_it = backward.find(digest);
   if (forward_it == forward.end() || backward_it == backward.end()) return std::nullopt;
   return FrontierMeeting{digest, forward_it->second, backward_it->second};
+}
+
+bool valid_equality(const proof::Equality& equality) {
+  if (!equality.left || !equality.right) return false;
+  const auto left = algebra::infer_type(equality.left);
+  const auto right = algebra::infer_type(equality.right);
+  return left.status == algebra::TypeStatus::Valid &&
+         right.status == algebra::TypeStatus::Valid && left.type == right.type;
+}
+
+std::vector<std::string> canonical_dependencies(std::vector<std::string> dependencies) {
+  std::sort(dependencies.begin(), dependencies.end());
+  dependencies.erase(std::unique(dependencies.begin(), dependencies.end()), dependencies.end());
+  return dependencies;
+}
+
+std::string lemma_key(const proof::Equality& target, const proof::ProofContext& base_context,
+                     const std::string& theory_id,
+                     const std::vector<std::string>& dependencies) {
+  std::string result = "lemma(target=" + target.canonical() + ";base=" +
+                      base_context.canonical() + ";regime=" + base_context.regime_id +
+                      ";theory=" + theory_id + ";deps=";
+  for (const auto& dependency : dependencies)
+    result += std::to_string(dependency.size()) + ":" + dependency + ";";
+  return result + ")";
+}
+
+bool append_dependency(const std::map<std::string, LemmaNode>& nodes,
+                       const std::string& id, const std::string& base_context_digest,
+                       const std::string& regime_id,
+                       const normalization::NormalizationTheory& theory,
+                       proof::ProofContext& working, std::set<std::string>& active,
+                       std::set<std::string>& done, std::string& reason) {
+  if (done.find(id) != done.end()) return true;
+  if (!active.insert(id).second) {
+    reason = "derivation DAG contains a dependency cycle";
+    return false;
+  }
+  const auto iterator = nodes.find(id);
+  if (iterator == nodes.end()) {
+    active.erase(id);
+    reason = "derivation DAG dependency is missing";
+    return false;
+  }
+  const auto& node = iterator->second;
+  if (!node.valid()) {
+    active.erase(id);
+    reason = "derivation DAG contains an invalid lemma node";
+    return false;
+  }
+  if (node.source_context_digest != base_context_digest || node.regime_id != regime_id) {
+    active.erase(id);
+    reason = "lemma dependency was created under a different context or regime";
+    return false;
+  }
+  for (const auto& dependency : node.dependency_ids) {
+    if (!append_dependency(nodes, dependency, base_context_digest, regime_id, theory,
+                           working, active, done, reason)) {
+      active.erase(id);
+      return false;
+    }
+  }
+  working.refresh_id();
+  if (node.certificate.context_id != working.id ||
+      node.certificate.regime_id != working.regime_id ||
+      node.certificate.theory_id != kProofTheoryId ||
+      node.certificate.target.canonical() != node.conclusion.canonical() ||
+      !proof::replay(node.certificate, working, theory)) {
+    active.erase(id);
+    reason = "lemma certificate failed replay in its materialized dependency context";
+    return false;
+  }
+  working.add_equality(node.conclusion);
+  active.erase(id);
+  done.insert(id);
+  return true;
+}
+
+std::optional<proof::ProofContext> materialize_dependencies(
+    const std::map<std::string, LemmaNode>& nodes, const proof::ProofContext& base_context,
+    const std::vector<std::string>& dependencies,
+    const normalization::NormalizationTheory& theory, std::string& reason) {
+  proof::ProofContext working = base_context;
+  working.refresh_id();
+  std::set<std::string> active;
+  std::set<std::string> done;
+  const auto base_digest = base_context.canonical();
+  for (const auto& dependency : dependencies) {
+    if (!append_dependency(nodes, dependency, base_digest, base_context.regime_id, theory,
+                           working, active, done, reason))
+      return std::nullopt;
+  }
+  return working;
 }
 
 }  // namespace
@@ -364,6 +459,176 @@ const char* to_string(BidirectionalStatus status) {
     case BidirectionalStatus::BudgetEnded: return "budget-ended";
     case BidirectionalStatus::Unresolved: return "unresolved";
     case BidirectionalStatus::Invalid: return "invalid";
+  }
+  return "unknown";
+}
+
+bool LemmaNode::valid() const {
+  if (id.empty() || !valid_equality(conclusion) || source_context_digest.empty() ||
+      regime_id.empty() || theory_id != kProofTheoryId || certificate.context_id.empty() ||
+      certificate.regime_id != regime_id || certificate.theory_id != theory_id ||
+      certificate.target.canonical() != conclusion.canonical())
+    return false;
+  if (!std::is_sorted(dependency_ids.begin(), dependency_ids.end()) ||
+      std::adjacent_find(dependency_ids.begin(), dependency_ids.end()) != dependency_ids.end())
+    return false;
+  return true;
+}
+
+std::string LemmaNode::canonical() const {
+  std::string result = "lemma-node(id=" + id + ";conclusion=" + conclusion.canonical() +
+                       ";source=" + source_context_digest + ";regime=" + regime_id +
+                       ";theory=" + theory_id + ";deps=";
+  for (const auto& dependency : dependency_ids)
+    result += std::to_string(dependency.size()) + ":" + dependency + ";";
+  result += ";certificate-context=" + certificate.context_id + ";steps=" +
+            std::to_string(certificate.steps.size()) + ";step-data=";
+  for (const auto& step : certificate.steps) {
+    result += step.rule + "=" + step.conclusion.canonical() + "[";
+    for (const auto& premise : step.premise_labels)
+      result += std::to_string(premise.size()) + ":" + premise + ";";
+    result += "];";
+  }
+  return result + ")";
+}
+
+LemmaSynthesisResult DerivationDag::synthesize(
+    const proof::Equality& target, const proof::ProofContext& base_context,
+    std::vector<std::string> dependency_ids,
+    const normalization::NormalizationTheory& theory) {
+  LemmaSynthesisResult result;
+  dependency_ids = canonical_dependencies(std::move(dependency_ids));
+  if (!valid_equality(target)) {
+    result.status = LemmaStatus::Invalid;
+    result.reason = "lemma target is null, ill-typed, or type-inconsistent";
+    return result;
+  }
+  if (base_context.regime_id.empty()) {
+    result.status = LemmaStatus::Invalid;
+    result.reason = "lemma source context has an empty regime";
+    return result;
+  }
+
+  std::string reason;
+  const auto materialized = materialize_dependencies(nodes_, base_context, dependency_ids,
+                                                      theory, reason);
+  if (!materialized) {
+    result.status = LemmaStatus::Invalid;
+    result.reason = reason;
+    return result;
+  }
+  const auto proof_result = proof::prove(target, *materialized, theory);
+  if (!proof_result.proved()) {
+    result.status = LemmaStatus::Unresolved;
+    result.reason = proof_result.reason.empty() ? "proof kernel left lemma unresolved"
+                                                 : proof_result.reason;
+    return result;
+  }
+  if (!proof::replay(proof_result.certificate, *materialized, theory)) {
+    result.status = LemmaStatus::Invalid;
+    result.reason = "proof kernel produced a certificate that did not replay";
+    return result;
+  }
+
+  LemmaNode node;
+  node.conclusion = target;
+  node.certificate = proof_result.certificate;
+  node.source_context_digest = base_context.canonical();
+  node.regime_id = base_context.regime_id;
+  node.theory_id = kProofTheoryId;
+  node.dependency_ids = dependency_ids;
+  node.id = lemma_key(target, base_context, node.theory_id, dependency_ids);
+  if (!node.valid()) {
+    result.status = LemmaStatus::Invalid;
+    result.reason = "synthesized lemma node failed structural validation";
+    return result;
+  }
+
+  const auto existing = nodes_.find(node.id);
+  if (existing != nodes_.end()) {
+    if (!existing->second.valid() || existing->second.canonical() != node.canonical()) {
+      result.status = LemmaStatus::Invalid;
+      result.reason = "existing lemma ID maps to non-deterministic or invalid content";
+      return result;
+    }
+    result.status = LemmaStatus::Reused;
+    result.lemma_id = existing->first;
+    result.node = existing->second;
+    result.reason = "identical lemma was already synthesized in the derivation DAG";
+    return result;
+  }
+
+  nodes_.emplace(node.id, node);
+  result.status = LemmaStatus::Synthesized;
+  result.lemma_id = node.id;
+  result.node = node;
+  result.reason = "lemma synthesized and inserted into the derivation DAG";
+  return result;
+}
+
+proof::ProofResult DerivationDag::prove_for(
+    const proof::Equality& target, const proof::ProofContext& base_context,
+    const std::vector<std::string>& dependency_ids,
+    const normalization::NormalizationTheory& theory) const {
+  proof::ProofResult result;
+  if (!valid_equality(target)) {
+    result.status = proof::ProofStatus::Rejected;
+    result.reason = "consumer target is null, ill-typed, or type-inconsistent";
+    return result;
+  }
+  const auto dependencies = canonical_dependencies(dependency_ids);
+  std::string reason;
+  const auto materialized = materialize_dependencies(nodes_, base_context, dependencies,
+                                                      theory, reason);
+  if (!materialized) {
+    result.status = proof::ProofStatus::Rejected;
+    result.reason = reason;
+    return result;
+  }
+  result = proof::prove(target, *materialized, theory);
+  if (!result.proved()) return result;
+  if (!proof::replay(result.certificate, *materialized, theory)) {
+    result.status = proof::ProofStatus::Rejected;
+    result.reason = "consumer proof certificate failed independent replay";
+  }
+  return result;
+}
+
+bool DerivationDag::replay(const proof::ProofContext& base_context,
+                           const normalization::NormalizationTheory& theory,
+                           std::string* reason) const {
+  if (base_context.regime_id.empty()) {
+    if (reason) *reason = "DAG replay context has an empty regime";
+    return false;
+  }
+  const auto base_digest = base_context.canonical();
+  for (const auto& [id, node] : nodes_) {
+    proof::ProofContext working = base_context;
+    std::set<std::string> active;
+    std::set<std::string> done;
+    std::string local_reason;
+    if (!append_dependency(nodes_, id, base_digest, base_context.regime_id, theory, working,
+                           active, done, local_reason)) {
+      if (reason) *reason = local_reason;
+      return false;
+    }
+  }
+  if (reason) reason->clear();
+  return true;
+}
+
+std::optional<LemmaNode> DerivationDag::find(const std::string& lemma_id) const {
+  const auto iterator = nodes_.find(lemma_id);
+  if (iterator == nodes_.end()) return std::nullopt;
+  return iterator->second;
+}
+
+const char* to_string(LemmaStatus status) {
+  switch (status) {
+    case LemmaStatus::Synthesized: return "synthesized";
+    case LemmaStatus::Reused: return "reused";
+    case LemmaStatus::Unresolved: return "unresolved";
+    case LemmaStatus::Invalid: return "invalid";
   }
   return "unknown";
 }
