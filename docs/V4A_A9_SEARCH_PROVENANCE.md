@@ -68,7 +68,7 @@ AddressSanitizer/UndefinedBehaviorSanitizer isolated test **1/1**.
 
 ## Remaining boundary
 
-A9.7 will extend the trust controls to tampered entry domains, wrong targets,
-incomplete assignments, stale traces, and approximate values. Until then,
-the A9.6 record should be read as provenance accounting, not as a claim that
-all possible certificate mutations are already rejected.
+A9.7 adds the separate replay trust controls recorded in
+[`V4A_A9_TRUST_BOUNDARY.md`](V4A_A9_TRUST_BOUNDARY.md). This A9.6 record
+remains limited to search provenance accounting, not a claim that finite
+search is complete over all operators, dimensions, or scalar fields.

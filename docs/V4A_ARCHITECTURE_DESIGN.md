@@ -1,6 +1,6 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A9.6 completed, A9.7 next
+**Status:** approved development baseline; A0-A9.7 completed, A9.8 next
 
 **Branch:** `development/math-core-v4-remediation`
 
@@ -246,6 +246,13 @@ counterexample certificates record the entry-value domain, family policy,
 global bound, and checked-assignment count so the search claim is auditable.
 This is complete only relative to the declared finite policy, not to all
 operators or scalar fields. See [`V4A_A9_SEARCH_PROVENANCE.md`](V4A_A9_SEARCH_PROVENANCE.md).
+
+Replay additionally binds the target and search-space provenance, recomputes
+the declaration from typed roots, requires complete split evidence, and
+checks exact matrix entries against the recorded family/domain policy. Wrong
+targets, stale or missing traces, incomplete assignments, policy tampering,
+and non-exact rational values fail closed. See
+[`V4A_A9_TRUST_BOUNDARY.md`](V4A_A9_TRUST_BOUNDARY.md).
 
 ## 7. Scheduler interaction
 

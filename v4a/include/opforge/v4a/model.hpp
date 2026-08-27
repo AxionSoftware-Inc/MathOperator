@@ -17,6 +17,7 @@ class Rational {
 
   std::int64_t numerator() const { return numerator_; }
   std::int64_t denominator() const { return denominator_; }
+  bool valid() const { return denominator_ != 0; }
   bool is_zero() const { return numerator_ == 0; }
   std::string canonical() const;
 
@@ -49,6 +50,7 @@ class Matrix {
   Matrix transpose() const;
   std::optional<Matrix> inverse() const;
   std::string canonical() const;
+  bool valid() const;
   bool operator==(const Matrix& other) const;
   bool operator!=(const Matrix& other) const { return !(*this == other); }
 
@@ -431,6 +433,8 @@ struct ExactCounterexampleCertificate {
   std::vector<Rational> entry_values;
   enum class SearchCoverage { WitnessFound, CompleteFiniteEnumeration, BoundLimited };
   SearchCoverage coverage{SearchCoverage::WitnessFound};
+  std::string target_digest;
+  std::string search_space_digest;
   std::size_t search_bound{0};
   std::size_t models_checked{0};
   std::optional<InfiniteModel> infinite_model;

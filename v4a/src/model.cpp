@@ -74,6 +74,12 @@ std::vector<Matrix> candidate_matrices(std::size_t dimension,
                                        const std::vector<Rational>& values,
                                        const ModelSearchPolicy& policy) {
   std::vector<Matrix> result;
+  const auto contains_value = [&](const Rational& value) {
+    return std::find(values.begin(), values.end(), value) != values.end();
+  };
+  if ((policy.family != MatrixFamily::Dense && !contains_value(Rational(0))) ||
+      (policy.family == MatrixFamily::Projection && !contains_value(Rational(1))))
+    return result;
   Matrix current = Matrix::zero(dimension, dimension);
   const std::size_t count = dimension * dimension;
   const std::size_t maximum = policy.max_candidates_per_symbol;
@@ -244,6 +250,102 @@ bool has_decomposed_model(const ExactCounterexampleCertificate& certificate) {
   return !certificate.declaration.dimensions.empty() ||
          !certificate.declaration.operator_types.empty() ||
          !certificate.assignment.operators.empty();
+}
+
+std::string entry_domain_canonical(const std::vector<Rational>& values) {
+  std::string result = "entry-domain[";
+  for (const auto& value : values) result += value.canonical() + ";";
+  return result + "]";
+}
+
+std::string search_space_canonical(const ModelDeclaration& declaration,
+                                   const ModelSearchPolicy& policy,
+                                   const std::vector<Rational>& values,
+                                   std::size_t search_bound) {
+  return declaration.canonical() + "," + policy.canonical() + "," +
+         entry_domain_canonical(values) + ",search-bound=" +
+         std::to_string(search_bound);
+}
+
+bool valid_entry_domain(const std::vector<Rational>& values) {
+  if (values.empty()) return false;
+  for (const auto& value : values)
+    if (!value.valid()) return false;
+  return true;
+}
+
+bool matrix_entries_in_domain(const Matrix& matrix,
+                              const std::vector<Rational>& values) {
+  for (std::size_t row = 0; row < matrix.rows(); ++row)
+    for (std::size_t column = 0; column < matrix.columns(); ++column)
+      if (std::find(values.begin(), values.end(), matrix.at(row, column)) == values.end())
+        return false;
+  return true;
+}
+
+std::size_t matrix_nonzero_entries(const Matrix& matrix) {
+  std::size_t count = 0;
+  for (std::size_t row = 0; row < matrix.rows(); ++row)
+    for (std::size_t column = 0; column < matrix.columns(); ++column)
+      if (!matrix.at(row, column).is_zero()) ++count;
+  return count;
+}
+
+bool matrix_matches_policy(const Matrix& matrix, const ModelSearchPolicy& policy,
+                           const std::vector<Rational>& values) {
+  if (!matrix.valid() || !matrix_entries_in_domain(matrix, values)) return false;
+  if (policy.family == MatrixFamily::Dense) return true;
+  if (policy.family == MatrixFamily::SparseBoundedEntries)
+    return matrix_nonzero_entries(matrix) <= policy.max_nonzero_entries;
+  if (matrix.rows() != matrix.columns()) return false;
+  if (policy.family == MatrixFamily::Projection) {
+    const auto square = matrix.multiply(matrix);
+    if (!square || *square != matrix) return false;
+    for (std::size_t row = 0; row < matrix.rows(); ++row) {
+      for (std::size_t column = 0; column < matrix.columns(); ++column) {
+        if (row == column) {
+          if (matrix.at(row, column) != Rational(0) &&
+              matrix.at(row, column) != Rational(1))
+            return false;
+        } else if (!matrix.at(row, column).is_zero()) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+  const auto nonzero_limit = policy.max_nonzero_entries == 0
+                                 ? matrix.rows() * matrix.columns()
+                                 : policy.max_nonzero_entries;
+  if (matrix_nonzero_entries(matrix) > nonzero_limit) return false;
+  for (std::size_t row = 0; row < matrix.rows(); ++row) {
+    for (std::size_t column = 0; column < matrix.columns(); ++column) {
+      const bool allowed = policy.family == MatrixFamily::WeightedShift
+                               ? column == row + 1
+                               : column > row;
+      if (!allowed && !matrix.at(row, column).is_zero()) return false;
+    }
+  }
+  return policy.family == MatrixFamily::Nilpotent ||
+         policy.family == MatrixFamily::WeightedShift;
+}
+
+bool declaration_matches_certificate(const ExactCounterexampleCertificate& certificate,
+                                      std::string& reason) {
+  std::vector<TermPtr> roots{certificate.target.left, certificate.target.right};
+  for (const auto& premise : certificate.premises) {
+    roots.push_back(premise.left);
+    roots.push_back(premise.right);
+  }
+  for (const auto& fact : certificate.facts)
+    if (fact.kind == proof::FactKind::Invertible) roots.push_back(fact.term);
+  const auto expected = declare(roots, certificate.declaration.dimensions, &reason);
+  if (!reason.empty()) return false;
+  if (expected.canonical() != certificate.declaration.canonical()) {
+    reason = "counterexample declaration does not match its typed target and premises";
+    return false;
+  }
+  return true;
 }
 
 bool prime_modulus(std::uint64_t value) {
@@ -421,6 +523,12 @@ std::string Matrix::canonical() const {
   std::string result = std::to_string(rows_) + "x" + std::to_string(columns_) + "[";
   for (const auto& value : values_) result += value.canonical() + ";";
   return result + "]";
+}
+
+bool Matrix::valid() const {
+  for (const auto& value : values_)
+    if (!value.valid()) return false;
+  return true;
 }
 
 bool Matrix::operator==(const Matrix& other) const {
@@ -1638,7 +1746,8 @@ std::string ExactCounterexampleCertificate::canonical() const {
            for (const auto& value : entry_values) values += value.canonical() + ";";
            return values;
          }() + "]" +
-         ",search-bound=" + std::to_string(search_bound) +
+         ",target-digest=" + target_digest + ",search-space-digest=" +
+         search_space_digest + ",search-bound=" + std::to_string(search_bound) +
          ",models-checked=" + std::to_string(models_checked) + "," + model_description +
          ",left=" + target_left.canonical() +
          ",right=" + target_right.canonical() +
@@ -1651,6 +1760,16 @@ ModelSearchResult find_counterexample(const ModelSearchRequest& request) {
   if (!request.policy.valid()) {
     result.status = SearchStatus::Invalid;
     result.reason = "model search policy has a zero candidate bound";
+    return result;
+  }
+  if (!valid_entry_domain(request.entry_values)) {
+    result.status = SearchStatus::Invalid;
+    result.reason = "model search entry domain is empty or contains a non-exact value";
+    return result;
+  }
+  if (request.max_models == 0) {
+    result.status = SearchStatus::Invalid;
+    result.reason = "model search requires a positive global model bound";
     return result;
   }
   if (!request.target.left || !request.target.right) {
@@ -1753,6 +1872,9 @@ ModelSearchResult find_counterexample(const ModelSearchRequest& request) {
     certificate.search_policy = request.policy;
     certificate.entry_values = request.entry_values;
     certificate.coverage = SearchCoverage::WitnessFound;
+    certificate.target_digest = request.target.canonical();
+    certificate.search_space_digest = search_space_canonical(
+        declaration, request.policy, request.entry_values, request.max_models);
     certificate.search_bound = request.max_models;
     certificate.models_checked = result.models_checked;
     certificate.context_id = request.context_id;
@@ -1859,22 +1981,65 @@ bool replay(const ExactCounterexampleCertificate& certificate, std::string* reas
   }
   Model replay_model = certificate.model;
   if (has_decomposed_model(certificate)) {
+    if (!certificate.target.left || !certificate.target.right) {
+      if (reason) *reason = "counterexample target has a null operand";
+      return false;
+    }
+    const auto left_type = algebra::infer_type(certificate.target.left);
+    const auto right_type = algebra::infer_type(certificate.target.right);
+    if (left_type.status != algebra::TypeStatus::Valid ||
+        right_type.status != algebra::TypeStatus::Valid ||
+        left_type.type != right_type.type || !left_type.type.is_operator()) {
+      if (reason) *reason = "counterexample target is ill-typed during replay";
+      return false;
+    }
     if (certificate.coverage != SearchCoverage::WitnessFound) {
       if (reason) *reason = "counterexample certificate does not identify a found witness";
+      return false;
+    }
+    if (certificate.target_digest.empty() ||
+        certificate.target_digest != certificate.target.canonical()) {
+      if (reason) *reason = "counterexample target digest does not match the target";
+      return false;
+    }
+    if (!valid_entry_domain(certificate.entry_values)) {
+      if (reason) *reason = "counterexample entry domain is empty or non-exact";
       return false;
     }
     if (!certificate.search_policy.valid()) {
       if (reason) *reason = "counterexample certificate has an invalid search policy";
       return false;
     }
-    if (certificate.search_bound != 0 &&
-        (certificate.models_checked == 0 || certificate.models_checked > certificate.search_bound)) {
+    if (certificate.search_bound == 0 || certificate.models_checked == 0 ||
+        certificate.models_checked > certificate.search_bound) {
       if (reason) *reason = "counterexample certificate has an invalid search bound record";
       return false;
     }
     std::string validation_reason;
+    if (!declaration_matches_certificate(certificate, validation_reason)) {
+      if (reason) *reason = validation_reason;
+      return false;
+    }
     if (!validate(certificate.declaration, certificate.assignment, &validation_reason)) {
       if (reason) *reason = "model declaration/assignment validation failed: " + validation_reason;
+      return false;
+    }
+    if (certificate.search_space_digest != search_space_canonical(
+            certificate.declaration, certificate.search_policy,
+            certificate.entry_values, certificate.search_bound)) {
+      if (reason) *reason = "counterexample search-space provenance does not replay";
+      return false;
+    }
+    for (const auto& [symbol, matrix] : certificate.assignment.operators) {
+      (void)symbol;
+      if (!matrix_matches_policy(matrix, certificate.search_policy,
+                                 certificate.entry_values)) {
+        if (reason) *reason = "counterexample assignment violates its exact model policy";
+        return false;
+      }
+    }
+    if (!certificate.target_left.valid() || !certificate.target_right.valid()) {
+      if (reason) *reason = "counterexample target values are not exact rationals";
       return false;
     }
     replay_model.dimensions = certificate.declaration.dimensions;
@@ -1883,19 +2048,31 @@ bool replay(const ExactCounterexampleCertificate& certificate, std::string* reas
       if (reason) *reason = "legacy model view does not match separated declaration and assignment";
       return false;
     }
-    if (certificate.left_evaluation.has_value() != certificate.right_evaluation.has_value()) {
+    if (!certificate.left_evaluation || !certificate.right_evaluation) {
       if (reason) *reason = "counterexample evaluation traces are incomplete";
       return false;
     }
-    if (certificate.left_evaluation && certificate.right_evaluation) {
-      std::string trace_reason;
-      if (!replay(*certificate.left_evaluation, certificate.target.left,
-                  certificate.declaration, certificate.assignment, &trace_reason) ||
-          !replay(*certificate.right_evaluation, certificate.target.right,
-                  certificate.declaration, certificate.assignment, &trace_reason)) {
-        if (reason) *reason = "counterexample evaluation trace replay failed: " + trace_reason;
-        return false;
-      }
+    std::string trace_reason;
+    if (!replay(*certificate.left_evaluation, certificate.target.left,
+                certificate.declaration, certificate.assignment, &trace_reason) ||
+        !replay(*certificate.right_evaluation, certificate.target.right,
+                certificate.declaration, certificate.assignment, &trace_reason)) {
+      if (reason) *reason = "counterexample evaluation trace replay failed: " + trace_reason;
+      return false;
+    }
+    if (!certificate.left_evaluation->result.value.matrix_value.valid() ||
+        !certificate.right_evaluation->result.value.matrix_value.valid() ||
+        certificate.left_evaluation->result.value.matrix_value != certificate.target_left ||
+        certificate.right_evaluation->result.value.matrix_value != certificate.target_right) {
+      if (reason) *reason = "counterexample exact evaluation values do not match the witness";
+      return false;
+    }
+  }
+  for (const auto& [symbol, matrix] : replay_model.assignments) {
+    (void)symbol;
+    if (!matrix.valid()) {
+      if (reason) *reason = "counterexample model contains a non-exact matrix value";
+      return false;
     }
   }
   const auto left = evaluate(certificate.target.left, replay_model);

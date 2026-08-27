@@ -90,8 +90,8 @@ bounds, and independent replay.
 | A9.4 | Add sparse finite matrix model families | DONE | [`V4A_A9_SPARSE_MODELS.md`](V4A_A9_SPARSE_MODELS.md); deterministic sparse family and certificate search accounting; isolated CTest 29/29 |
 | A9.5 | Add exact shift, projection, nilpotent, and weighted families | DONE | [`V4A_A9_STRUCTURED_FAMILIES.md`](V4A_A9_STRUCTURED_FAMILIES.md); exact structured generators and bounded replay; isolated CTest 30/30 |
 | A9.6 | Add model-bound and provenance accounting | DONE | [`V4A_A9_SEARCH_PROVENANCE.md`](V4A_A9_SEARCH_PROVENANCE.md); witness, complete-enumeration, and bound-limited states are distinct; full Release CTest 31/31 |
-| A9.7 | Add tamper, wrong-target, incomplete-assignment, and approximate-value controls | IN_PROGRESS | Invalid evidence is rejected or remains unresolved |
-| A9.8 | Run fresh blind falsification batch | TODO | Exact counterexamples generalize beyond existing families |
+| A9.7 | Add tamper, wrong-target, incomplete-assignment, and approximate-value controls | DONE | [`V4A_A9_TRUST_BOUNDARY.md`](V4A_A9_TRUST_BOUNDARY.md); invalid evidence is rejected; full Release CTest 32/32 |
+| A9.8 | Run fresh blind falsification batch | IN_PROGRESS | Exact counterexamples generalize beyond existing families |
 
 ## A10 — Research planning and scheduler integration
 
@@ -135,7 +135,11 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A9.7` is the current working item. A9.6 closed with the search-bound and
+`A9.8` is the current working item. A9.7 closed with the model-evidence trust
+boundary record in [`V4A_A9_TRUST_BOUNDARY.md`](V4A_A9_TRUST_BOUNDARY.md),
+negative controls for wrong target, stale trace, incomplete assignment,
+missing evidence, entry-domain, and non-exact values, and full V4-A Release
+CTest **32/32**. A9.6 closed with the search-bound and
 provenance record in [`V4A_A9_SEARCH_PROVENANCE.md`](V4A_A9_SEARCH_PROVENANCE.md),
 distinct witness/complete/bound-limited search states, and full V4-A Release
 CTest **31/31**. A9.5 closed with the structured model
