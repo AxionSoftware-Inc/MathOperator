@@ -966,24 +966,40 @@ bool structural_replace(const TermPtr& source, const TermPtr& from,
 
 bool similarity_relation(const Equality& equality, TermPtr& source, TermPtr& image,
                          TermPtr& similarity) {
+  const auto flatten = [&](const auto& self, const TermPtr& term,
+                           std::vector<TermPtr>& factors) -> void {
+    if (term && term->kind() == TermKind::Composition && term->operands().size() == 2) {
+      self(self, term->operands()[0], factors);
+      self(self, term->operands()[1], factors);
+    } else if (term) {
+      factors.push_back(term);
+    }
+  };
+
+  const auto product = [](const std::vector<TermPtr>& factors, std::size_t first,
+                          std::size_t last) -> TermPtr {
+    if (first >= last || last > factors.size()) return nullptr;
+    TermPtr result = factors[first];
+    for (std::size_t index = first + 1; index < last; ++index)
+      result = Term::compose(result, factors[index]);
+    return result;
+  };
+
+  const auto is_identity = [](const TermPtr& term) {
+    return term && term->kind() == TermKind::Identity;
+  };
+
   const auto inspect = [&](const TermPtr& simple, const TermPtr& conjugate) {
     if (!simple || !conjugate) return false;
     if (!same_type(simple, conjugate)) return false;
     std::vector<TermPtr> factors;
-    const auto flatten = [&](const auto& self, const TermPtr& term) -> void {
-      if (term && term->kind() == TermKind::Composition && term->operands().size() == 2) {
-        self(self, term->operands()[0]);
-        self(self, term->operands()[1]);
-      } else if (term) {
-        factors.push_back(term);
-      }
-    };
-    flatten(flatten, conjugate);
-    if (factors.size() != 3 || factors[2]->kind() != TermKind::InverseCandidate ||
-        factors[2]->operands().size() != 1 ||
-        !same_term(factors[2]->operands()[0], factors[0]))
+    flatten(flatten, conjugate, factors);
+    factors.erase(std::remove_if(factors.begin(), factors.end(), is_identity), factors.end());
+    if (factors.size() < 3 || factors.back()->kind() != TermKind::InverseCandidate ||
+        factors.back()->operands().size() != 1 ||
+        !same_term(factors.back()->operands()[0], factors.front()))
       return false;
-    source = factors[1];
+    source = product(factors, 1, factors.size() - 1);
     image = simple;
     similarity = factors[0];
     const auto similarity_type = algebra::infer_type(similarity);
@@ -998,6 +1014,12 @@ bool similarity_relation(const Equality& equality, TermPtr& source, TermPtr& ima
 bool similarity_polynomial_transport_matches(const Equality& target,
                                               const ProofContext& context,
                                               const NormalizationTheory& theory) {
+  struct SimilarityMap {
+    TermPtr source;
+    TermPtr image;
+    TermPtr similarity;
+  };
+  std::vector<SimilarityMap> maps;
   for (const auto& similarity_fact : context.facts) {
     if (similarity_fact.kind != FactKind::Equality) continue;
     TermPtr source;
@@ -1006,18 +1028,37 @@ bool similarity_polynomial_transport_matches(const Equality& target,
     if (!similarity_relation(similarity_fact.equality, source, image, similarity) ||
         !context_knows_invertible(similarity, context))
       continue;
-    for (const auto& polynomial_fact : context.facts) {
-      if (polynomial_fact.kind != FactKind::Equality) continue;
-      const auto inspect = [&](const TermPtr& expression, const TermPtr& zero) {
-        if (!zero || zero->kind() != TermKind::Zero) return false;
-        TermPtr transported;
-        if (!structural_replace(expression, source, image, transported)) return false;
-        return matches_equality(target, transported, zero, theory);
-      };
-      if (inspect(polynomial_fact.equality.left, polynomial_fact.equality.right) ||
-          inspect(polynomial_fact.equality.right, polynomial_fact.equality.left))
-        return true;
-    }
+    maps.push_back({source, image, similarity});
+  }
+
+  // A similarity fact is a directed, premise-backed rewrite. Closing these
+  // maps transitively lets a polynomial identity travel through a chain of
+  // independently proved conjugations, without naming a target expression.
+  constexpr std::size_t kMaximumTransportStates = 512;
+  for (const auto& polynomial_fact : context.facts) {
+    if (polynomial_fact.kind != FactKind::Equality) continue;
+    const auto inspect = [&](const TermPtr& expression, const TermPtr& zero) {
+      if (!expression || !zero || zero->kind() != TermKind::Zero) return false;
+      std::deque<TermPtr> pending;
+      std::set<std::string> visited;
+      pending.push_back(expression);
+      visited.insert(expression->canonical());
+      while (!pending.empty() && visited.size() <= kMaximumTransportStates) {
+        const auto current = pending.front();
+        pending.pop_front();
+        if (matches_equality(target, current, zero, theory)) return true;
+        for (const auto& map : maps) {
+          const auto replacement = substitute(current, map.source, map.image);
+          if (!replacement.changed() || !replacement.result) continue;
+          if (visited.insert(replacement.result->canonical()).second)
+            pending.push_back(replacement.result);
+        }
+      }
+      return false;
+    };
+    if (inspect(polynomial_fact.equality.left, polynomial_fact.equality.right) ||
+        inspect(polynomial_fact.equality.right, polynomial_fact.equality.left))
+      return true;
   }
   return false;
 }

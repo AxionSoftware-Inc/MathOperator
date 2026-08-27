@@ -82,3 +82,19 @@ replacement, no-match behavior, wrong-type rejection, and certificate replay.
 The isolated V4-A build and complete test set passed **12/12**.
 
 A7.2 is complete. The next task is `A7.3`.
+
+## A7.3 result
+
+Similarity recognition now flattens only the associative composition spine,
+removes typed identity factors, and accepts an arbitrary product of the form
+`S · X · S⁻¹`, where `X` may itself be a nested composition. Polynomial
+transport closes directed similarity maps transitively with an explicit state
+bound, so a proved identity can move through independently proved conjugation
+steps without a case-specific path.
+
+The A7.3 test covers a degree-eight polynomial, deliberately different
+parenthesization and identity factors, two independently witnessed
+invertible similarities, a two-step transport chain, and certificate replay.
+The isolated V4-A build and complete test set passed **13/13**.
+
+A7.3 is complete. The next task is `A7.4`.
