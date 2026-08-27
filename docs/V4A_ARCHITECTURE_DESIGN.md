@@ -1,6 +1,6 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A9.5 completed, A9.6 next
+**Status:** approved development baseline; A0-A9.6 completed, A9.7 next
 
 **Branch:** `development/math-core-v4-remediation`
 
@@ -236,6 +236,16 @@ bounded symbol values. It must emit:
 The verifier independently checks all of these. Incomplete assignments,
 approximate inequalities, target mismatch, and stale model digests remain
 unresolved or rejected.
+
+The search result also carries an explicit coverage state. `WitnessFound`
+means a separating exact model was found. `CompleteFiniteEnumeration` means
+the declared finite candidate space was exhausted. `BoundLimited` means the
+global model budget ended the search first. The latter two states are not
+theorem truth and are never promoted to proof or falsification. Generated
+counterexample certificates record the entry-value domain, family policy,
+global bound, and checked-assignment count so the search claim is auditable.
+This is complete only relative to the declared finite policy, not to all
+operators or scalar fields. See [`V4A_A9_SEARCH_PROVENANCE.md`](V4A_A9_SEARCH_PROVENANCE.md).
 
 ## 7. Scheduler interaction
 

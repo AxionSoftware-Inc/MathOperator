@@ -46,6 +46,8 @@ The first V4-A layers are implemented under `v4a/`:
     global model bounds recorded in counterexample certificates.
 16. Exact projection, nilpotent, and weighted-shift finite families, while
     retaining the independent unilateral-shift route.
+17. Explicit model-search coverage states and certificate provenance for the
+    entry domain, family policy, global bound, and checked-assignment count.
 
 The current external evidence is:
 
@@ -55,7 +57,7 @@ The current external evidence is:
 | Batch 2 | 15 proved, 4 exact falsifications, 1 mathematically open case, 19/19 accepted results replay-valid |
 | Batch 3 remediation | 23 proved, 7 exact falsifications, 0 open, 30/30 replay-valid |
 | Fresh hard Batch 4 | 11 proved, 3 exact falsifications, 1 open, 14/14 accepted results replay-valid |
-| V4-A CTest | 30/30 tests passed |
+| V4-A CTest | 31/31 tests passed |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -154,9 +156,10 @@ Work:
 
 Exit gates: every accepted falsification replays from declarations, exact
 assignments, evaluation trace, and unequal result; numerical discovery alone
-cannot be accepted.
+cannot be accepted. Search results distinguish an exact witness, complete
+enumeration of the requested finite space, and a budget-limited search.
 
-A9.1 through A9.5 are complete; A9.6 is the current implementation step.
+A9.1 through A9.6 are complete; A9.7 is the current implementation step.
 
 ### A10 — Research proof planning and scheduler integration
 
@@ -198,9 +201,11 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is A9.6: add model-bound and provenance
-accounting behind the A9.1
-declaration/assignment/evaluation/replay boundary.
+The next implementation milestone is A9.7: add tamper, wrong-target,
+incomplete-assignment, stale-trace, and approximate-value controls behind the
+A9.1 declaration/assignment/evaluation/replay boundary. A9.6 added
+model-bound and provenance accounting; its record is in
+[`V4A_A9_SEARCH_PROVENANCE.md`](V4A_A9_SEARCH_PROVENANCE.md).
 This must preserve the A8 evidence boundary. Before declaring V4
 research-engine ready, run the frozen V3.9 compatibility harness and at least
 one new blind batch whose inputs were authored after the implementation

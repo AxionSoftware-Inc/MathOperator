@@ -89,8 +89,8 @@ bounds, and independent replay.
 | A9.3 | Add algebraic-complex scalar support where required | DONE | [`V4A_A9_COMPLEX_SCALAR.md`](V4A_A9_COMPLEX_SCALAR.md); exact conjugate-transpose and replay without floating point; isolated CTest 28/28 |
 | A9.4 | Add sparse finite matrix model families | DONE | [`V4A_A9_SPARSE_MODELS.md`](V4A_A9_SPARSE_MODELS.md); deterministic sparse family and certificate search accounting; isolated CTest 29/29 |
 | A9.5 | Add exact shift, projection, nilpotent, and weighted families | DONE | [`V4A_A9_STRUCTURED_FAMILIES.md`](V4A_A9_STRUCTURED_FAMILIES.md); exact structured generators and bounded replay; isolated CTest 30/30 |
-| A9.6 | Add model-bound and provenance accounting | IN_PROGRESS | Search exhaustion is distinct from theorem truth |
-| A9.7 | Add tamper, wrong-target, incomplete-assignment, and approximate-value controls | TODO | Invalid evidence is rejected or remains unresolved |
+| A9.6 | Add model-bound and provenance accounting | DONE | [`V4A_A9_SEARCH_PROVENANCE.md`](V4A_A9_SEARCH_PROVENANCE.md); witness, complete-enumeration, and bound-limited states are distinct; full Release CTest 31/31 |
+| A9.7 | Add tamper, wrong-target, incomplete-assignment, and approximate-value controls | IN_PROGRESS | Invalid evidence is rejected or remains unresolved |
 | A9.8 | Run fresh blind falsification batch | TODO | Exact counterexamples generalize beyond existing families |
 
 ## A10 — Research planning and scheduler integration
@@ -135,7 +135,10 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A9.6` is the current working item. A9.5 closed with the structured model
+`A9.7` is the current working item. A9.6 closed with the search-bound and
+provenance record in [`V4A_A9_SEARCH_PROVENANCE.md`](V4A_A9_SEARCH_PROVENANCE.md),
+distinct witness/complete/bound-limited search states, and full V4-A Release
+CTest **31/31**. A9.5 closed with the structured model
 family record in [`V4A_A9_STRUCTURED_FAMILIES.md`](V4A_A9_STRUCTURED_FAMILIES.md),
 exact shift/projection/nilpotent/weighted coverage, and isolated V4-A CTest **30/30**. A9.4 closed with the sparse model family
 record in [`V4A_A9_SPARSE_MODELS.md`](V4A_A9_SPARSE_MODELS.md), deterministic

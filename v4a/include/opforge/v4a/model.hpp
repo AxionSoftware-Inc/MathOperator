@@ -428,6 +428,9 @@ struct ExactCounterexampleCertificate {
   ModelDeclaration declaration;
   ModelAssignment assignment;
   ModelSearchPolicy search_policy;
+  std::vector<Rational> entry_values;
+  enum class SearchCoverage { WitnessFound, CompleteFiniteEnumeration, BoundLimited };
+  SearchCoverage coverage{SearchCoverage::WitnessFound};
   std::size_t search_bound{0};
   std::size_t models_checked{0};
   std::optional<InfiniteModel> infinite_model;
@@ -443,6 +446,8 @@ struct ExactCounterexampleCertificate {
 
 enum class SearchStatus { Found, NotFound, Unsupported, Invalid };
 
+using SearchCoverage = ExactCounterexampleCertificate::SearchCoverage;
+
 struct ModelSearchRequest {
   proof::Equality target;
   std::vector<proof::Equality> premises;
@@ -457,6 +462,7 @@ struct ModelSearchRequest {
 
 struct ModelSearchResult {
   SearchStatus status{SearchStatus::NotFound};
+  SearchCoverage coverage{SearchCoverage::CompleteFiniteEnumeration};
   std::optional<ExactCounterexampleCertificate> certificate;
   std::size_t models_checked{0};
   std::string reason;
@@ -470,5 +476,6 @@ bool replay(const ExactCounterexampleCertificate& certificate, std::string* reas
 
 const char* to_string(SearchStatus status);
 const char* to_string(MatrixFamily family);
+const char* to_string(SearchCoverage coverage);
 
 }  // namespace opforge::v4a::model

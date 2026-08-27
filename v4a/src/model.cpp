@@ -1632,6 +1632,12 @@ std::string ExactCounterexampleCertificate::canonical() const {
                                            : model.canonical();
   return "counterexample(target=" + target.canonical() + ",context=" + context_id +
          ",regime=" + regime_id + ",policy=" + search_policy.canonical() +
+         ",coverage=" + std::string(to_string(coverage)) + ",entry-values=" +
+         std::to_string(entry_values.size()) + ",[" + [&]() {
+           std::string values;
+           for (const auto& value : entry_values) values += value.canonical() + ";";
+           return values;
+         }() + "]" +
          ",search-bound=" + std::to_string(search_bound) +
          ",models-checked=" + std::to_string(models_checked) + "," + model_description +
          ",left=" + target_left.canonical() +
@@ -1745,6 +1751,8 @@ ModelSearchResult find_counterexample(const ModelSearchRequest& request) {
     certificate.declaration = declaration;
     certificate.assignment = assignment_result.assignment;
     certificate.search_policy = request.policy;
+    certificate.entry_values = request.entry_values;
+    certificate.coverage = SearchCoverage::WitnessFound;
     certificate.search_bound = request.max_models;
     certificate.models_checked = result.models_checked;
     certificate.context_id = request.context_id;
@@ -1755,14 +1763,19 @@ ModelSearchResult find_counterexample(const ModelSearchRequest& request) {
     certificate.target_right = right.result.value.matrix_value;
     result.certificate = std::move(certificate);
     result.status = SearchStatus::Found;
+    result.coverage = SearchCoverage::WitnessFound;
     result.reason = "exact finite rational model satisfies premises and separates target";
     found = true;
   };
   search(0);
-  if (!found && result.status == SearchStatus::NotFound)
+  if (!found && result.status == SearchStatus::NotFound) {
+    result.coverage = result.models_checked >= request.max_models
+                          ? SearchCoverage::BoundLimited
+                          : SearchCoverage::CompleteFiniteEnumeration;
     result.reason = result.models_checked >= request.max_models
                         ? "model search bound exhausted without an exact witness"
                         : "no exact finite model in the requested search space";
+  }
   return result;
 }
 
@@ -1846,6 +1859,10 @@ bool replay(const ExactCounterexampleCertificate& certificate, std::string* reas
   }
   Model replay_model = certificate.model;
   if (has_decomposed_model(certificate)) {
+    if (certificate.coverage != SearchCoverage::WitnessFound) {
+      if (reason) *reason = "counterexample certificate does not identify a found witness";
+      return false;
+    }
     if (!certificate.search_policy.valid()) {
       if (reason) *reason = "counterexample certificate has an invalid search policy";
       return false;
@@ -1923,6 +1940,15 @@ const char* to_string(MatrixFamily family) {
     case MatrixFamily::Projection: return "projection";
     case MatrixFamily::Nilpotent: return "nilpotent";
     case MatrixFamily::WeightedShift: return "weighted-shift";
+  }
+  return "unknown";
+}
+
+const char* to_string(SearchCoverage coverage) {
+  switch (coverage) {
+    case SearchCoverage::WitnessFound: return "witness-found";
+    case SearchCoverage::CompleteFiniteEnumeration: return "complete-finite-enumeration";
+    case SearchCoverage::BoundLimited: return "bound-limited";
   }
   return "unknown";
 }
