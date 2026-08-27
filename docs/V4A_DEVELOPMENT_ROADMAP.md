@@ -104,6 +104,7 @@ The current external evidence is:
 | Leakage/evaluator isolation | Source, dependency, compiled-library, target-preload, and evaluator-isolation scans PASS; standalone CTest 1/1 |
 | Certificate trust boundary | Dedicated replay/stale/wrong-target/regime test 1/1; Release and ASan/UBSan CTest 42/42 |
 | Determinism/resource gate | Dedicated test 1/1; Release and fresh ASan/UBSan CTest 43/43; compatibility 6/6; 12-case external output byte-identical |
+| Measured capability/limitations | 111 observed cases: 72 proved, 28 falsified, 11 open; 100/100 accepted evidence replay-valid; scope and boundaries documented |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -207,8 +208,8 @@ enumeration of the requested finite space, and a budget-limited search.
 Replay also rejects wrong-target, stale, incomplete, policy-inconsistent, and
 non-exact evidence.
 
-A9.1 through A9.8, A10.1 through A10.7, and A11.1 through A11.7 are complete;
-A11.8 is the current implementation step.
+A9.1 through A9.8, A10.1 through A10.7, and A11.1 through A11.8 are complete;
+R.1 is the current implementation step.
 
 ### A10 — Research proof planning and scheduler integration
 
@@ -251,8 +252,9 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is A11.8: publish the measured capability
-and limitation report. A11.7’s deterministic/resource result record is in
+The next implementation milestone is R.1: review all phase records and
+unresolved boundaries. A11.8’s measured capability and limitation report is in
+[`V4A_A11_CAPABILITY_LIMITATIONS.md`](V4A_A11_CAPABILITY_LIMITATIONS.md); A11.7’s deterministic/resource result record is in
 [`V4A_A11_DETERMINISM_RESOURCE.md`](V4A_A11_DETERMINISM_RESOURCE.md); A11.6’s
 certificate trust-boundary result
 record is in [`V4A_A11_TRUST_BOUNDARY.md`](V4A_A11_TRUST_BOUNDARY.md); A11.5’s

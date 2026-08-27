@@ -122,20 +122,24 @@ V3.9 epistemic guarantees or learning evaluator answers.
 | A11.5 | Run leakage, target-preload, and evaluator-isolation scans | DONE | [`V4A_A11_LEAKAGE_ISOLATION.md`](V4A_A11_LEAKAGE_ISOLATION.md); source, dependency, compiled-library, target-preload, and evaluator-isolation scans PASS; standalone CTest 1/1 |
 | A11.6 | Run certificate replay, stale-context, wrong-target, and regime controls | DONE | [`V4A_A11_TRUST_BOUNDARY.md`](V4A_A11_TRUST_BOUNDARY.md); dedicated test 1/1, Release and ASan/UBSan full suites 42/42 |
 | A11.7 | Run deterministic, sanitizer, and resource-bound gates | DONE | [`V4A_A11_DETERMINISM_RESOURCE.md`](V4A_A11_DETERMINISM_RESOURCE.md); dedicated 1/1, full Release and fresh ASan/UBSan 43/43, compatibility 6/6, external output byte-identical |
-| A11.8 | Publish measured capability and limitation report | IN_PROGRESS | Passes, misses, opens, unsupported fragments, and bounds are explicit |
+| A11.8 | Publish measured capability and limitation report | DONE | [`V4A_A11_CAPABILITY_LIMITATIONS.md`](V4A_A11_CAPABILITY_LIMITATIONS.md); 111 observed cases, 72 proved, 28 falsified, 11 open, 100/100 accepted evidence replay-valid |
 
 ## R — Release/freeze decision
 
 | ID | Task | Status | Required result |
 | --- | --- | --- | --- |
-| R.1 | Review all phase records and unresolved boundaries | TODO | No silently incomplete task remains |
+| R.1 | Review all phase records and unresolved boundaries | IN_PROGRESS | No silently incomplete task remains |
 | R.2 | Confirm V3.9 reference and V4 branch ancestry | TODO | Frozen V3.9 remains unchanged |
 | R.3 | Confirm fresh blind improvement and no leakage | TODO | Generalization is evidenced outside recorded fixtures |
 | R.4 | Tag only the measured V4-A scope | TODO | Freeze label does not imply universal mathematics |
 
 ## Current working item
 
-`A11.8` is the current working item. A11.7 closed with deterministic proof and
+`R.1` is the current working item. A11.8 closed with the measured capability
+and limitation report in
+[`V4A_A11_CAPABILITY_LIMITATIONS.md`](V4A_A11_CAPABILITY_LIMITATIONS.md): 111
+observed cases, 72 proved, 28 falsified, 11 open, and 100/100 accepted
+evidence replay-valid. A11.7 closed with deterministic proof and
 model fingerprints, hard resource bounds, fresh sanitizer coverage, and a
 12-case byte-identical external rerun; its result record is in
 [`V4A_A11_DETERMINISM_RESOURCE.md`](V4A_A11_DETERMINISM_RESOURCE.md). The full

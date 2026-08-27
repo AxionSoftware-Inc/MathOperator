@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A11.7 completed, A11.8 next
+**Status:** approved development baseline; A0-A11.8 completed, R.1 next
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/2.6
+**Record version:** V4-A/2.7
 
 ## 1. Decision and scope
 
@@ -23,8 +23,8 @@ must not be represented in production as case identifiers, target rules,
 answer tables, or evaluator-derived facts.
 
 This record is the architecture gate for the V4-A capability program. The
-completed A0-A11.7 foundation is recorded below; the next authorized work is
-the measured capability and limitation report in A11.8. No phase claims universal mathematics
+completed A0-A11.8 foundation is recorded below; the next authorized work is
+the release review in R.1. No phase claims universal mathematics
 or unbounded theorem-solving capability.
 
 ## 2. Current failure boundaries
@@ -298,10 +298,11 @@ explicit proof-search terminal states and bounded usage accounting: budget-
 ended, exhausted, unknown, and invalid outcomes cannot be promoted to proof.
 A10.7 adds regression coverage that repeated unresolved state is coalesced and
 then suppressed, while changed evidence and alternative strategy reopen
-distinct work identities. A11.2 through A11.7 have now closed the measured
+distinct work identities. A11.2 through A11.8 have now closed the measured
 parity, preserved-rerun, answer-blindness, post-freeze unseen-batch,
 evaluator-isolation, certificate trust-boundary, and deterministic/resource
-gates. A11.8 is the next compatibility milestone. See
+gates, and published the measured capability/limitation report. R.1 is the
+next release milestone. See
 [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md).
 
 ### 7.3 Scheduler coordinator
@@ -392,7 +393,9 @@ verified valid evidence replay and fail-closed stale-context, wrong-target,
 wrong-regime, tampered-evidence, and incompatible-side-condition controls.
 A11.7 then closed the deterministic/resource-bound gate with Release and fresh
 sanitizer suites at 43/43, compatibility at 6/6, and byte-identical external
-rerun output. No V4 rule may mutate or
+rerun output. A11.8 consolidated the measured 111-case scope and its explicit
+open/unsupported boundaries; its result record is in
+[`V4A_A11_CAPABILITY_LIMITATIONS.md`](V4A_A11_CAPABILITY_LIMITATIONS.md). No V4 rule may mutate or
 reinterpret a V3 evaluator result.
 
 ## 10. Phased implementation order

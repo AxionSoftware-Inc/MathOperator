@@ -43,5 +43,5 @@ or test assertion semantics changed.
 
 These gates establish reproducible bounded execution for the measured V4-A
 scope. They do not claim unbounded theorem search or universal mathematical
-completeness. The next task is A11.8: publish the measured capability and
-limitation report.
+completeness. A11.8 has now published the measured capability and limitation
+report; the next task is R.1, the release-record review.

@@ -40,5 +40,7 @@ The trust boundary therefore accepts only evidence replayed under the exact
 requested target, context, regime, and certificate theory. Missing or
 incompatible side conditions remain unresolved rather than being promoted to
 proof. The deterministic, sanitizer, and resource-bound follow-up is recorded
-in [`V4A_A11_DETERMINISM_RESOURCE.md`](V4A_A11_DETERMINISM_RESOURCE.md); the
-next gate is A11.8, the measured capability and limitation report.
+in [`V4A_A11_DETERMINISM_RESOURCE.md`](V4A_A11_DETERMINISM_RESOURCE.md), and
+the measured capability/limitation report is recorded in
+[`V4A_A11_CAPABILITY_LIMITATIONS.md`](V4A_A11_CAPABILITY_LIMITATIONS.md). The
+next gate is R.1, the release-record review.
