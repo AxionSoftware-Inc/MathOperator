@@ -158,3 +158,29 @@ wrong-regime property/contradiction claims are not promoted.
 The isolated V4-A build and complete test set passed **17/17**.
 
 A7.7 is complete. The next task is `A7.8`.
+
+## A7.8 result
+
+A fresh post-A7 blind batch was added outside production reasoning code. Its
+input specification is recorded in
+`external/opforge_v4a/a7_fresh_inputs.md`, with digest
+`c7566bf8509445cc981d82352606aa24591056a7c4e216e6ac662b7dc905ef7b`.
+Evaluator-only classifications remain in a separate TSV and are not read by
+the runner or the production library.
+
+The generic runner exercised five-factor normal-product closure, degree-ten
+polynomial transport through a two-step similarity chain, recursive
+commutation through a four-component inverse, divisible and non-divisible
+nilpotence, missing and incompatible side conditions, a composite similarity
+core, and exact finite falsification. Observed results were **5 PROVED, 1
+FALSIFIED, and 4 OPEN_UNKNOWN**. The accepted proof and counterexample
+certificates replayed successfully; the four controls remained unresolved as
+intended.
+
+The production-source leakage scan found no challenge ID or evaluator-answer
+dependency in `v4a/src` or `v4a/include`. The complete isolated V4-A test set
+passed **18/18**. This closes A7: the fresh structures are handled by the
+general typed/replayable mechanisms, while unsupported or under-specified
+claims remain fail-closed.
+
+A7.8 is complete. The next task is `A8.1`.

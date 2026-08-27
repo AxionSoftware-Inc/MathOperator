@@ -34,6 +34,12 @@ not as production reasoning data.
 - `batch3_pass.cpp` is the frozen external Batch-3 runner.
 - `batch3_results.md` records the single raw Batch-3 run and its scientific
   boundary observations. It is not an evaluator answer file.
+- `a7_fresh_inputs.md` is the post-A7 fresh blind input-only batch. Its digest
+  is recorded in `a7_fresh_inputs.sha256`.
+- `a7_fresh_expected.tsv` is evaluator-only data and must never be read by
+  `v4a/src` or the fresh-batch runner.
+- `a7_fresh_batch_pass.cpp` is the generic post-A7 runner; its raw result is
+  recorded in `a7_fresh_results.md`.
 
 ## Leakage boundary
 

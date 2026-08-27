@@ -38,8 +38,8 @@ reference-only and must not be modified by V4-A.
 | A4 | Exact model construction | DONE | Exact counterexample replay |
 | A5 | Evidence-sensitive verifier bridge | DONE | Target/context/regime and stale-evidence rejection |
 | A6 | Evidence-state scheduler suppression | DONE | Unchanged evidence suppressed; changed evidence reopened |
-| A7 | General proof-kernel closure | IN_PROGRESS | Degree/arity-independent derivation and replay |
-| A8 | Typed semantic property judgments | TODO | Property propagation and missing-side-condition controls |
+| A7 | General proof-kernel closure | DONE | Degree/arity-independent derivation and replay |
+| A8 | Typed semantic property judgments | IN_PROGRESS | Property propagation and missing-side-condition controls |
 | A9 | Broader exact model backends | TODO | New exact model families and independent replay |
 | A10 | Research planning and scheduler integration | TODO | Bounded search, lemma DAGs, and evidence-aware reopening |
 | A11 | Compatibility and blind release gate | TODO | V3.9 parity, fresh blind improvement, zero leakage |
@@ -59,7 +59,7 @@ keeping every inference typed, premise-directed, and replayable.
 | A7.5 | Add power/divisibility reasoning for nilpotence | DONE | `PowerZeroDerivation` certificate/replay; isolated CTest 15/15 |
 | A7.6 | Replace hidden booleans with explicit side-condition objects in the kernel | DONE | Explicit condition states and compatibility path; isolated CTest 16/16 |
 | A7.7 | Add positive, negative, missing-premise, and wrong-regime tests | DONE | Fail-closed controls; isolated CTest 17/17 |
-| A7.8 | Run a fresh A7 blind batch and leakage/ablation checks | IN_PROGRESS | Improvement transfers to unseen structures, not recorded examples |
+| A7.8 | Run a fresh A7 blind batch and leakage/ablation checks | DONE | Improvement transfers to unseen structures, not recorded examples; 5 proved, 1 falsified, 4 open; 18/18 tests |
 
 ## A8 — Typed semantic property system
 
@@ -135,8 +135,10 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A7.8` is the current working item. When it is complete, this table must be
-updated with its commit and evidence summary before A7 is closed. The
+`A8.1` is the current working item. A7.8 closed with the fresh-batch result
+record in `external/opforge_v4a/a7_fresh_results.md`, input digest
+`c7566bf8509445cc981d82352606aa24591056a7c4e216e6ac662b7dc905ef7b`, and
+isolated V4-A CTest **18/18**. The
 same rule applies to every later task. A user message containing only
 “keyingisi” means continue with the first remaining `TODO` after the current
 task, provided its predecessor is `DONE` and no gate has failed.

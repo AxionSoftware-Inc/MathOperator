@@ -80,4 +80,8 @@ if(OPFORGE_V4A_BUILD_TESTS)
   add_executable(opforge_v4a_external_batch4_hard ../external/opforge_v4a/batch4_hard_pass.cpp)
   target_link_libraries(opforge_v4a_external_batch4_hard PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_external_batch4_hard COMMAND opforge_v4a_external_batch4_hard)
+
+  add_executable(opforge_v4a_external_a7_fresh ../external/opforge_v4a/a7_fresh_batch_pass.cpp)
+  target_link_libraries(opforge_v4a_external_a7_fresh PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_external_a7_fresh COMMAND opforge_v4a_external_a7_fresh)
 endif()
