@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A10.4 completed, A10.5 next
+**Status:** approved development baseline; A0-A10.5 completed, A10.6 next
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/1.6
+**Record version:** V4-A/1.7
 
 ## 1. Decision and scope
 
@@ -290,8 +290,22 @@ Missing dependencies, cycles, stale contexts, and mixed regimes fail closed.
 A10.4 adds dependency-aware cache keys and selective invalidation: a changed
 dependency digest reopens entries that mention that dependency, while
 unrelated cached obligations remain suppressed. Scheduler coalescing remains
-A10.5. See
+A10.5 integrates the cache with the scheduler through an in-memory
+coordinator: identical in-flight dependency-aware work is coalesced, while
+completed identical work is suppressed. Dependency invalidation clears the
+matching scheduler identity and leaves unrelated groups suppressed. Budget and
+unknown-state accounting remain A10.6. See
 [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md).
+
+### 7.3 Scheduler coordinator
+
+The A10.5 `ResearchSchedulerCoordinator` validates a bounded state, projects
+its dependency set into a scheduler work identity, consults the dependency
+cache, and tracks in-flight groups. It returns `Execute`, `Coalesced`,
+`Suppressed`, or `Rejected` explicitly. Completion records either unresolved
+or accepted state, and dependency invalidation clears only matching scheduler
+keys. It is an in-memory execution boundary, not a proof boundary. See
+[`V4A_A10_SCHEDULER_COORDINATOR.md`](V4A_A10_SCHEDULER_COORDINATOR.md).
 
 ### 7.2 Dependency-aware research cache
 

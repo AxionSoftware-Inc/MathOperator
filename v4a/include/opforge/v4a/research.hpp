@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -209,10 +210,39 @@ class DependencyAwareResearchCache {
   std::map<std::string, Entry> entries_;
 };
 
+enum class ResearchAdmission { Execute, Coalesced, Suppressed, Rejected };
+
+struct ResearchScheduleDecision {
+  ResearchAdmission admission{ResearchAdmission::Rejected};
+  DependencyAwareCacheKey key;
+  std::string reason;
+
+  bool execute() const { return admission == ResearchAdmission::Execute; }
+};
+
+class ResearchSchedulerCoordinator {
+ public:
+  ResearchScheduleDecision admit(
+      const BoundedSearchState& state, std::vector<EvidenceDependency> dependencies = {});
+  bool complete_unresolved(const DependencyAwareCacheKey& key);
+  bool complete_accepted(const DependencyAwareCacheKey& key);
+  std::size_t invalidate_dependency(const std::string& dependency_id,
+                                    const std::string& new_evidence_digest);
+  std::size_t in_flight_count() const { return in_flight_.size(); }
+  std::size_t cached_count() const { return cache_.entry_count(); }
+
+ private:
+  scheduler::EvidenceSensitiveScheduler scheduler_;
+  DependencyAwareResearchCache cache_;
+  std::map<std::string, DependencyAwareCacheKey> known_keys_;
+  std::set<std::string> in_flight_;
+};
+
 const char* to_string(StrategyKind kind);
 const char* to_string(FrontierDirection direction);
 const char* to_string(BidirectionalStatus status);
 const char* to_string(LemmaStatus status);
 const char* to_string(CacheAdmission admission);
+const char* to_string(ResearchAdmission admission);
 
 }  // namespace opforge::v4a::research

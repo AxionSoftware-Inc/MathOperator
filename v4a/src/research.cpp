@@ -135,8 +135,13 @@ std::string BoundedSearchState::canonical() const {
 }
 
 scheduler::WorkIdentity BoundedSearchState::work_identity() const {
-  return {target.canonical(), context.canonical(), regime_id,
-          strategy.canonical(), evidence_state_digest};
+  scheduler::WorkIdentity identity;
+  identity.target_digest = target.canonical();
+  identity.context_digest = context.canonical();
+  identity.regime_digest = regime_id;
+  identity.strategy_id = strategy.canonical();
+  identity.evidence_state_digest = evidence_state_digest;
+  return identity;
 }
 
 const char* to_string(StrategyKind kind) {
@@ -633,6 +638,23 @@ const char* to_string(LemmaStatus status) {
   return "unknown";
 }
 
+namespace {
+
+std::string canonical_dependency_digest(const std::vector<EvidenceDependency>& dependencies) {
+  auto ordered = dependencies;
+  std::sort(ordered.begin(), ordered.end(), [](const EvidenceDependency& left,
+                                               const EvidenceDependency& right) {
+    if (left.id != right.id) return left.id < right.id;
+    return left.evidence_digest < right.evidence_digest;
+  });
+  std::string result = "deps(";
+  for (const auto& dependency : ordered)
+    result += std::to_string(dependency.canonical().size()) + ":" + dependency.canonical() + ";";
+  return result + ")";
+}
+
+}  // namespace
+
 bool EvidenceDependency::valid() const {
   return !id.empty() && !evidence_digest.empty();
 }
@@ -649,6 +671,7 @@ bool DependencyAwareCacheKey::valid() const {
   for (const auto& dependency : dependencies) {
     if (!dependency.valid() || !seen.insert(dependency.id).second) return false;
   }
+  if (work.dependency_digest != canonical_dependency_digest(dependencies)) return false;
   return true;
 }
 
@@ -673,7 +696,9 @@ DependencyAwareCacheKey dependency_cache_key(
     if (left.id != right.id) return left.id < right.id;
     return left.evidence_digest < right.evidence_digest;
   });
-  return {state.work_identity(), std::move(dependencies)};
+  auto work = state.work_identity();
+  work.dependency_digest = canonical_dependency_digest(dependencies);
+  return {std::move(work), std::move(dependencies)};
 }
 
 CacheDecision DependencyAwareResearchCache::admit(const DependencyAwareCacheKey& key) const {
@@ -734,6 +759,85 @@ const char* to_string(CacheAdmission admission) {
     case CacheAdmission::Execute: return "execute";
     case CacheAdmission::Suppressed: return "suppressed";
     case CacheAdmission::Rejected: return "rejected";
+  }
+  return "unknown";
+}
+
+ResearchScheduleDecision ResearchSchedulerCoordinator::admit(
+    const BoundedSearchState& state, std::vector<EvidenceDependency> dependencies) {
+  ResearchScheduleDecision decision;
+  decision.key = dependency_cache_key(state, std::move(dependencies));
+  if (!decision.key.valid()) {
+    decision.admission = ResearchAdmission::Rejected;
+    decision.reason = "research scheduler rejected an invalid dependency-aware state";
+    return decision;
+  }
+
+  const auto cache_decision = cache_.admit(decision.key);
+  if (cache_decision.admission == CacheAdmission::Suppressed) {
+    decision.admission = ResearchAdmission::Suppressed;
+    decision.reason = "research cache already contains this dependency-aware state";
+    return decision;
+  }
+  const auto scheduler_decision = scheduler_.admit(decision.key.work);
+  if (!scheduler_decision.execute()) {
+    decision.admission = ResearchAdmission::Suppressed;
+    decision.reason = scheduler_decision.reason;
+    return decision;
+  }
+
+  const auto key = decision.key.canonical();
+  known_keys_[key] = decision.key;
+  if (!in_flight_.insert(key).second) {
+    decision.admission = ResearchAdmission::Coalesced;
+    decision.reason = "identical research work is already in flight";
+    return decision;
+  }
+  decision.admission = ResearchAdmission::Execute;
+  decision.reason = "research work admitted as a new in-flight group";
+  return decision;
+}
+
+bool ResearchSchedulerCoordinator::complete_unresolved(const DependencyAwareCacheKey& key) {
+  if (!key.valid()) return false;
+  const auto canonical = key.canonical();
+  known_keys_[canonical] = key;
+  in_flight_.erase(canonical);
+  cache_.record_unresolved(key);
+  scheduler_.record_unresolved(key.work);
+  return true;
+}
+
+bool ResearchSchedulerCoordinator::complete_accepted(const DependencyAwareCacheKey& key) {
+  if (!key.valid()) return false;
+  const auto canonical = key.canonical();
+  known_keys_[canonical] = key;
+  in_flight_.erase(canonical);
+  cache_.record_accepted(key);
+  scheduler_.clear(key.work);
+  return true;
+}
+
+std::size_t ResearchSchedulerCoordinator::invalidate_dependency(
+    const std::string& dependency_id, const std::string& new_evidence_digest) {
+  if (dependency_id.empty() || new_evidence_digest.empty()) return 0;
+  for (const auto& [canonical, key] : known_keys_) {
+    for (const auto& dependency : key.dependencies) {
+      if (dependency.id == dependency_id && dependency.evidence_digest != new_evidence_digest) {
+        scheduler_.clear(key.work);
+        break;
+      }
+    }
+  }
+  return cache_.invalidate_dependency(dependency_id, new_evidence_digest);
+}
+
+const char* to_string(ResearchAdmission admission) {
+  switch (admission) {
+    case ResearchAdmission::Execute: return "execute";
+    case ResearchAdmission::Coalesced: return "coalesced";
+    case ResearchAdmission::Suppressed: return "suppressed";
+    case ResearchAdmission::Rejected: return "rejected";
   }
   return "unknown";
 }

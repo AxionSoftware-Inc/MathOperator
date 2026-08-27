@@ -3,9 +3,11 @@
 namespace opforge::v4a::scheduler {
 
 std::string WorkIdentity::canonical() const {
-  return "work(target=" + target_digest + ",context=" + context_digest +
+  auto result = "work(target=" + target_digest + ",context=" + context_digest +
          ",regime=" + regime_digest + ",strategy=" + strategy_id +
-         ",evidence=" + evidence_state_digest + ")";
+         ",evidence=" + evidence_state_digest;
+  if (!dependency_digest.empty()) result += ",dependency=" + dependency_digest;
+  return result + ")";
 }
 
 ScheduleDecision EvidenceSensitiveScheduler::admit(const WorkIdentity& identity) const {

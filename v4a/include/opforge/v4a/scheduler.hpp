@@ -12,6 +12,7 @@ struct WorkIdentity {
   std::string regime_digest;
   std::string strategy_id;
   std::string evidence_state_digest;
+  std::string dependency_digest;
 
   std::string canonical() const;
 };
