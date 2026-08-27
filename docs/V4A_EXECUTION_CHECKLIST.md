@@ -84,8 +84,8 @@ bounds, and independent replay.
 
 | ID | Task | Status | Required result |
 | --- | --- | --- | --- |
-| A9.1 | Separate model declarations, assignments, evaluation, and replay APIs | TODO | Certificate trust boundary is independently testable |
-| A9.2 | Add finite-field exact scalar backend | TODO | Field-sensitive evaluations remain exact |
+| A9.1 | Separate model declarations, assignments, evaluation, and replay APIs | DONE | [`V4A_A9_MODEL_BOUNDARY.md`](V4A_A9_MODEL_BOUNDARY.md); split model evidence and exact trace replay; isolated CTest 26/26 |
+| A9.2 | Add finite-field exact scalar backend | IN_PROGRESS | Field-sensitive evaluations remain exact |
 | A9.3 | Add algebraic-complex scalar support where required | TODO | Adjoint and spectral cases avoid floating-point promotion |
 | A9.4 | Add sparse finite matrix model families | TODO | Larger bounded searches remain deterministic and auditable |
 | A9.5 | Add exact shift, projection, nilpotent, and weighted families | TODO | Broader infinite/finite counterexamples are representable |
@@ -135,7 +135,9 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A9.1` is the current working item. A8.8 closed with the capability matrix
+`A9.2` is the current working item. A9.1 closed with the model boundary
+record in [`V4A_A9_MODEL_BOUNDARY.md`](V4A_A9_MODEL_BOUNDARY.md), separated
+model evidence, and isolated V4-A CTest **26/26**. A8.8 closed with the capability matrix
 in [`V4A_A8_CAPABILITY_MATRIX.md`](V4A_A8_CAPABILITY_MATRIX.md) and full V4-A
 Release CTest **25/25**. A8.7 closed with the negative/missing
 regression record in [`V4A_A8_NEGATIVE_MISSING_REGRESSIONS.md`](V4A_A8_NEGATIVE_MISSING_REGRESSIONS.md),

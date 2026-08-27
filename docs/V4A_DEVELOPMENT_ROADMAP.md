@@ -36,6 +36,8 @@ The first V4-A layers are implemented under `v4a/`:
     conflicted, and invalid queries; missing evidence never becomes a proof.
 11. A measured A8 capability matrix that records supported routes and
     deliberate unknown boundaries.
+12. Separated exact-model declarations, assignments, evaluation traces, and
+    replay checks, with a compatibility adapter for the prior model API.
 
 The current external evidence is:
 
@@ -45,7 +47,7 @@ The current external evidence is:
 | Batch 2 | 15 proved, 4 exact falsifications, 1 mathematically open case, 19/19 accepted results replay-valid |
 | Batch 3 remediation | 23 proved, 7 exact falsifications, 0 open, 30/30 replay-valid |
 | Fresh hard Batch 4 | 11 proved, 3 exact falsifications, 1 open, 14/14 accepted results replay-valid |
-| V4-A CTest | 25/25 tests passed |
+| V4-A CTest | 26/26 tests passed |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -136,6 +138,7 @@ unbounded theorem discovery.
 
 Work:
 
+- separate model declarations, assignments, evaluation, and replay APIs;
 - exact finite fields and algebraic complex scalars where required;
 - symbolic sparse/infinite action models;
 - more exact shift, projection, nilpotent, and weighted operator families;
@@ -144,6 +147,8 @@ Work:
 Exit gates: every accepted falsification replays from declarations, exact
 assignments, evaluation trace, and unequal result; numerical discovery alone
 cannot be accepted.
+
+A9.1 is complete; A9.2 is the current implementation step.
 
 ### A10 — Research proof planning and scheduler integration
 
@@ -185,9 +190,9 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is A9.1: separate model declarations,
-assignments, evaluation, and replay APIs. This is the first exact-model
-backend step and must preserve the A8 evidence boundary. Before declaring V4
+The next implementation milestone is A9.2: add a finite-field exact scalar
+backend behind the A9.1 declaration/assignment/evaluation/replay boundary.
+This must preserve the A8 evidence boundary. Before declaring V4
 research-engine ready, run the frozen V3.9 compatibility harness and at least
 one new blind batch whose inputs were authored after the implementation
 freeze.

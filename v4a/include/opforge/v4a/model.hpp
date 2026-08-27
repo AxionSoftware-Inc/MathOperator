@@ -68,6 +68,42 @@ struct Model {
   std::optional<std::size_t> dimension(const algebra::Type& space) const;
 };
 
+// A declaration describes the finite spaces and the typed operator symbols
+// that a model is allowed to contain. It has no numerical assignments.
+struct ModelDeclaration {
+  std::map<std::string, std::size_t> dimensions;
+  std::map<std::string, algebra::Type> operator_types;
+
+  std::string canonical() const;
+  std::optional<std::size_t> dimension(const algebra::Type& space) const;
+};
+
+// An assignment is the numerical part of a model. It is validated separately
+// against a declaration, so incomplete or wrongly shaped matrices cannot be
+// mistaken for a complete exact model.
+struct ModelAssignment {
+  std::map<std::string, Matrix> operators;
+
+  std::string canonical() const;
+};
+
+struct AssignmentResult {
+  bool valid{false};
+  ModelAssignment assignment;
+  std::string reason;
+};
+
+// Build a declaration from typed roots and finite space dimensions.
+ModelDeclaration declare(const std::vector<algebra::TermPtr>& roots,
+                         std::map<std::string, std::size_t> dimensions,
+                         std::string* reason = nullptr);
+
+// Validate and freeze a complete operator assignment for a declaration.
+AssignmentResult assign(const ModelDeclaration& declaration,
+                         std::map<std::string, Matrix> operators);
+bool validate(const ModelDeclaration& declaration, const ModelAssignment& assignment,
+              std::string* reason = nullptr);
+
 enum class InfiniteOperatorKind { UnilateralShift };
 
 struct InfiniteModel {
@@ -83,24 +119,54 @@ struct Value {
 
   static Value scalar_value_of(const Rational& value);
   static Value matrix_value_of(const Matrix& value);
+
+  std::string canonical() const;
 };
 
 struct EvaluationResult {
   bool valid{false};
   Value value;
   std::string reason;
+
+  std::string canonical() const;
 };
 
 EvaluationResult evaluate(const algebra::TermPtr& term, const Model& model);
+EvaluationResult evaluate(const algebra::TermPtr& term,
+                          const ModelDeclaration& declaration,
+                          const ModelAssignment& assignment);
+
+// Evaluation is a separate evidence object. Replay recomputes the result
+// under the supplied declaration and assignment and checks all digests and
+// exact values before accepting the trace.
+struct EvaluationTrace {
+  std::string term_digest;
+  std::string declaration_digest;
+  std::string assignment_digest;
+  EvaluationResult result;
+
+  std::string canonical() const;
+};
+
+EvaluationTrace evaluate_trace(const algebra::TermPtr& term,
+                               const ModelDeclaration& declaration,
+                               const ModelAssignment& assignment);
+bool replay(const EvaluationTrace& trace, const algebra::TermPtr& term,
+            const ModelDeclaration& declaration,
+            const ModelAssignment& assignment, std::string* reason = nullptr);
 
 struct ExactCounterexampleCertificate {
   proof::Equality target;
   std::vector<proof::Equality> premises;
   std::vector<proof::Fact> facts;
   Model model;
+  ModelDeclaration declaration;
+  ModelAssignment assignment;
   std::optional<InfiniteModel> infinite_model;
   std::string context_id;
   std::string regime_id;
+  std::optional<EvaluationTrace> left_evaluation;
+  std::optional<EvaluationTrace> right_evaluation;
   Matrix target_left{Matrix::zero(0, 0)};
   Matrix target_right{Matrix::zero(0, 0)};
 

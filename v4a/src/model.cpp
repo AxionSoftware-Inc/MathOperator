@@ -158,6 +158,12 @@ bool shift_coisometry_relation(const proof::Equality& equality, const TermPtr& s
          inner->operands()[0]->canonical() == symbol->canonical();
 }
 
+bool has_decomposed_model(const ExactCounterexampleCertificate& certificate) {
+  return !certificate.declaration.dimensions.empty() ||
+         !certificate.declaration.operator_types.empty() ||
+         !certificate.assignment.operators.empty();
+}
+
 }  // namespace
 
 Rational::Rational(std::int64_t numerator, std::int64_t denominator) {
@@ -315,6 +321,90 @@ std::string Model::canonical() const {
   return result + ")";
 }
 
+std::string ModelDeclaration::canonical() const {
+  std::string result = "model-declaration(dimensions=";
+  for (const auto& [space, dimension] : dimensions)
+    result += space + ":" + std::to_string(dimension) + ";";
+  result += ",operator-types=";
+  for (const auto& [symbol, type] : operator_types)
+    result += symbol + ":" + type.canonical() + ";";
+  return result + ")";
+}
+
+std::optional<std::size_t> ModelDeclaration::dimension(const Type& space) const {
+  if (!space.is_space()) return std::nullopt;
+  const auto found = dimensions.find(space.label());
+  return found == dimensions.end() ? std::nullopt : std::optional<std::size_t>(found->second);
+}
+
+std::string ModelAssignment::canonical() const {
+  std::string result = "model-assignment(operators=";
+  for (const auto& [symbol, matrix] : operators)
+    result += symbol + ":" + matrix.canonical() + ";";
+  return result + ")";
+}
+
+ModelDeclaration declare(const std::vector<TermPtr>& roots,
+                         std::map<std::string, std::size_t> dimensions,
+                         std::string* reason) {
+  ModelDeclaration declaration;
+  declaration.dimensions = std::move(dimensions);
+  std::map<std::string, Type> symbols;
+  std::string local_reason;
+  for (const auto& root : roots) collect_symbols(root, symbols, local_reason);
+  if (local_reason.empty()) {
+    declaration.operator_types = std::move(symbols);
+    for (const auto& [symbol, type] : declaration.operator_types) {
+      (void)symbol;
+      if (!declaration.dimension(type.domain()) || !declaration.dimension(type.codomain())) {
+        local_reason = "model declaration is missing a referenced space dimension";
+        break;
+      }
+    }
+  }
+  if (reason) *reason = local_reason;
+  return declaration;
+}
+
+bool validate(const ModelDeclaration& declaration, const ModelAssignment& assignment,
+              std::string* reason) {
+  if (assignment.operators.size() != declaration.operator_types.size()) {
+    if (reason) *reason = "model assignment is not complete for its declaration";
+    return false;
+  }
+  for (const auto& [symbol, type] : declaration.operator_types) {
+    const auto assigned = assignment.operators.find(symbol);
+    if (assigned == assignment.operators.end()) {
+      if (reason) *reason = "model assignment is missing an operator symbol";
+      return false;
+    }
+    const auto rows = declaration.dimension(type.codomain());
+    const auto columns = declaration.dimension(type.domain());
+    if (!rows || !columns || assigned->second.rows() != *rows ||
+        assigned->second.columns() != *columns) {
+      if (reason) *reason = "operator assignment shape does not match its declared type";
+      return false;
+    }
+  }
+  for (const auto& [symbol, matrix] : assignment.operators) {
+    (void)matrix;
+    if (declaration.operator_types.find(symbol) == declaration.operator_types.end()) {
+      if (reason) *reason = "model assignment contains an undeclared operator symbol";
+      return false;
+    }
+  }
+  if (reason) reason->clear();
+  return true;
+}
+
+AssignmentResult assign(const ModelDeclaration& declaration,
+                        std::map<std::string, Matrix> operators) {
+  AssignmentResult result;
+  result.assignment.operators = std::move(operators);
+  result.valid = validate(declaration, result.assignment, &result.reason);
+  return result;
+}
+
 std::string InfiniteModel::canonical() const {
   std::string result = "infinite-model(assignments=";
   for (const auto& [symbol, kind] : assignments) {
@@ -343,6 +433,16 @@ Value Value::matrix_value_of(const Matrix& value) {
   result.scalar = false;
   result.matrix_value = value;
   return result;
+}
+
+std::string Value::canonical() const {
+  return scalar ? "scalar(" + scalar_value.canonical() + ")"
+                : "matrix(" + matrix_value.canonical() + ")";
+}
+
+std::string EvaluationResult::canonical() const {
+  return "evaluation(valid=" + std::string(valid ? "true" : "false") +
+         ";value=" + value.canonical() + ";reason=" + reason + ")";
 }
 
 EvaluationResult evaluate(const TermPtr& term, const Model& model) {
@@ -441,11 +541,72 @@ EvaluationResult evaluate(const TermPtr& term, const Model& model) {
   return invalid("unsupported term kind");
 }
 
+EvaluationResult evaluate(const TermPtr& term, const ModelDeclaration& declaration,
+                          const ModelAssignment& assignment) {
+  std::string validation_reason;
+  if (!validate(declaration, assignment, &validation_reason))
+    return invalid(std::move(validation_reason));
+  Model model;
+  model.dimensions = declaration.dimensions;
+  model.assignments = assignment.operators;
+  return evaluate(term, model);
+}
+
+std::string EvaluationTrace::canonical() const {
+  return "evaluation-trace(term=" + term_digest + ";declaration=" +
+         declaration_digest + ";assignment=" + assignment_digest + ";" +
+         result.canonical() + ")";
+}
+
+EvaluationTrace evaluate_trace(const TermPtr& term, const ModelDeclaration& declaration,
+                               const ModelAssignment& assignment) {
+  EvaluationTrace trace;
+  trace.term_digest = term ? term->canonical() : "null";
+  trace.declaration_digest = declaration.canonical();
+  trace.assignment_digest = assignment.canonical();
+  trace.result = evaluate(term, declaration, assignment);
+  return trace;
+}
+
+bool replay(const EvaluationTrace& trace, const TermPtr& term,
+            const ModelDeclaration& declaration, const ModelAssignment& assignment,
+            std::string* reason) {
+  if (trace.term_digest != (term ? term->canonical() : "null")) {
+    if (reason) *reason = "evaluation trace term does not match replay term";
+    return false;
+  }
+  if (trace.declaration_digest != declaration.canonical()) {
+    if (reason) *reason = "evaluation trace declaration digest does not match replay declaration";
+    return false;
+  }
+  if (trace.assignment_digest != assignment.canonical()) {
+    if (reason) *reason = "evaluation trace assignment digest does not match replay assignment";
+    return false;
+  }
+  if (!trace.result.valid) {
+    if (reason) *reason = "evaluation trace does not contain a valid exact result";
+    return false;
+  }
+  const auto current = evaluate(term, declaration, assignment);
+  if (current.canonical() != trace.result.canonical()) {
+    if (reason) *reason = "evaluation trace result does not replay exactly";
+    return false;
+  }
+  if (reason) reason->clear();
+  return true;
+}
+
 std::string ExactCounterexampleCertificate::canonical() const {
-  const auto model_description = infinite_model ? infinite_model->canonical() : model.canonical();
+  const auto model_description = infinite_model
+                                     ? infinite_model->canonical()
+                                     : has_decomposed_model(*this)
+                                           ? declaration.canonical() + "," + assignment.canonical()
+                                           : model.canonical();
   return "counterexample(target=" + target.canonical() + ",context=" + context_id +
          ",regime=" + regime_id + "," + model_description + ",left=" + target_left.canonical() +
-         ",right=" + target_right.canonical() + ")";
+         ",right=" + target_right.canonical() +
+         (left_evaluation ? ",left-evaluation=" + left_evaluation->canonical() : "") +
+         (right_evaluation ? ",right-evaluation=" + right_evaluation->canonical() : "") + ")";
 }
 
 ModelSearchResult find_counterexample(const ModelSearchRequest& request) {
@@ -480,8 +641,21 @@ ModelSearchResult find_counterexample(const ModelSearchRequest& request) {
     result.reason = reason;
     return result;
   }
+  std::vector<TermPtr> roots{request.target.left, request.target.right};
+  for (const auto& premise : request.premises) {
+    roots.push_back(premise.left);
+    roots.push_back(premise.right);
+  }
+  for (const auto& fact : request.facts)
+    if (fact.kind == proof::FactKind::Invertible) roots.push_back(fact.term);
+  const auto declaration = declare(roots, request.dimensions, &reason);
+  if (!reason.empty()) {
+    result.status = SearchStatus::Unsupported;
+    result.reason = reason;
+    return result;
+  }
   Model model;
-  model.dimensions = request.dimensions;
+  model.dimensions = declaration.dimensions;
   const auto domain_dimension = model.dimension(left_type.type.domain());
   const auto codomain_dimension = model.dimension(left_type.type.codomain());
   if (!domain_dimension || !codomain_dimension || *domain_dimension != *codomain_dimension) {
@@ -490,7 +664,7 @@ ModelSearchResult find_counterexample(const ModelSearchRequest& request) {
     return result;
   }
   std::map<std::string, std::vector<Matrix>> candidates;
-  for (const auto& [symbol, type] : symbols) {
+  for (const auto& [symbol, type] : declaration.operator_types) {
     const auto domain = model.dimension(type.domain());
     const auto codomain = model.dimension(type.codomain());
     if (!domain || !codomain || *domain != *codomain) {
@@ -501,7 +675,7 @@ ModelSearchResult find_counterexample(const ModelSearchRequest& request) {
     candidates[symbol] = candidate_matrices(*domain, request.entry_values);
   }
   std::vector<std::string> names;
-  for (const auto& [symbol, type] : symbols) {
+  for (const auto& [symbol, type] : declaration.operator_types) {
     (void)type;
     names.push_back(symbol);
   }
@@ -518,19 +692,28 @@ ModelSearchResult find_counterexample(const ModelSearchRequest& request) {
     }
     ++result.models_checked;
     if (!satisfy_facts(request.facts, model) || !satisfy_equalities(request.premises, model)) return;
-    const auto left = evaluate(request.target.left, model);
-    const auto right = evaluate(request.target.right, model);
-    if (!left.valid || !right.valid || left.value.scalar || right.value.scalar ||
-        equal_values(left.value, right.value)) return;
+    const auto assignment_result = assign(declaration, model.assignments);
+    if (!assignment_result.valid) return;
+    const auto left = evaluate_trace(request.target.left, declaration,
+                                     assignment_result.assignment);
+    const auto right = evaluate_trace(request.target.right, declaration,
+                                      assignment_result.assignment);
+    if (!left.result.valid || !right.result.valid || left.result.value.scalar ||
+        right.result.value.scalar || equal_values(left.result.value, right.result.value))
+      return;
     ExactCounterexampleCertificate certificate;
     certificate.target = request.target;
     certificate.premises = request.premises;
     certificate.facts = request.facts;
     certificate.model = model;
+    certificate.declaration = declaration;
+    certificate.assignment = assignment_result.assignment;
     certificate.context_id = request.context_id;
     certificate.regime_id = request.regime_id;
-    certificate.target_left = left.value.matrix_value;
-    certificate.target_right = right.value.matrix_value;
+    certificate.left_evaluation = left;
+    certificate.right_evaluation = right;
+    certificate.target_left = left.result.value.matrix_value;
+    certificate.target_right = right.result.value.matrix_value;
     result.certificate = std::move(certificate);
     result.status = SearchStatus::Found;
     result.reason = "exact finite rational model satisfies premises and separates target";
@@ -622,8 +805,36 @@ bool replay(const ExactCounterexampleCertificate& certificate, std::string* reas
     }
     return true;
   }
-  const auto left = evaluate(certificate.target.left, certificate.model);
-  const auto right = evaluate(certificate.target.right, certificate.model);
+  Model replay_model = certificate.model;
+  if (has_decomposed_model(certificate)) {
+    std::string validation_reason;
+    if (!validate(certificate.declaration, certificate.assignment, &validation_reason)) {
+      if (reason) *reason = "model declaration/assignment validation failed: " + validation_reason;
+      return false;
+    }
+    replay_model.dimensions = certificate.declaration.dimensions;
+    replay_model.assignments = certificate.assignment.operators;
+    if (replay_model.canonical() != certificate.model.canonical()) {
+      if (reason) *reason = "legacy model view does not match separated declaration and assignment";
+      return false;
+    }
+    if (certificate.left_evaluation.has_value() != certificate.right_evaluation.has_value()) {
+      if (reason) *reason = "counterexample evaluation traces are incomplete";
+      return false;
+    }
+    if (certificate.left_evaluation && certificate.right_evaluation) {
+      std::string trace_reason;
+      if (!replay(*certificate.left_evaluation, certificate.target.left,
+                  certificate.declaration, certificate.assignment, &trace_reason) ||
+          !replay(*certificate.right_evaluation, certificate.target.right,
+                  certificate.declaration, certificate.assignment, &trace_reason)) {
+        if (reason) *reason = "counterexample evaluation trace replay failed: " + trace_reason;
+        return false;
+      }
+    }
+  }
+  const auto left = evaluate(certificate.target.left, replay_model);
+  const auto right = evaluate(certificate.target.right, replay_model);
   if (!left.valid || !right.valid || left.value.scalar || right.value.scalar) {
     if (reason) *reason = "target replay evaluation failed";
     return false;
