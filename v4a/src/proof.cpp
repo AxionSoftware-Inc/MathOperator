@@ -641,6 +641,8 @@ bool one_minus_product(const TermPtr& term, TermPtr& left, TermPtr& right,
 
 bool context_knows_invertible(const TermPtr& term, const ProofContext& context) {
   if (!term) return false;
+  if (property_rules::find(property::PropertyKind::Invertible, term, context).has_value())
+    return true;
   return check_side_condition(context, SideCondition::invertible(term)).satisfied();
 }
 

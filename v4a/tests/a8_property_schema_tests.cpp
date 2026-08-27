@@ -1,12 +1,20 @@
 #include "opforge/v4a/proof.hpp"
 
 #include <cassert>
+#include <cstdlib>
+#include <iostream>
 
 using namespace opforge::v4a::algebra;
 using namespace opforge::v4a::property;
 using namespace opforge::v4a::proof;
 
 namespace {
+
+void require(bool condition, const char* message) {
+  if (condition) return;
+  std::cerr << "A8.1 test failure: " << message << "\n";
+  std::abort();
+}
 
 void test_premise_and_derived_provenance_are_authoritative() {
   const auto h = Type::space("H-A8-schema");
@@ -50,7 +58,7 @@ void test_evaluator_and_unknown_provenance_cannot_be_used_as_proof() {
   assert(unknown.canonical() != evaluator.canonical());
 
   ProofContext context;
-  assert(context.add_property(evaluator));
+  require(context.add_property(evaluator), "evaluator declaration was rejected");
   const auto target = Equality{Term::adjoint(a), a, "evaluator-must-not-prove"};
   assert(!prove(target, context).proved());
 }
@@ -77,9 +85,9 @@ void test_refutation_and_invalid_payloads_fail_closed() {
   assert(!missing_rule.valid());
 
   ProofContext context;
-  assert(context.add_property(refuted));
+  require(context.add_property(refuted), "refuted premise was rejected");
   const auto id_after_valid = context.id;
-  assert(!context.add_property(invalid_subject));
+  require(!context.add_property(invalid_subject), "invalid property was accepted");
   assert(context.id == id_after_valid);
   assert(context.property_judgments.size() == 1);
 }

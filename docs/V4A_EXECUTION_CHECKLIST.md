@@ -70,8 +70,8 @@ replayable judgments rather than implicit flags.
 | --- | --- | --- | --- |
 | A8.1 | Define property judgment and provenance schema | DONE | [`V4A_A8_PROPERTY_SCHEMA.md`](V4A_A8_PROPERTY_SCHEMA.md); malformed/evaluator-only records fail closed; isolated CTest 19/19 |
 | A8.2 | Implement normal/self-adjoint/positive/adjoint judgments | DONE | [`V4A_A8_SEMANTIC_PROPERTIES.md`](V4A_A8_SEMANTIC_PROPERTIES.md); typed closure, proof integration, fail-closed controls; isolated CTest 20/20 |
-| A8.3 | Implement isometric/unitary/injective/surjective/invertible judgments | IN_PROGRESS | Finite/infinite consequences are not conflated |
-| A8.4 | Implement boundedness and Banach/Hilbert regime propagation | TODO | Regime side conditions survive composed terms |
+| A8.3 | Implement isometric/unitary/injective/surjective/invertible judgments | DONE | [`V4A_A8_BIJECTION_PROPERTIES.md`](V4A_A8_BIJECTION_PROPERTIES.md); finite/infinite controls, inverse integration, replay; isolated CTest 21/21 |
+| A8.4 | Implement boundedness and Banach/Hilbert regime propagation | IN_PROGRESS | Regime side conditions survive composed terms |
 | A8.5 | Add range/kernel and restriction-relevant judgments | TODO | Domain-specific obligations remain explicit |
 | A8.6 | Add property composition and invalidation rules | TODO | Stale or contradicted facts cannot remain trusted |
 | A8.7 | Add negative and missing-side-condition regression families | TODO | Missing facts yield `OPEN`/`UNKNOWN`, never guessed proof |
@@ -135,7 +135,9 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A8.3` is the current working item. A8.2 closed with the semantic-property
+`A8.4` is the current working item. A8.3 closed with the bijection-property
+record in [`V4A_A8_BIJECTION_PROPERTIES.md`](V4A_A8_BIJECTION_PROPERTIES.md)
+and isolated V4-A CTest **21/21**. A8.2 closed with the semantic-property
 record in [`V4A_A8_SEMANTIC_PROPERTIES.md`](V4A_A8_SEMANTIC_PROPERTIES.md)
 and isolated V4-A CTest **20/20**. A8.1 closed with the schema record in
 [`V4A_A8_PROPERTY_SCHEMA.md`](V4A_A8_PROPERTY_SCHEMA.md) and isolated V4-A
