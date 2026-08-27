@@ -52,8 +52,8 @@ keeping every inference typed, premise-directed, and replayable.
 
 | ID | Task | Status | Required result |
 | --- | --- | --- | --- |
-| A7.1 | Inventory current proof/normalization shortcuts and define generic closure invariants | IN_PROGRESS | A written map of bounded paths and the replacement contracts |
-| A7.2 | Implement recursive structural substitution for every term constructor | TODO | Equalities rewrite through arbitrary nested terms without text matching |
+| A7.1 | Inventory current proof/normalization shortcuts and define generic closure invariants | DONE | [`V4A_A7_KERNEL_AUDIT.md`](V4A_A7_KERNEL_AUDIT.md) records the boundaries and invariants |
+| A7.2 | Implement recursive structural substitution for every term constructor | IN_PROGRESS | Equalities rewrite through arbitrary nested terms without text matching |
 | A7.3 | Generalize polynomial and similarity transport | TODO | Fresh degree-4+ and nested conjugation cases normalize/replay |
 | A7.4 | Add recursive finite-sum/product closure from pairwise commutation | TODO | Three-or-more-factor products/sums derive without arity-specific rules |
 | A7.5 | Add power/divisibility reasoning for nilpotence | TODO | Derived powers follow explicit premises and replay steps |
@@ -135,8 +135,8 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A7.1` is the current working item. When it is complete, this table must be
-updated with its commit and evidence summary before `A7.2` is started. The
+`A7.2` is the current working item. When it is complete, this table must be
+updated with its commit and evidence summary before `A7.3` is started. The
 same rule applies to every later task. A user message containing only
 “keyingisi” means continue with the first remaining `TODO` after the current
 task, provided its predecessor is `DONE` and no gate has failed.

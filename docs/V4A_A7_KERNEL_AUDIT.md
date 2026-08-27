@@ -1,0 +1,69 @@
+# V4-A A7.1 proof-kernel audit
+
+**Status:** DONE
+
+**Audited branch:** `development/math-core-v4-remediation`
+
+**Audit point:** commit `8fc8d841ce1cc6fb93628ce0e77cf089ab5ada`
+
+**Scope:** identify genuine degree/arity limitations before changing the
+V4-A proof kernel. Binary constructors are part of the current AST grammar;
+they are not automatically defects. The defect is a proof path that accepts
+only one surface shape when an equivalent recursively structured term should
+be handled by the same generic rule.
+
+## Already generic and retained
+
+- The AST is recursive. Nested additions and compositions are represented as
+  binary trees, so a three-or-more-factor expression is not a new constructor
+  arity.
+- `normalization::from_term` recursively expands addition, composition,
+  scalar multiplication, adjoint, and commutator terms into a typed
+  noncommutative polynomial.
+- `proof::power_of` recursively recognizes arbitrary repeated compositions;
+  it is not limited to a fixed exponent.
+- `proof::structural_replace` traverses every current term constructor and
+  preserves the constructor type while replacing a proved subterm.
+- Existing tests already cover nested sums, three-factor products,
+  degree-six polynomial transport, and derived nilpotence. These tests are
+  regression controls, not proof that all A7 closure is complete.
+
+## Genuine A7 boundaries
+
+| Boundary | Current location | Why it is a limitation | A7 replacement |
+| --- | --- | --- | --- |
+| Similarity recognition requires exactly three flattened factors | `v4a/src/proof.cpp`, `similarity_relation` | A conjugation written with additional associative factors is rejected even when the same typed inverse boundary is present | Recognize a typed prefix/suffix inverse pair over an arbitrary product and transport recursively |
+| Commutation closure combines only pairs of facts in one materialization pass | `v4a/src/proof.cpp`, `expanded_facts` | A sum/product with three or more independently commuting components is not closed generically | Build recursive commutation closure from a normalized factor/term set |
+| Some semantic rules inspect one binary surface node | `v4a/src/proof.cpp`, `hilbert_property_match` and related helpers | Nested terms can be handled by normalization but property derivation may stop at the outer binary node | Derive properties over normalized recursive structure with explicit premises |
+| Side conditions are partly encoded as context booleans and helper predicates | `ProofContext` and private helpers | The result does not expose whether a condition was supplied, derived, incompatible, or absent | Introduce typed side-condition evidence objects and certificate steps |
+| Rewrite search has a fixed state bound | `v4a/src/proof.cpp`, `closure` | This is an intentional resource limit, but it is not yet part of a first-class search outcome | Preserve the bound and expose accounting through A10 rather than treating exhaustion as failure/proof |
+| Affine resolvent and commutator recognition intentionally target declared law shapes | `v4a/src/proof.cpp` | These are valid specialized laws, but they must not be mistaken for universal polynomial reasoning | Keep them as named theory rules and route broader forms through generic A7 closure |
+
+## A7 invariants
+
+1. Every new derivation recurses over the complete term grammar or explicitly
+   reports an unsupported fragment.
+2. Composition remains associative only through the declared normalization
+   theory; factor order is never silently commuted.
+3. A proof rule cannot manufacture an invertibility, commutation, property,
+   or regime premise from the target expression.
+4. Every accepted A7 proof has a deterministic certificate that replays under
+   the same typed context, regime, and theory.
+5. A missing or incompatible side condition remains unresolved/rejected; it
+   never becomes a proof through a score or a pattern name.
+6. Resource exhaustion remains distinguishable from relative exhaustion and
+   from mathematical falsity.
+7. No production source may contain external case identifiers, expected
+   classifications, or evaluator-only data.
+
+## A7 implementation order after this audit
+
+1. Generalize similarity recognition and transport without changing the
+   existing certificate contract.
+2. Generalize commutation/property closure over recursive normalized terms.
+3. Introduce explicit side-condition records at the proof-kernel boundary.
+4. Add fresh higher-degree, higher-arity, negative, missing-premise, and
+   wrong-regime tests.
+5. Run a new blind batch and only then mark A7 complete.
+
+The audit is complete. The next task is `A7.2`.
