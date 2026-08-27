@@ -797,12 +797,51 @@ std::optional<property::PropertyJudgment> find(property::PropertyKind kind,
   return find_internal(kind, subject, context, active);
 }
 
+PropertyLookupResult inspect(property::PropertyKind kind, const algebra::TermPtr& subject,
+                             const proof::ProofContext& context) {
+  if (!subject)
+    return {PropertyLookupStatus::Invalid, std::nullopt,
+            "property query requires a non-null subject"};
+
+  const auto type = algebra::infer_type(subject);
+  if (type.status == algebra::TypeStatus::Invalid)
+    return {PropertyLookupStatus::Invalid, std::nullopt,
+            type.reason.empty() ? "property subject has an invalid type" : type.reason};
+  if (type.status == algebra::TypeStatus::Unknown)
+    return {PropertyLookupStatus::Unknown, std::nullopt,
+            type.reason.empty() ? "property subject type is unresolved" : type.reason};
+  if (!type.type.is_operator())
+    return {PropertyLookupStatus::Invalid, std::nullopt,
+            "property query requires a typed operator subject"};
+
+  if (has_authoritative_refutation(kind, subject, context))
+    return {PropertyLookupStatus::Conflicted, std::nullopt,
+            "a trusted refuted premise conflicts with the requested property"};
+
+  const auto result = find(kind, subject, context);
+  if (result)
+    return {PropertyLookupStatus::Affirmed, result,
+            "an authoritative property judgment is available"};
+  return {PropertyLookupStatus::Unknown, std::nullopt,
+          "no authoritative premise or derivation is available"};
+}
+
 bool replay(const property::PropertyJudgment& judgment, const proof::ProofContext& context) {
   if (!judgment.valid() || !judgment.authoritative() ||
       judgment.status != property::PropertyStatus::Affirmed)
     return false;
   const auto replayed = find(judgment.kind, judgment.subject, context);
   return replayed.has_value() && replayed->canonical() == judgment.canonical();
+}
+
+const char* to_string(PropertyLookupStatus status) {
+  switch (status) {
+    case PropertyLookupStatus::Affirmed: return "affirmed";
+    case PropertyLookupStatus::Unknown: return "unknown";
+    case PropertyLookupStatus::Conflicted: return "conflicted";
+    case PropertyLookupStatus::Invalid: return "invalid";
+  }
+  return "unknown";
 }
 
 }  // namespace opforge::v4a::property_rules

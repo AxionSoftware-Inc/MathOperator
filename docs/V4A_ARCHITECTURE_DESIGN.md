@@ -1,6 +1,6 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A8.6 completed, A8.7 next
+**Status:** approved development baseline; A0-A8.7 completed, A8.8 next
 
 **Branch:** `development/math-core-v4-remediation`
 
@@ -143,6 +143,12 @@ certificates. It will map them into V3-compatible epistemic outcomes through a
 small adapter while preserving V3’s rejection of untrusted proof,
 non-exact counterexample, stale certificate, wrong-target, wrong-context, and
 wrong-regime evidence. The bridge is not allowed to weaken V3 firewalls.
+
+The semantic-property boundary exposes a diagnostic lookup result. A typed
+query can be `AFFIRMED`, `UNKNOWN`, `CONFLICTED`, or `INVALID`; only
+`AFFIRMED` carries a positive judgment. Missing or incompatible premises do
+not become negative theorems, trusted refutations block positive reuse, and
+ill-typed queries are rejected before property rules run.
 
 ### G. Evidence-sensitive scheduler
 
