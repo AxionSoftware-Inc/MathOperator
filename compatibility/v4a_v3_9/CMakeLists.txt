@@ -40,3 +40,13 @@ add_test(
           --output "${CMAKE_CURRENT_BINARY_DIR}/v3_9_v4_parity.tsv")
 set_tests_properties(opforge_v4a_v3_9_outcome_parity
                      PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")
+
+add_test(
+  NAME opforge_v4a_preserved_external_rerun
+  COMMAND "${CMAKE_COMMAND}" -E env sh
+          "${CMAKE_CURRENT_SOURCE_DIR}/run_preserved_v4a.sh"
+          --repository "${V4A_REPOSITORY_ROOT}"
+          --build "${V4A_REPOSITORY_ROOT}/build-v4a-a10"
+          --output "${CMAKE_CURRENT_BINARY_DIR}/preserved_external_rerun.tsv")
+set_tests_properties(opforge_v4a_preserved_external_rerun
+                     PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")

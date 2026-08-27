@@ -24,3 +24,11 @@ status for each target. The companion parity test captures the frozen
 observed classifications and replay flags, then compares them with the V4-A
 X01-X12 and hard-batch runners. A11.1 establishes the frozen baseline run;
 the classification comparison is A11.2.
+
+The `opforge_v4a_preserved_external_rerun` test independently reruns the
+preserved V4-A X01-X12, Batch 2, Batch 3, hard Batch 4, A7 fresh, and Batch 5
+executables. It verifies the recorded input digests, checks that each emitted
+case has a result and replay flag, and scans `v4a/src` and `v4a/include` for
+explicit external case/evaluator artifacts. The generated
+`preserved_external_rerun.tsv` is an A11.3 result record; expected
+classifications remain outside the production tree.

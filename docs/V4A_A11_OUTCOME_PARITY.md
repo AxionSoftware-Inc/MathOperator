@@ -36,5 +36,6 @@ comparison mode, and `case_count=27`.
 
 This is measured parity for the preserved V3.9 external suite, not proof that
 V4 solves all mathematics or that every V3.9 capability is generalized. The
-next gate reruns the preserved external batches and scans answer-blindness
-under A11.3.
+preserved rerun and answer-blindness gate is recorded in
+[`V4A_A11_PRESERVED_RERUN.md`](V4A_A11_PRESERVED_RERUN.md); the next gate is
+the post-freeze unseen blind batch under A11.4.

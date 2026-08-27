@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A11.2 completed, A11.3 next
+**Status:** approved development baseline; A0-A11.3 completed, A11.4 next
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/2.1
+**Record version:** V4-A/2.2
 
 ## 1. Decision and scope
 
@@ -23,8 +23,8 @@ must not be represented in production as case identifiers, target rules,
 answer tables, or evaluator-derived facts.
 
 This record is the architecture gate for the V4-A capability program. The
-completed A0-A9 foundation is recorded below; the next authorized work is
-bounded research proof planning in A10. No phase claims universal mathematics
+completed A0-A11.3 foundation is recorded below; the next authorized work is
+the post-freeze unseen blind batch in A11.4. No phase claims universal mathematics
 or unbounded theorem-solving capability.
 
 ## 2. Current failure boundaries
@@ -298,7 +298,9 @@ explicit proof-search terminal states and bounded usage accounting: budget-
 ended, exhausted, unknown, and invalid outcomes cannot be promoted to proof.
 A10.7 adds regression coverage that repeated unresolved state is coalesced and
 then suppressed, while changed evidence and alternative strategy reopen
-distinct work identities. A11.2 is the next compatibility milestone. See
+distinct work identities. A11.2 and A11.3 have now closed the measured parity,
+preserved-rerun, and answer-blindness gates. A11.4 is the next compatibility
+milestone. See
 [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md).
 
 ### 7.3 Scheduler coordinator
@@ -365,9 +367,10 @@ The A11.1 compatibility boundary materializes the exact frozen V3.9 tag in a
 temporary detached worktree, builds the frozen V3.9 core and external
 evaluator targets, and runs them independently of `v4a/`. A11.2 adds the
 one-way outcome comparator and matched the V3 classifications and replay flags
-against V4 for 27/27 preserved cases. A11.3 is the next batch-rerun and
-answer-blindness gate. No V4 rule may mutate or reinterpret a V3 evaluator
-result.
+against V4 for 27/27 preserved cases. A11.3 reran the preserved V4-A external
+batches, matched all five input digests, passed all six runner boundaries, and
+passed the production answer-blindness scan. A11.4 is the next post-freeze
+unseen-batch gate. No V4 rule may mutate or reinterpret a V3 evaluator result.
 
 ## 10. Phased implementation order
 
