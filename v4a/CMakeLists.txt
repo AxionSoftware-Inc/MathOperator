@@ -172,4 +172,10 @@ if(OPFORGE_V4A_BUILD_TESTS)
   add_executable(opforge_v4a_external_batch5_fresh ../external/opforge_v4a/batch5_fresh_pass.cpp)
   target_link_libraries(opforge_v4a_external_batch5_fresh PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_external_batch5_fresh COMMAND opforge_v4a_external_batch5_fresh)
+
+  add_executable(opforge_v4a_external_batch6_post_freeze
+                 ../external/opforge_v4a/batch6_post_freeze_pass.cpp)
+  target_link_libraries(opforge_v4a_external_batch6_post_freeze PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_external_batch6_post_freeze
+           COMMAND opforge_v4a_external_batch6_post_freeze)
 endif()

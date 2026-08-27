@@ -50,3 +50,19 @@ add_test(
           --output "${CMAKE_CURRENT_BINARY_DIR}/preserved_external_rerun.tsv")
 set_tests_properties(opforge_v4a_preserved_external_rerun
                      PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")
+
+set(V4A_POST_FREEZE_SUITE_EXECUTABLE
+    "${V4A_REPOSITORY_ROOT}/build-v4a-a10/opforge_v4a_external_batch6_post_freeze"
+    CACHE FILEPATH "Built V4-A post-freeze unseen batch runner")
+
+add_test(
+  NAME opforge_v4a_post_freeze_unseen_batch
+  COMMAND "${CMAKE_COMMAND}" -E env sh
+          "${CMAKE_CURRENT_SOURCE_DIR}/run_post_freeze_batch.sh"
+          --runner "${V4A_POST_FREEZE_SUITE_EXECUTABLE}"
+          --input "${V4A_REPOSITORY_ROOT}/external/opforge_v4a/batch6_post_freeze_inputs.md"
+          --digest "${V4A_REPOSITORY_ROOT}/external/opforge_v4a/batch6_post_freeze_inputs.sha256"
+          --expected "${V4A_REPOSITORY_ROOT}/external/opforge_v4a/batch6_post_freeze_expected.tsv"
+          --output "${CMAKE_CURRENT_BINARY_DIR}/post_freeze_batch.tsv")
+set_tests_properties(opforge_v4a_post_freeze_unseen_batch
+                     PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")

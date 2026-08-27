@@ -118,8 +118,8 @@ V3.9 epistemic guarantees or learning evaluator answers.
 | A11.1 | Build an explicit V3.9 compatibility adapter/harness | DONE | [`V4A_A11_COMPATIBILITY_HARNESS.md`](V4A_A11_COMPATIBILITY_HARNESS.md); frozen suite 8/8, Release and ASan/UBSan harness CTest 1/1 |
 | A11.2 | Compare V3.9 classifications and epistemic states | DONE | [`V4A_A11_OUTCOME_PARITY.md`](V4A_A11_OUTCOME_PARITY.md); 27/27 outcome and replay-flag parity, standalone CTest 1/1 |
 | A11.3 | Re-run preserved X01-X12 and prior external batches | DONE | [`V4A_A11_PRESERVED_RERUN.md`](V4A_A11_PRESERVED_RERUN.md); five input digests matched, six runners passed, answer-blind scan PASS, standalone CTest 1/1 |
-| A11.4 | Author and run at least one post-freeze unseen blind batch | IN_PROGRESS | New capability works on inputs created after implementation freeze |
-| A11.5 | Run leakage, target-preload, and evaluator-isolation scans | TODO | No case ID, expected-answer, or scorer dependency in `v4a/src` |
+| A11.4 | Author and run at least one post-freeze unseen blind batch | DONE | [`V4A_A11_POST_FREEZE_BLIND_BATCH.md`](V4A_A11_POST_FREEZE_BLIND_BATCH.md); 8 proved, 3 exact falsifications, 1 honest open; 12/12 evaluator comparison; Release and ASan/UBSan 41/41 |
+| A11.5 | Run leakage, target-preload, and evaluator-isolation scans | IN_PROGRESS | No case ID, expected-answer, or scorer dependency in `v4a/src` |
 | A11.6 | Run certificate replay, stale-context, wrong-target, and regime controls | TODO | Trust boundary fails closed |
 | A11.7 | Run deterministic, sanitizer, and resource-bound gates | TODO | Repeated runs and bounded failures are reproducible |
 | A11.8 | Publish measured capability and limitation report | TODO | Passes, misses, opens, unsupported fragments, and bounds are explicit |
@@ -135,9 +135,12 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A11.4` is the current working item. A11.3 closed with five preserved input
-digests matched, six runners passed, a production answer-blindness scan PASS,
-and standalone CTest **1/1**; its result record is in
+`A11.5` is the current working item. A11.4 closed with a post-freeze unseen
+batch: 8 proved, 3 exact falsifications, 1 honest open, 12/12 evaluator
+comparison, and Release/ASan/UBSan CTest **41/41**; its result record is in
+[`V4A_A11_POST_FREEZE_BLIND_BATCH.md`](V4A_A11_POST_FREEZE_BLIND_BATCH.md).
+A11.3 closed with five preserved input digests matched, six runners passed, a
+production answer-blindness scan PASS, and standalone CTest **1/1**; its result record is in
 [`V4A_A11_PRESERVED_RERUN.md`](V4A_A11_PRESERVED_RERUN.md). A11.2 closed with
 V3.9/V4-A outcome and epistemic-state parity for 27/27 cases; its result record is in
 [`V4A_A11_OUTCOME_PARITY.md`](V4A_A11_OUTCOME_PARITY.md). The standalone parity

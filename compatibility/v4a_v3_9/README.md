@@ -32,3 +32,8 @@ case has a result and replay flag, and scans `v4a/src` and `v4a/include` for
 explicit external case/evaluator artifacts. The generated
 `preserved_external_rerun.tsv` is an A11.3 result record; expected
 classifications remain outside the production tree.
+
+The `opforge_v4a_post_freeze_unseen_batch` test is the A11.4 gate. It runs the
+new post-freeze batch through the V4-A executable, verifies its input digest,
+and performs the evaluator-only classification comparison only after the
+engine exits. The expected table is never linked into the production library.

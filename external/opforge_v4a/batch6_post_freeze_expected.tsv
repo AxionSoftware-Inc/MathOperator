@@ -1,0 +1,14 @@
+# evaluator-only; never read by v4a/src or batch6_post_freeze_pass.cpp
+case_id	classification	note
+PF01	PROVED	commutation distributes over a three-term sum
+PF02	PROVED	commutation with an explicitly invertible sum transfers to its inverse
+PF03	PROVED	degree-six polynomial transports through a two-step similarity chain
+PF04	PROVED	adjoint-inverse law under an invertibility premise
+PF05	PROVED	commutation transfers through an invertible inverse
+PF06	PROVED	normal idempotent is self-adjoint in the Hilbert regime
+PF07	PROVED	product of pairwise commuting normal operators is normal
+PF08	PROVED	divisible nilpotent power in the Hilbert regime
+PF09	FALSIFIED	exact nonzero projection witness
+PF10	FALSIFIED	exact nilpotent witness with nonzero square
+PF11	FALSIFIED	exact dense one-sided-product witness
+PF12	OPEN_UNKNOWN	missing invertibility premise leaves inverse commutation unresolved
