@@ -69,6 +69,10 @@ if(OPFORGE_V4A_BUILD_TESTS)
   target_link_libraries(opforge_v4a_a8_range_kernel_restriction_tests PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_a8_range_kernel_restriction_tests COMMAND opforge_v4a_a8_range_kernel_restriction_tests)
 
+  add_executable(opforge_v4a_a8_composition_invalidation_tests tests/a8_composition_invalidation_tests.cpp)
+  target_link_libraries(opforge_v4a_a8_composition_invalidation_tests PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_a8_composition_invalidation_tests COMMAND opforge_v4a_a8_composition_invalidation_tests)
+
   add_executable(opforge_v4a_model_tests tests/model_tests.cpp)
   target_link_libraries(opforge_v4a_model_tests PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_model_tests COMMAND opforge_v4a_model_tests)

@@ -169,6 +169,18 @@ bool restriction_parts(const TermPtr& subject, TermPtr& value,
   return true;
 }
 
+bool has_authoritative_refutation(PropertyKind kind, const TermPtr& subject,
+                                  const ProofContext& context) {
+  for (const auto& judgment : context.property_judgments) {
+    if (judgment.kind != kind || judgment.status != PropertyStatus::Refuted ||
+        judgment.provenance != property::PropertyProvenance::Premise ||
+        !same_term(judgment.subject, subject))
+      continue;
+    if (judgment.authoritative()) return true;
+  }
+  return false;
+}
+
 bool normal_relation(const Equality& equality, TermPtr& value) {
   auto inspect = [&](const TermPtr& left, const TermPtr& right) {
     TermPtr left_outer;
@@ -348,6 +360,7 @@ std::optional<PropertyJudgment> explicit_property(PropertyKind kind,
                                                    const ProofContext& context) {
   for (const auto& judgment : context.property_judgments) {
     if (judgment.kind == kind && judgment.status == PropertyStatus::Affirmed &&
+        judgment.provenance == property::PropertyProvenance::Premise &&
         judgment.authoritative() && same_term(judgment.subject, subject))
       return judgment;
   }
@@ -370,6 +383,14 @@ std::optional<PropertyJudgment> find_internal(PropertyKind kind, const TermPtr& 
   if (!is_typed_operator(subject)) return std::nullopt;
   const auto active_key = std::to_string(static_cast<int>(kind)) + ":" + subject->canonical();
   if (!active.insert(active_key).second) return std::nullopt;
+
+  // A trusted negative premise invalidates every positive route for the same
+  // property/subject. The engine stays unresolved instead of choosing one
+  // side of contradictory evidence by insertion order.
+  if (has_authoritative_refutation(kind, subject, context)) {
+    active.erase(active_key);
+    return std::nullopt;
+  }
 
   if (const auto explicit_match = explicit_property(kind, subject, context)) {
     active.erase(active_key);
@@ -485,6 +506,76 @@ std::optional<PropertyJudgment> find_internal(PropertyKind kind, const TermPtr& 
       return finish(PropertyJudgment::derived(
           kind, subject, PropertyStatus::Affirmed, "adjoint-product-positive",
           std::move(dependencies)));
+    }
+  }
+
+  if (kind == PropertyKind::SelfAdjoint && subject->kind() == TermKind::Addition &&
+      subject->operands().size() == 2) {
+    const auto left = find_child(kind, subject->operands()[0], context, active);
+    const auto right = find_child(kind, subject->operands()[1], context, active);
+    if (left && right)
+      return finish(PropertyJudgment::derived(
+          kind, subject, PropertyStatus::Affirmed, "self-adjoint-addition-closure",
+          {left->canonical(), right->canonical()}));
+  }
+
+  if (kind == PropertyKind::Positive && subject->kind() == TermKind::Addition &&
+      subject->operands().size() == 2) {
+    if (const auto regime =
+            regime_dependency(context, proof::SideConditionKind::HilbertSpace)) {
+      const auto left = find_child(kind, subject->operands()[0], context, active);
+      const auto right = find_child(kind, subject->operands()[1], context, active);
+      if (left && right)
+        return finish(PropertyJudgment::derived(
+            kind, subject, PropertyStatus::Affirmed, "positive-addition-closure",
+            {left->canonical(), right->canonical(), *regime}));
+    }
+  }
+
+  if (kind == PropertyKind::InvariantSubspace &&
+      subject->kind() == TermKind::Composition && subject->operands().size() == 2) {
+    const auto outer = find_child(kind, subject->operands()[0], context, active);
+    const auto inner = find_child(kind, subject->operands()[1], context, active);
+    if (outer && inner && outer->related_space.has_value() &&
+        inner->related_space.has_value() &&
+        *outer->related_space == *inner->related_space)
+      return finish(PropertyJudgment::derived_on_space(
+          kind, subject, *outer->related_space, PropertyStatus::Affirmed,
+          "invariant-subspace-composition-closure",
+          {outer->canonical(), inner->canonical()}));
+  }
+
+  if (subject->kind() == TermKind::Composition && subject->operands().size() == 2) {
+    const auto outer = subject->operands()[0];
+    const auto inner = subject->operands()[1];
+    if (kind == PropertyKind::Isometric) {
+      if (const auto regime =
+              regime_dependency(context, proof::SideConditionKind::HilbertSpace)) {
+        const auto outer_judgment = find_child(kind, outer, context, active);
+        const auto inner_judgment = find_child(kind, inner, context, active);
+        if (outer_judgment && inner_judgment)
+          return finish(PropertyJudgment::derived(
+              kind, subject, PropertyStatus::Affirmed,
+              "hilbert-isometric-composition-closure",
+              {outer_judgment->canonical(), inner_judgment->canonical(), *regime}));
+      }
+    }
+    if (kind == PropertyKind::Unitary || kind == PropertyKind::Injective ||
+        kind == PropertyKind::Surjective || kind == PropertyKind::Invertible) {
+      const auto outer_judgment = find_child(kind, outer, context, active);
+      const auto inner_judgment = find_child(kind, inner, context, active);
+      if (outer_judgment && inner_judgment) {
+        const char* rule = kind == PropertyKind::Unitary
+                               ? "unitary-composition-closure"
+                               : kind == PropertyKind::Injective
+                                     ? "injective-composition-closure"
+                                     : kind == PropertyKind::Surjective
+                                           ? "surjective-composition-closure"
+                                           : "invertible-composition-closure";
+        return finish(PropertyJudgment::derived(
+            kind, subject, PropertyStatus::Affirmed, rule,
+            {outer_judgment->canonical(), inner_judgment->canonical()}));
+      }
     }
   }
 
