@@ -93,16 +93,41 @@ struct FrontierMeeting {
   std::string canonical() const;
 };
 
-enum class BidirectionalStatus { Found, BudgetEnded, Unresolved, Invalid };
+enum class BidirectionalStatus {
+  Found,
+  Exhausted,
+  BudgetEnded,
+  Unknown,
+  Invalid,
+  Unresolved = Unknown
+};
 
 struct BidirectionalSearchResult {
-  BidirectionalStatus status{BidirectionalStatus::Unresolved};
+  BidirectionalStatus status{BidirectionalStatus::Unknown};
   std::optional<proof::ProofCertificate> certificate;
   std::optional<FrontierMeeting> meeting;
+  SearchBudget budget;
   SearchUsage usage;
   std::string reason;
 
   bool found() const { return status == BidirectionalStatus::Found && certificate.has_value(); }
+  bool exhausted() const { return status == BidirectionalStatus::Exhausted; }
+  bool budget_ended() const { return status == BidirectionalStatus::BudgetEnded; }
+  bool unknown() const { return status == BidirectionalStatus::Unknown; }
+  bool accounting_valid() const {
+    if (status == BidirectionalStatus::Invalid || !budget.valid() || !usage.within(budget))
+      return false;
+    if (status == BidirectionalStatus::Found) return certificate.has_value();
+    return !certificate.has_value();
+  }
+  std::size_t remaining_steps() const {
+    return usage.steps >= budget.max_steps ? 0 : budget.max_steps - usage.steps;
+  }
+  std::size_t remaining_frontier_nodes() const {
+    return usage.frontier_nodes >= budget.max_frontier_nodes
+               ? 0
+               : budget.max_frontier_nodes - usage.frontier_nodes;
+  }
 };
 
 // Execute the bounded bidirectional proof strategy over typed equality facts.

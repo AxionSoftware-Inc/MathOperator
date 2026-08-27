@@ -327,6 +327,7 @@ std::string FrontierMeeting::canonical() const {
 
 BidirectionalSearchResult bidirectional_prove(const BoundedSearchState& state) {
   BidirectionalSearchResult result;
+  result.budget = state.budget;
   result.usage = state.usage;
   std::string invalid_reason;
   if (!state.valid(&invalid_reason)) {
@@ -366,7 +367,7 @@ BidirectionalSearchResult bidirectional_prove(const BoundedSearchState& state) {
       result.reason = "typed root frontier meeting replayed by proof kernel";
       return result;
     }
-    result.status = BidirectionalStatus::Unresolved;
+    result.status = BidirectionalStatus::Unknown;
     result.reason = "frontier meeting did not yield a replayable proof certificate";
     return result;
   }
@@ -437,7 +438,7 @@ BidirectionalSearchResult bidirectional_prove(const BoundedSearchState& state) {
         result.certificate = proof_result.certificate;
         result.reason = "typed forward/backward frontier meeting replayed by proof kernel";
       } else {
-        result.status = BidirectionalStatus::Unresolved;
+        result.status = BidirectionalStatus::Unknown;
         result.reason = "typed frontier met, but proof kernel did not replay a certificate";
       }
       return result;
@@ -445,7 +446,7 @@ BidirectionalSearchResult bidirectional_prove(const BoundedSearchState& state) {
     expand_forward = !expand_forward;
   }
 
-  result.status = BidirectionalStatus::Unresolved;
+  result.status = BidirectionalStatus::Exhausted;
   result.reason = "typed frontier search exhausted without a meeting";
   return result;
 }
@@ -461,8 +462,9 @@ const char* to_string(FrontierDirection direction) {
 const char* to_string(BidirectionalStatus status) {
   switch (status) {
     case BidirectionalStatus::Found: return "found";
+    case BidirectionalStatus::Exhausted: return "exhausted";
     case BidirectionalStatus::BudgetEnded: return "budget-ended";
-    case BidirectionalStatus::Unresolved: return "unresolved";
+    case BidirectionalStatus::Unknown: return "unknown";
     case BidirectionalStatus::Invalid: return "invalid";
   }
   return "unknown";

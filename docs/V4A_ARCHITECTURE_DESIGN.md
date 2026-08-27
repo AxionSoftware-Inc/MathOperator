@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A10.5 completed, A10.6 next
+**Status:** approved development baseline; A0-A10.6 completed, A10.7 next
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/1.7
+**Record version:** V4-A/1.8
 
 ## 1. Decision and scope
 
@@ -293,8 +293,10 @@ unrelated cached obligations remain suppressed. Scheduler coalescing remains
 A10.5 integrates the cache with the scheduler through an in-memory
 coordinator: identical in-flight dependency-aware work is coalesced, while
 completed identical work is suppressed. Dependency invalidation clears the
-matching scheduler identity and leaves unrelated groups suppressed. Budget and
-unknown-state accounting remain A10.6. See
+matching scheduler identity and leaves unrelated groups suppressed. A10.6 adds
+explicit proof-search terminal states and bounded usage accounting: budget-
+ended, exhausted, unknown, and invalid outcomes cannot be promoted to proof.
+Repeated-state and alternative-strategy regression coverage remains A10.7. See
 [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md).
 
 ### 7.3 Scheduler coordinator
@@ -316,6 +318,16 @@ dependencies, duplicate IDs, and empty identity fields fail closed. This is a
 local invalidation primitive below the scheduler; it does not make scheduler
 admission global or infer mathematical truth. See
 [`V4A_A10_CACHE_INVALIDATION.md`](V4A_A10_CACHE_INVALIDATION.md).
+
+### 7.4 Search terminal-state accounting
+
+The A10.6 bidirectional result carries its declared budget and updated usage.
+`Found` requires a replayable certificate; `Exhausted` means the finite typed
+frontier was fully drained; `BudgetEnded` means a declared bound stopped the
+run; `Unknown` means a candidate was not replayable; and `Invalid` means the
+input contract failed. Accounting rejects out-of-budget usage and mismatched
+certificate presence. See
+[`V4A_A10_SEARCH_ACCOUNTING.md`](V4A_A10_SEARCH_ACCOUNTING.md).
 
 ## 8. Trust boundaries and epistemic invariants
 

@@ -37,8 +37,9 @@ The search does not synthesize truth from a graph meeting. Once a compatible
 meeting is found, it calls the ordinary proof kernel with the original target
 and complete context. `Found` requires both a `ProofCertificate` and a
 successful `proof::replay` against that context. A meeting without such a
-certificate remains `Unresolved`. Invalid state or a non-bidirectional
-strategy is rejected as `Invalid`.
+certificate remains `Unknown` (the legacy `Unresolved` enum spelling aliases
+this state). Invalid state or a non-bidirectional strategy is rejected as
+`Invalid`.
 
 This keeps the frontier planner below the proof trust boundary and prevents
 typed reachability alone from being promoted to mathematical truth. The

@@ -90,8 +90,8 @@ void test_wrong_type_fact_is_not_a_frontier_edge() {
 
   const auto result = bidirectional_prove(
       state_for({a, Term::symbol("C-A10.2-typed", h_op), "missing"}, context));
-  require(result.status == BidirectionalStatus::Unresolved,
-          "unrelated typed component was treated as a proof route");
+  require(result.status == BidirectionalStatus::Exhausted && result.exhausted(),
+          "unrelated typed component was not reported as exhausted");
   require(!result.certificate.has_value(), "unresolved typed search emitted a certificate");
 }
 

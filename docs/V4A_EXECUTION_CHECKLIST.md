@@ -105,8 +105,8 @@ list of direct rules.
 | A10.3 | Implement reusable lemma synthesis and derivation DAGs | DONE | [`V4A_A10_LEMMA_DAG.md`](V4A_A10_LEMMA_DAG.md); shared replayable intermediates are generated once and consumed by multiple targets; full Release CTest 36/36 and sanitizer 1/1 |
 | A10.4 | Add dependency-aware cache keys and invalidation | DONE | [`V4A_A10_CACHE_INVALIDATION.md`](V4A_A10_CACHE_INVALIDATION.md); only obligations using changed dependencies reopen; full Release CTest 37/37 and sanitizer 1/1 |
 | A10.5 | Integrate scheduler suppression/coalescing | DONE | [`V4A_A10_SCHEDULER_COORDINATOR.md`](V4A_A10_SCHEDULER_COORDINATOR.md); in-flight duplicates coalesce and completed identical work suppresses; full Release CTest 38/38 and sanitizer 1/1 |
-| A10.6 | Add budget, exhaustion, and unknown-state accounting | IN_PROGRESS | `BUDGET_ENDED` is not reported as `EXHAUSTED` or `PROVED` |
-| A10.7 | Add repeated-state, changed-evidence, and alternative-strategy tests | TODO | Scheduler changes behavior only when evidence or strategy changes |
+| A10.6 | Add budget, exhaustion, and unknown-state accounting | DONE | [`V4A_A10_SEARCH_ACCOUNTING.md`](V4A_A10_SEARCH_ACCOUNTING.md); full Release CTest 39/39 and sanitizer 1/1 |
+| A10.7 | Add repeated-state, changed-evidence, and alternative-strategy tests | IN_PROGRESS | Scheduler changes behavior only when evidence or strategy changes |
 
 ## A11 — Compatibility and blind release gate
 
@@ -135,9 +135,12 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A10.6` is the current working item. A10.5 closed with scheduler/cache
-coalescing integration; its result record is in
-[`V4A_A10_SCHEDULER_COORDINATOR.md`](V4A_A10_SCHEDULER_COORDINATOR.md). The
+`A10.7` is the current working item. A10.6 closed with explicit search
+terminal states and bounded usage accounting; its result record is in
+[`V4A_A10_SEARCH_ACCOUNTING.md`](V4A_A10_SEARCH_ACCOUNTING.md). The full
+Release CTest is **39/39** and the isolated ASan/UBSan test is **1/1**.
+A10.5 closed with scheduler/cache coalescing integration; its result record is
+in [`V4A_A10_SCHEDULER_COORDINATOR.md`](V4A_A10_SCHEDULER_COORDINATOR.md). The
 full Release CTest is **38/38** and the isolated ASan/UBSan test is **1/1**.
 A10.4 closed with dependency-aware cache
 keys and selective invalidation; its result record is in
