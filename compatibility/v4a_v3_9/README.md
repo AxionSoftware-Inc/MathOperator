@@ -1,0 +1,24 @@
+# V4-A V3.9 compatibility boundary
+
+This directory is the A11.1 compatibility harness. It does not copy V3.9
+source into the V4 production tree and does not link `v4a/` into the frozen
+baseline. Instead, the harness creates a temporary detached git worktree at
+the exact `math-core-v3.9.0-hardened` commit, builds the frozen V3.9 targets,
+runs them, and removes the temporary worktree.
+
+The durable suite manifest is `suite_manifest.tsv`. It contains target names
+and the frozen reference identity, but no V4 production reasoning data. The
+two external evaluator targets are part of the frozen V3.9 boundary; their
+evaluator-only expected data remains inside the temporary frozen worktree and
+is never read by `v4a/src`.
+
+Configure and run the boundary from the repository root:
+
+```sh
+cmake -S compatibility/v4a_v3_9 -B build-v4a-v3-9-compat
+ctest --test-dir build-v4a-v3-9-compat --output-on-failure
+```
+
+The generated `v3_9_results.tsv` records the reference, commit, and PASS/FAIL
+status for each target. A11.1 establishes the frozen baseline run; comparison
+with V4 classifications is A11.2.

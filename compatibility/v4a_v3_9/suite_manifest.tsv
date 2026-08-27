@@ -1,0 +1,11 @@
+suite_id	v3.9-frozen-compatibility
+reference	math-core-v3.9.0-hardened
+commit	4a737709000afa279ed582726ab928a19599c5df
+target	opforge_v3_9_operator_algebra_tests
+target	opforge_v3_9_normalization_tests
+target	opforge_v3_9_proof_tests
+target	opforge_v3_9_model_tests
+target	opforge_v3_9_verification_tests
+target	opforge_v3_9_scheduler_tests
+target	opforge_v3_9_x01_x12_evaluator
+target	opforge_v3_9_hard_batch_evaluator

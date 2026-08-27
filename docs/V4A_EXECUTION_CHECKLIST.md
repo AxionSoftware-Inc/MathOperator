@@ -115,8 +115,8 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 | ID | Task | Status | Required result |
 | --- | --- | --- | --- |
-| A11.1 | Build an explicit V3.9 compatibility adapter/harness | IN_PROGRESS | Frozen V3.9 cases run outcome-for-outcome through a separate boundary |
-| A11.2 | Compare V3.9 classifications and epistemic states | TODO | No unexplained regression or stronger-status promotion |
+| A11.1 | Build an explicit V3.9 compatibility adapter/harness | DONE | [`V4A_A11_COMPATIBILITY_HARNESS.md`](V4A_A11_COMPATIBILITY_HARNESS.md); frozen suite 8/8, Release and ASan/UBSan harness CTest 1/1 |
+| A11.2 | Compare V3.9 classifications and epistemic states | IN_PROGRESS | No unexplained regression or stronger-status promotion |
 | A11.3 | Re-run preserved X01-X12 and prior external batches | TODO | Results remain replay-valid and production remains answer-blind |
 | A11.4 | Author and run at least one post-freeze unseen blind batch | TODO | New capability works on inputs created after implementation freeze |
 | A11.5 | Run leakage, target-preload, and evaluator-isolation scans | TODO | No case ID, expected-answer, or scorer dependency in `v4a/src` |
@@ -135,7 +135,11 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A11.1` is the current working item. A10.7 closed with repeated-state,
+`A11.2` is the current working item. A11.1 closed with a separate frozen V3.9
+compatibility harness; its result record is in
+[`V4A_A11_COMPATIBILITY_HARNESS.md`](V4A_A11_COMPATIBILITY_HARNESS.md). The
+frozen Release and ASan/UBSan harness suites each passed **8/8**. A10.7 closed
+with repeated-state,
 changed-evidence, and alternative-strategy scheduler coverage; its result
 record is in
 [`V4A_A10_SCHEDULER_VARIANTS.md`](V4A_A10_SCHEDULER_VARIANTS.md). The full

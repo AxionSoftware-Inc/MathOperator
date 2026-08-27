@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A10.7 completed, A11.1 next
+**Status:** approved development baseline; A0-A11.1 completed, A11.2 next
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/1.9
+**Record version:** V4-A/2.0
 
 ## 1. Decision and scope
 
@@ -298,7 +298,7 @@ explicit proof-search terminal states and bounded usage accounting: budget-
 ended, exhausted, unknown, and invalid outcomes cannot be promoted to proof.
 A10.7 adds regression coverage that repeated unresolved state is coalesced and
 then suppressed, while changed evidence and alternative strategy reopen
-distinct work identities. A11.1 is the next compatibility milestone. See
+distinct work identities. A11.2 is the next compatibility milestone. See
 [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md).
 
 ### 7.3 Scheduler coordinator
@@ -361,9 +361,11 @@ the root `CMakeLists.txt` and existing `src/`, `include/`, and `evaluation/`
 paths are not changed. This prevents V4 files from altering the V3 provenance
 path set or default V3 test graph.
 
-Compatibility will be introduced later through an explicit adapter with
-one-way conversion and tests that compare V3 behavior before and after the
-adapter. No V4 rule may mutate or reinterpret a V3 evaluator result.
+The A11.1 compatibility boundary now materializes the exact frozen V3.9 tag in
+a temporary detached worktree, builds the frozen V3.9 core and external
+evaluator targets, and runs them independently of `v4a/`. A11.2 will add the
+one-way outcome adapter and compare V3 classifications and epistemic states
+against V4. No V4 rule may mutate or reinterpret a V3 evaluator result.
 
 ## 10. Phased implementation order
 
