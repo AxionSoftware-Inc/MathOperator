@@ -287,6 +287,122 @@ bool replay_finite_field(const FiniteFieldEvaluationTrace& trace,
                          const FiniteFieldModel& model,
                          std::string* reason = nullptr);
 
+// Exact Gaussian-rational complex backend. Complex values are represented as
+// rational real/imaginary pairs; no floating-point promotion is involved.
+class ComplexRational {
+ public:
+  ComplexRational(Rational real = Rational(), Rational imaginary = Rational());
+
+  const Rational& real() const { return real_; }
+  const Rational& imaginary() const { return imaginary_; }
+  bool is_zero() const { return real_.is_zero() && imaginary_.is_zero(); }
+  std::string canonical() const;
+
+  ComplexRational operator+(const ComplexRational& other) const;
+  ComplexRational operator-(const ComplexRational& other) const;
+  ComplexRational operator*(const ComplexRational& other) const;
+  ComplexRational operator-() const;
+  ComplexRational conjugate() const;
+  std::optional<ComplexRational> inverse() const;
+  bool operator==(const ComplexRational& other) const;
+  bool operator!=(const ComplexRational& other) const { return !(*this == other); }
+
+ private:
+  Rational real_;
+  Rational imaginary_;
+};
+
+class ComplexMatrix {
+ public:
+  ComplexMatrix() = default;
+  static ComplexMatrix zero(std::size_t rows, std::size_t columns);
+  static ComplexMatrix identity(std::size_t dimension);
+
+  std::size_t rows() const { return rows_; }
+  std::size_t columns() const { return columns_; }
+  ComplexRational at(std::size_t row, std::size_t column) const;
+  void set(std::size_t row, std::size_t column, Rational real,
+           Rational imaginary = Rational());
+
+  std::optional<ComplexMatrix> add(const ComplexMatrix& other) const;
+  std::optional<ComplexMatrix> subtract(const ComplexMatrix& other) const;
+  std::optional<ComplexMatrix> multiply(const ComplexMatrix& other) const;
+  ComplexMatrix scale(const ComplexRational& scalar) const;
+  ComplexMatrix adjoint() const;
+  std::optional<ComplexMatrix> inverse() const;
+  std::string canonical() const;
+  bool operator==(const ComplexMatrix& other) const;
+  bool operator!=(const ComplexMatrix& other) const { return !(*this == other); }
+
+ private:
+  ComplexMatrix(std::size_t rows, std::size_t columns);
+
+  std::size_t rows_{0};
+  std::size_t columns_{0};
+  std::vector<ComplexRational> values_;
+};
+
+struct ComplexModelAssignment {
+  std::map<std::string, ComplexMatrix> operators;
+
+  std::string canonical() const;
+};
+
+struct ComplexAssignmentResult {
+  bool valid{false};
+  ComplexModelAssignment assignment;
+  std::string reason;
+};
+
+ComplexAssignmentResult assign_complex(
+    const ModelDeclaration& declaration,
+    std::map<std::string, ComplexMatrix> operators);
+bool validate_complex(const ModelDeclaration& declaration,
+                      const ComplexModelAssignment& assignment,
+                      std::string* reason = nullptr);
+
+struct ComplexModel {
+  ModelDeclaration declaration;
+  ComplexModelAssignment assignment;
+
+  std::string canonical() const;
+};
+
+struct ComplexValue {
+  bool scalar{false};
+  ComplexRational scalar_value;
+  ComplexMatrix matrix_value;
+
+  static ComplexValue scalar_value_of(const ComplexRational& value);
+  static ComplexValue matrix_value_of(const ComplexMatrix& value);
+  std::string canonical() const;
+};
+
+struct ComplexEvaluationResult {
+  bool valid{false};
+  ComplexValue value;
+  std::string reason;
+
+  std::string canonical() const;
+};
+
+ComplexEvaluationResult evaluate_complex(const algebra::TermPtr& term,
+                                         const ComplexModel& model);
+
+struct ComplexEvaluationTrace {
+  std::string term_digest;
+  std::string model_digest;
+  ComplexEvaluationResult result;
+
+  std::string canonical() const;
+};
+
+ComplexEvaluationTrace evaluate_complex_trace(const algebra::TermPtr& term,
+                                              const ComplexModel& model);
+bool replay_complex(const ComplexEvaluationTrace& trace,
+                    const algebra::TermPtr& term, const ComplexModel& model,
+                    std::string* reason = nullptr);
+
 struct ExactCounterexampleCertificate {
   proof::Equality target;
   std::vector<proof::Equality> premises;

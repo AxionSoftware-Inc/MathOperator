@@ -1074,6 +1074,420 @@ bool replay_finite_field(const FiniteFieldEvaluationTrace& trace, const TermPtr&
   return true;
 }
 
+ComplexRational::ComplexRational(Rational real, Rational imaginary)
+    : real_(std::move(real)), imaginary_(std::move(imaginary)) {}
+
+std::string ComplexRational::canonical() const {
+  return "(" + real_.canonical() + "," + imaginary_.canonical() + ")";
+}
+
+ComplexRational ComplexRational::operator+(const ComplexRational& other) const {
+  return {real_ + other.real_, imaginary_ + other.imaginary_};
+}
+
+ComplexRational ComplexRational::operator-(const ComplexRational& other) const {
+  return {real_ - other.real_, imaginary_ - other.imaginary_};
+}
+
+ComplexRational ComplexRational::operator*(const ComplexRational& other) const {
+  return {real_ * other.real_ - imaginary_ * other.imaginary_,
+          real_ * other.imaginary_ + imaginary_ * other.real_};
+}
+
+ComplexRational ComplexRational::operator-() const {
+  return {-real_, -imaginary_};
+}
+
+ComplexRational ComplexRational::conjugate() const {
+  return {real_, -imaginary_};
+}
+
+std::optional<ComplexRational> ComplexRational::inverse() const {
+  const auto norm = real_ * real_ + imaginary_ * imaginary_;
+  if (norm.is_zero()) return std::nullopt;
+  return ComplexRational(real_ / norm, (-imaginary_) / norm);
+}
+
+bool ComplexRational::operator==(const ComplexRational& other) const {
+  return real_ == other.real_ && imaginary_ == other.imaginary_;
+}
+
+ComplexMatrix::ComplexMatrix(std::size_t rows, std::size_t columns)
+    : rows_(rows), columns_(columns), values_(rows * columns) {}
+
+ComplexMatrix ComplexMatrix::zero(std::size_t rows, std::size_t columns) {
+  return ComplexMatrix(rows, columns);
+}
+
+ComplexMatrix ComplexMatrix::identity(std::size_t dimension) {
+  ComplexMatrix result = zero(dimension, dimension);
+  for (std::size_t index = 0; index < dimension; ++index)
+    result.values_[index * dimension + index] = ComplexRational(Rational(1));
+  return result;
+}
+
+ComplexRational ComplexMatrix::at(std::size_t row, std::size_t column) const {
+  return values_[row * columns_ + column];
+}
+
+void ComplexMatrix::set(std::size_t row, std::size_t column, Rational real,
+                        Rational imaginary) {
+  values_[row * columns_ + column] =
+      ComplexRational(std::move(real), std::move(imaginary));
+}
+
+std::optional<ComplexMatrix> ComplexMatrix::add(const ComplexMatrix& other) const {
+  if (rows_ != other.rows_ || columns_ != other.columns_) return std::nullopt;
+  ComplexMatrix result = zero(rows_, columns_);
+  for (std::size_t index = 0; index < values_.size(); ++index)
+    result.values_[index] = values_[index] + other.values_[index];
+  return result;
+}
+
+std::optional<ComplexMatrix> ComplexMatrix::subtract(const ComplexMatrix& other) const {
+  if (rows_ != other.rows_ || columns_ != other.columns_) return std::nullopt;
+  ComplexMatrix result = zero(rows_, columns_);
+  for (std::size_t index = 0; index < values_.size(); ++index)
+    result.values_[index] = values_[index] - other.values_[index];
+  return result;
+}
+
+std::optional<ComplexMatrix> ComplexMatrix::multiply(const ComplexMatrix& other) const {
+  if (columns_ != other.rows_) return std::nullopt;
+  ComplexMatrix result = zero(rows_, other.columns_);
+  for (std::size_t row = 0; row < rows_; ++row) {
+    for (std::size_t column = 0; column < other.columns_; ++column) {
+      ComplexRational value;
+      for (std::size_t index = 0; index < columns_; ++index)
+        value = value + values_[row * columns_ + index] *
+                            other.values_[index * other.columns_ + column];
+      result.values_[row * result.columns_ + column] = std::move(value);
+    }
+  }
+  return result;
+}
+
+ComplexMatrix ComplexMatrix::scale(const ComplexRational& scalar) const {
+  ComplexMatrix result = zero(rows_, columns_);
+  for (std::size_t index = 0; index < values_.size(); ++index)
+    result.values_[index] = scalar * values_[index];
+  return result;
+}
+
+ComplexMatrix ComplexMatrix::adjoint() const {
+  ComplexMatrix result = zero(columns_, rows_);
+  for (std::size_t row = 0; row < rows_; ++row)
+    for (std::size_t column = 0; column < columns_; ++column)
+      result.values_[column * result.columns_ + row] = values_[row * columns_ + column].conjugate();
+  return result;
+}
+
+std::optional<ComplexMatrix> ComplexMatrix::inverse() const {
+  if (rows_ != columns_) return std::nullopt;
+  const auto dimension = rows_;
+  ComplexMatrix augmented = zero(dimension, dimension * 2);
+  for (std::size_t row = 0; row < dimension; ++row) {
+    for (std::size_t column = 0; column < dimension; ++column) {
+      augmented.values_[row * augmented.columns_ + column] = values_[row * columns_ + column];
+      augmented.values_[row * augmented.columns_ + dimension + column] =
+          row == column ? ComplexRational(Rational(1)) : ComplexRational();
+    }
+  }
+  for (std::size_t pivot = 0; pivot < dimension; ++pivot) {
+    std::size_t pivot_row = pivot;
+    while (pivot_row < dimension &&
+           augmented.values_[pivot_row * augmented.columns_ + pivot].is_zero())
+      ++pivot_row;
+    if (pivot_row == dimension) return std::nullopt;
+    if (pivot_row != pivot) {
+      for (std::size_t column = 0; column < augmented.columns_; ++column)
+        std::swap(augmented.values_[pivot * augmented.columns_ + column],
+                  augmented.values_[pivot_row * augmented.columns_ + column]);
+    }
+    const auto reciprocal = augmented.values_[pivot * augmented.columns_ + pivot].inverse();
+    if (!reciprocal) return std::nullopt;
+    for (std::size_t column = 0; column < augmented.columns_; ++column)
+      augmented.values_[pivot * augmented.columns_ + column] =
+          augmented.values_[pivot * augmented.columns_ + column] * *reciprocal;
+    for (std::size_t row = 0; row < dimension; ++row) {
+      if (row == pivot) continue;
+      const auto factor = augmented.values_[row * augmented.columns_ + pivot];
+      if (factor.is_zero()) continue;
+      for (std::size_t column = 0; column < augmented.columns_; ++column) {
+        const auto offset = row * augmented.columns_ + column;
+        augmented.values_[offset] = augmented.values_[offset] -
+                                     factor * augmented.values_[pivot * augmented.columns_ + column];
+      }
+    }
+  }
+  ComplexMatrix result = zero(dimension, dimension);
+  for (std::size_t row = 0; row < dimension; ++row)
+    for (std::size_t column = 0; column < dimension; ++column)
+      result.values_[row * dimension + column] =
+          augmented.values_[row * augmented.columns_ + dimension + column];
+  return result;
+}
+
+std::string ComplexMatrix::canonical() const {
+  std::string result = "C:" + std::to_string(rows_) + "x" + std::to_string(columns_) + "[";
+  for (const auto& value : values_) result += value.canonical() + ";";
+  return result + "]";
+}
+
+bool ComplexMatrix::operator==(const ComplexMatrix& other) const {
+  return rows_ == other.rows_ && columns_ == other.columns_ && values_ == other.values_;
+}
+
+std::string ComplexModelAssignment::canonical() const {
+  std::string result = "complex-assignment(operators=";
+  for (const auto& [symbol, matrix] : operators)
+    result += symbol + ":" + matrix.canonical() + ";";
+  return result + ")";
+}
+
+bool validate_complex(const ModelDeclaration& declaration,
+                      const ComplexModelAssignment& assignment,
+                      std::string* reason) {
+  if (assignment.operators.size() != declaration.operator_types.size()) {
+    if (reason) *reason = "complex assignment is not complete for its declaration";
+    return false;
+  }
+  for (const auto& [symbol, type] : declaration.operator_types) {
+    if (!type.is_operator() || type.scalar_field() != "C") {
+      if (reason) *reason = "complex declaration contains a non-C operator type";
+      return false;
+    }
+    const auto found = assignment.operators.find(symbol);
+    const auto rows = declaration.dimension(type.codomain());
+    const auto columns = declaration.dimension(type.domain());
+    if (found == assignment.operators.end() || !rows || !columns ||
+        found->second.rows() != *rows || found->second.columns() != *columns) {
+      if (reason) *reason = "complex matrix assignment shape is invalid";
+      return false;
+    }
+  }
+  for (const auto& [symbol, matrix] : assignment.operators) {
+    (void)matrix;
+    if (declaration.operator_types.find(symbol) == declaration.operator_types.end()) {
+      if (reason) *reason = "complex assignment contains an undeclared symbol";
+      return false;
+    }
+  }
+  if (reason) reason->clear();
+  return true;
+}
+
+ComplexAssignmentResult assign_complex(
+    const ModelDeclaration& declaration,
+    std::map<std::string, ComplexMatrix> operators) {
+  ComplexAssignmentResult result;
+  result.assignment.operators = std::move(operators);
+  result.valid = validate_complex(declaration, result.assignment, &result.reason);
+  return result;
+}
+
+std::string ComplexModel::canonical() const {
+  return "complex-model(" + declaration.canonical() + "," + assignment.canonical() + ")";
+}
+
+ComplexValue ComplexValue::scalar_value_of(const ComplexRational& value) {
+  ComplexValue result;
+  result.scalar = true;
+  result.scalar_value = value;
+  return result;
+}
+
+ComplexValue ComplexValue::matrix_value_of(const ComplexMatrix& value) {
+  ComplexValue result;
+  result.scalar = false;
+  result.matrix_value = value;
+  return result;
+}
+
+std::string ComplexValue::canonical() const {
+  return scalar ? "scalar(" + scalar_value.canonical() + ")"
+                : "matrix(" + matrix_value.canonical() + ")";
+}
+
+std::string ComplexEvaluationResult::canonical() const {
+  return "complex-evaluation(valid=" + std::string(valid ? "true" : "false") +
+         ";value=" + value.canonical() + ";reason=" + reason + ")";
+}
+
+namespace {
+
+ComplexEvaluationResult complex_invalid(std::string reason) {
+  return {false, {}, std::move(reason)};
+}
+
+ComplexEvaluationResult complex_valid(ComplexValue value) {
+  return {true, std::move(value), {}};
+}
+
+ComplexEvaluationResult evaluate_complex_internal(const TermPtr& term,
+                                                  const ComplexModel& model) {
+  if (!term) return complex_invalid("null term");
+  const auto type = algebra::infer_type(term);
+  if (type.status != algebra::TypeStatus::Valid)
+    return complex_invalid("term type is unresolved or invalid");
+  if ((type.type.is_scalar() || type.type.is_operator()) &&
+      type.type.scalar_field() != "C")
+    return complex_invalid("term scalar field is not C");
+
+  switch (term->kind()) {
+    case TermKind::ScalarLiteral: {
+      const auto parsed = parse_rational(term->name());
+      if (!parsed) return complex_invalid("scalar literal is not an exact rational");
+      return complex_valid(ComplexValue::scalar_value_of(
+          ComplexRational(*parsed)));
+    }
+    case TermKind::Symbol: {
+      if (!type.type.is_operator())
+        return complex_invalid("complex scalar symbol assignments are unsupported");
+      const auto found = model.assignment.operators.find(term->name());
+      if (found == model.assignment.operators.end())
+        return complex_invalid("complex operator assignment is missing");
+      return complex_valid(ComplexValue::matrix_value_of(found->second));
+    }
+    case TermKind::Zero: {
+      if (type.type.is_scalar())
+        return complex_valid(ComplexValue::scalar_value_of(ComplexRational()));
+      if (!type.type.is_operator()) return complex_invalid("zero type is not evaluable");
+      const auto rows = model.declaration.dimension(type.type.codomain());
+      const auto columns = model.declaration.dimension(type.type.domain());
+      if (!rows || !columns) return complex_invalid("space dimension is missing");
+      return complex_valid(ComplexValue::matrix_value_of(
+          ComplexMatrix::zero(*rows, *columns)));
+    }
+    case TermKind::Identity: {
+      if (!type.type.is_operator() || type.type.domain() != type.type.codomain())
+        return complex_invalid("identity requires a typed endomorphism");
+      const auto dimension = model.declaration.dimension(type.type.domain());
+      if (!dimension) return complex_invalid("identity dimension is missing");
+      return complex_valid(ComplexValue::matrix_value_of(
+          ComplexMatrix::identity(*dimension)));
+    }
+    case TermKind::Addition: {
+      if (term->operands().size() != 2) return complex_invalid("addition arity is invalid");
+      const auto left = evaluate_complex_internal(term->operands()[0], model);
+      const auto right = evaluate_complex_internal(term->operands()[1], model);
+      if (!left.valid || !right.valid) return complex_invalid("addition evaluation failed");
+      if (left.value.scalar && right.value.scalar)
+        return complex_valid(ComplexValue::scalar_value_of(
+            left.value.scalar_value + right.value.scalar_value));
+      if (left.value.scalar || right.value.scalar)
+        return complex_invalid("addition mixes scalar and matrix values");
+      const auto sum = left.value.matrix_value.add(right.value.matrix_value);
+      return sum ? complex_valid(ComplexValue::matrix_value_of(*sum))
+                 : complex_invalid("complex matrix addition dimensions do not match");
+    }
+    case TermKind::ScalarMultiplication: {
+      if (term->operands().size() != 2)
+        return complex_invalid("scalar multiplication arity is invalid");
+      const auto scalar = evaluate_complex_internal(term->operands()[0], model);
+      const auto value = evaluate_complex_internal(term->operands()[1], model);
+      if (!scalar.valid || !value.valid || !scalar.value.scalar)
+        return complex_invalid("complex scalar multiplication is not evaluable");
+      if (value.value.scalar)
+        return complex_valid(ComplexValue::scalar_value_of(
+            scalar.value.scalar_value * value.value.scalar_value));
+      return complex_valid(ComplexValue::matrix_value_of(
+          value.value.matrix_value.scale(scalar.value.scalar_value)));
+    }
+    case TermKind::Composition: {
+      if (term->operands().size() != 2)
+        return complex_invalid("composition arity is invalid");
+      const auto outer = evaluate_complex_internal(term->operands()[0], model);
+      const auto inner = evaluate_complex_internal(term->operands()[1], model);
+      if (!outer.valid || !inner.valid || outer.value.scalar || inner.value.scalar)
+        return complex_invalid("complex composition requires matrix values");
+      const auto product = outer.value.matrix_value.multiply(inner.value.matrix_value);
+      return product ? complex_valid(ComplexValue::matrix_value_of(*product))
+                     : complex_invalid("complex matrix composition dimensions do not match");
+    }
+    case TermKind::Adjoint: {
+      if (term->operands().size() != 1) return complex_invalid("adjoint arity is invalid");
+      const auto value = evaluate_complex_internal(term->operands()[0], model);
+      if (!value.valid || value.value.scalar)
+        return complex_invalid("complex adjoint requires a matrix value");
+      return complex_valid(ComplexValue::matrix_value_of(value.value.matrix_value.adjoint()));
+    }
+    case TermKind::InverseCandidate: {
+      if (term->operands().size() != 1) return complex_invalid("inverse arity is invalid");
+      const auto value = evaluate_complex_internal(term->operands()[0], model);
+      if (!value.valid || value.value.scalar)
+        return complex_invalid("complex inverse requires a matrix value");
+      const auto inverse = value.value.matrix_value.inverse();
+      return inverse ? complex_valid(ComplexValue::matrix_value_of(*inverse))
+                     : complex_invalid("complex matrix is not invertible");
+    }
+    case TermKind::Commutator: {
+      if (term->operands().size() != 2)
+        return complex_invalid("commutator arity is invalid");
+      const auto left = evaluate_complex_internal(term->operands()[0], model);
+      const auto right = evaluate_complex_internal(term->operands()[1], model);
+      if (!left.valid || !right.valid || left.value.scalar || right.value.scalar)
+        return complex_invalid("complex commutator requires matrix values");
+      const auto lr = left.value.matrix_value.multiply(right.value.matrix_value);
+      const auto rl = right.value.matrix_value.multiply(left.value.matrix_value);
+      if (!lr || !rl) return complex_invalid("complex commutator dimensions do not match");
+      const auto difference = lr->subtract(*rl);
+      return difference ? complex_valid(ComplexValue::matrix_value_of(*difference))
+                        : complex_invalid("complex commutator dimensions do not match");
+    }
+    case TermKind::Restriction:
+      return complex_invalid("restriction evaluation requires a structured subspace model");
+  }
+  return complex_invalid("unsupported complex term kind");
+}
+
+}  // namespace
+
+ComplexEvaluationResult evaluate_complex(const TermPtr& term,
+                                         const ComplexModel& model) {
+  std::string validation_reason;
+  if (!validate_complex(model.declaration, model.assignment, &validation_reason))
+    return complex_invalid(std::move(validation_reason));
+  return evaluate_complex_internal(term, model);
+}
+
+std::string ComplexEvaluationTrace::canonical() const {
+  return "complex-evaluation-trace(term=" + term_digest + ";model=" + model_digest +
+         ";" + result.canonical() + ")";
+}
+
+ComplexEvaluationTrace evaluate_complex_trace(const TermPtr& term,
+                                              const ComplexModel& model) {
+  ComplexEvaluationTrace trace;
+  trace.term_digest = term ? term->canonical() : "null";
+  trace.model_digest = model.canonical();
+  trace.result = evaluate_complex(term, model);
+  return trace;
+}
+
+bool replay_complex(const ComplexEvaluationTrace& trace, const TermPtr& term,
+                    const ComplexModel& model, std::string* reason) {
+  if (trace.term_digest != (term ? term->canonical() : "null")) {
+    if (reason) *reason = "complex trace term does not match replay term";
+    return false;
+  }
+  if (trace.model_digest != model.canonical()) {
+    if (reason) *reason = "complex trace model digest does not match replay model";
+    return false;
+  }
+  if (!trace.result.valid) {
+    if (reason) *reason = "complex trace does not contain a valid exact result";
+    return false;
+  }
+  const auto current = evaluate_complex(term, model);
+  if (current.canonical() != trace.result.canonical()) {
+    if (reason) *reason = "complex trace result does not replay exactly";
+    return false;
+  }
+  if (reason) reason->clear();
+  return true;
+}
+
 EvaluationResult evaluate(const TermPtr& term, const ModelDeclaration& declaration,
                           const ModelAssignment& assignment) {
   std::string validation_reason;

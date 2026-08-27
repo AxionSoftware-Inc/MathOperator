@@ -86,8 +86,8 @@ bounds, and independent replay.
 | --- | --- | --- | --- |
 | A9.1 | Separate model declarations, assignments, evaluation, and replay APIs | DONE | [`V4A_A9_MODEL_BOUNDARY.md`](V4A_A9_MODEL_BOUNDARY.md); split model evidence and exact trace replay; isolated CTest 26/26 |
 | A9.2 | Add finite-field exact scalar backend | DONE | [`V4A_A9_FINITE_FIELD.md`](V4A_A9_FINITE_FIELD.md); field-sensitive exact evaluation and replay; isolated CTest 27/27 |
-| A9.3 | Add algebraic-complex scalar support where required | IN_PROGRESS | Adjoint and spectral cases avoid floating-point promotion |
-| A9.4 | Add sparse finite matrix model families | TODO | Larger bounded searches remain deterministic and auditable |
+| A9.3 | Add algebraic-complex scalar support where required | DONE | [`V4A_A9_COMPLEX_SCALAR.md`](V4A_A9_COMPLEX_SCALAR.md); exact conjugate-transpose and replay without floating point; isolated CTest 28/28 |
+| A9.4 | Add sparse finite matrix model families | IN_PROGRESS | Larger bounded searches remain deterministic and auditable |
 | A9.5 | Add exact shift, projection, nilpotent, and weighted families | TODO | Broader infinite/finite counterexamples are representable |
 | A9.6 | Add model-bound and provenance accounting | TODO | Search exhaustion is distinct from theorem truth |
 | A9.7 | Add tamper, wrong-target, incomplete-assignment, and approximate-value controls | TODO | Invalid evidence is rejected or remains unresolved |
@@ -135,7 +135,9 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A9.3` is the current working item. A9.2 closed with the finite-field record
+`A9.4` is the current working item. A9.3 closed with the exact complex scalar
+record in [`V4A_A9_COMPLEX_SCALAR.md`](V4A_A9_COMPLEX_SCALAR.md), exact
+conjugate-transpose evaluation, and isolated V4-A CTest **28/28**. A9.2 closed with the finite-field record
 in [`V4A_A9_FINITE_FIELD.md`](V4A_A9_FINITE_FIELD.md), field-sensitive exact
 evaluation, and isolated V4-A CTest **27/27**. A9.1 closed with the model boundary
 record in [`V4A_A9_MODEL_BOUNDARY.md`](V4A_A9_MODEL_BOUNDARY.md), separated
