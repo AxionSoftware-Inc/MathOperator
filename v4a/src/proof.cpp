@@ -527,7 +527,7 @@ std::vector<Fact> expanded_facts(const ProofContext& context,
             "invertible-idempotent-law"}));
       }
     }
-    if (context.finite_dimensional) {
+    if (check_side_condition(context, SideCondition::finite_dimensional()).satisfied()) {
       TermPtr left;
       TermPtr right;
       Type space = Type::unknown();
@@ -640,12 +640,7 @@ bool one_minus_product(const TermPtr& term, TermPtr& left, TermPtr& right,
 
 bool context_knows_invertible(const TermPtr& term, const ProofContext& context) {
   if (!term) return false;
-  for (const auto& fact : context.facts) {
-    if (fact.kind == FactKind::Invertible && fact.term &&
-        fact.term->canonical() == term->canonical())
-      return true;
-  }
-  return false;
+  return check_side_condition(context, SideCondition::invertible(term)).satisfied();
 }
 
 struct ResolventDescriptor {
@@ -1151,7 +1146,9 @@ bool commutator_identity_relation(const Equality& equality, TermPtr& left,
 bool banach_commutator_contradiction(const Equality& target,
                                      const ProofContext& context,
                                      const NormalizationTheory& theory) {
-  if (!context.banach_algebra || !target.left || !target.right) return false;
+  if (!check_side_condition(context, SideCondition::banach_algebra()).satisfied() ||
+      !target.left || !target.right)
+    return false;
   const auto is_zero_identity =
       (target.left->kind() == TermKind::Zero && target.right->kind() == TermKind::Identity) ||
       (target.right->kind() == TermKind::Zero && target.left->kind() == TermKind::Identity);
@@ -1169,7 +1166,8 @@ std::optional<std::string> hilbert_property_match(const Equality& target,
                                                    const ProofContext& context,
                                                    const NormalizationTheory& theory) {
   (void)theory;
-  if (!context.hilbert_space) return std::nullopt;
+  if (!check_side_condition(context, SideCondition::hilbert_space()).satisfied())
+    return std::nullopt;
 
   // Fuglede-style commutation closure: a bounded operator commuting with a
   // normal operator also commutes with its adjoint.
@@ -1483,14 +1481,110 @@ std::string Fact::canonical() const {
   return "invertible(" + (term ? term->canonical() : "null") + ")";
 }
 
+SideCondition SideCondition::finite_dimensional(SideConditionState state,
+                                                std::string evidence) {
+  return {SideConditionKind::FiniteDimensional, state, nullptr, std::move(evidence)};
+}
+
+SideCondition SideCondition::hilbert_space(SideConditionState state,
+                                            std::string evidence) {
+  return {SideConditionKind::HilbertSpace, state, nullptr, std::move(evidence)};
+}
+
+SideCondition SideCondition::banach_algebra(SideConditionState state,
+                                             std::string evidence) {
+  return {SideConditionKind::BanachAlgebra, state, nullptr, std::move(evidence)};
+}
+
+SideCondition SideCondition::invertible(algebra::TermPtr term,
+                                         SideConditionState state,
+                                         std::string evidence) {
+  return {SideConditionKind::Invertible, state, std::move(term), std::move(evidence)};
+}
+
+std::string SideCondition::canonical() const {
+  return "side(" + std::string(to_string(kind)) + ";state=" + to_string(state) +
+         ";subject=" + (subject ? subject->canonical() : "none") +
+         ";evidence=" + evidence + ")";
+}
+
+SideConditionCheck check_side_condition(const ProofContext& context,
+                                        const SideCondition& requested) {
+  if (requested.kind == SideConditionKind::Invertible && !requested.subject) {
+    return {SideConditionState::Incompatible,
+            "invertibility condition requires a subject term"};
+  }
+  if (requested.state != SideConditionState::Satisfied) {
+    return {SideConditionState::Incompatible,
+            "a requested side condition must ask for the satisfied state"};
+  }
+
+  bool explicit_match = false;
+  bool explicit_satisfied = false;
+  bool explicit_incompatible = false;
+  for (const auto& condition : context.side_conditions) {
+    if (condition.kind != requested.kind) continue;
+    if (condition.kind == SideConditionKind::Invertible &&
+        (!condition.subject ||
+         condition.subject->canonical() != requested.subject->canonical()))
+      continue;
+    explicit_match = true;
+    explicit_satisfied = explicit_satisfied ||
+                         condition.state == SideConditionState::Satisfied;
+    explicit_incompatible = explicit_incompatible ||
+                            condition.state == SideConditionState::Incompatible;
+  }
+  if (explicit_match) {
+    if (explicit_incompatible)
+      return {SideConditionState::Incompatible,
+              "an explicit incompatible side condition is present"};
+    if (explicit_satisfied)
+      return {SideConditionState::Satisfied,
+              "an explicit side condition is satisfied"};
+    return {SideConditionState::Missing,
+            "an explicit side condition records that the premise is missing"};
+  }
+
+  switch (requested.kind) {
+    case SideConditionKind::FiniteDimensional:
+      return context.finite_dimensional
+                 ? SideConditionCheck{SideConditionState::Satisfied,
+                                      "legacy finite-dimensional context input"}
+                 : SideConditionCheck{SideConditionState::Missing,
+                                      "finite-dimensional premise is missing"};
+    case SideConditionKind::HilbertSpace:
+      return context.hilbert_space
+                 ? SideConditionCheck{SideConditionState::Satisfied,
+                                      "legacy Hilbert-space context input"}
+                 : SideConditionCheck{SideConditionState::Missing,
+                                      "Hilbert-space premise is missing"};
+    case SideConditionKind::BanachAlgebra:
+      return context.banach_algebra
+                 ? SideConditionCheck{SideConditionState::Satisfied,
+                                      "legacy Banach-algebra context input"}
+                 : SideConditionCheck{SideConditionState::Missing,
+                                      "Banach-algebra premise is missing"};
+    case SideConditionKind::Invertible:
+      for (const auto& fact : context.facts) {
+        if (fact.kind == FactKind::Invertible && fact.term &&
+            fact.term->canonical() == requested.subject->canonical())
+          return {SideConditionState::Satisfied,
+                  "invertibility is supplied by an explicit fact"};
+      }
+      return {SideConditionState::Missing, "invertibility premise is missing"};
+  }
+  return {SideConditionState::Missing, "side condition is unavailable"};
+}
+
 void ProofContext::refresh_id() {
   id = canonical();
 }
 
 std::string ProofContext::canonical() const {
   std::vector<std::string> values;
-  values.reserve(facts.size());
+  values.reserve(facts.size() + side_conditions.size());
   for (const auto& fact : facts) values.push_back(fact.canonical());
+  for (const auto& condition : side_conditions) values.push_back(condition.canonical());
   std::sort(values.begin(), values.end());
   std::string result = "context(regime=" + regime_id + ";finite=" +
                        (finite_dimensional ? "true" : "false") + ";hilbert=" +
@@ -1506,8 +1600,30 @@ void ProofContext::add_equality(Equality equality) {
 }
 
 void ProofContext::add_invertible(TermPtr term, std::string label) {
+  auto condition = SideCondition::invertible(term, SideConditionState::Satisfied, label);
   facts.push_back(Fact::invertible_fact(std::move(term), std::move(label)));
+  side_conditions.push_back(std::move(condition));
   refresh_id();
+}
+
+void ProofContext::add_side_condition(SideCondition condition) {
+  side_conditions.push_back(std::move(condition));
+  refresh_id();
+}
+
+void ProofContext::add_finite_dimensional(std::string evidence) {
+  add_side_condition(SideCondition::finite_dimensional(
+      SideConditionState::Satisfied, std::move(evidence)));
+}
+
+void ProofContext::add_hilbert_space(std::string evidence) {
+  add_side_condition(
+      SideCondition::hilbert_space(SideConditionState::Satisfied, std::move(evidence)));
+}
+
+void ProofContext::add_banach_algebra(std::string evidence) {
+  add_side_condition(
+      SideCondition::banach_algebra(SideConditionState::Satisfied, std::move(evidence)));
 }
 
 ProofResult prove(const Equality& target, const ProofContext& context,
@@ -1684,6 +1800,25 @@ const char* to_string(SubstitutionStatus status) {
     case SubstitutionStatus::Applied: return "applied";
     case SubstitutionStatus::Unchanged: return "unchanged";
     case SubstitutionStatus::Rejected: return "rejected";
+  }
+  return "unknown";
+}
+
+const char* to_string(SideConditionKind kind) {
+  switch (kind) {
+    case SideConditionKind::FiniteDimensional: return "finite_dimensional";
+    case SideConditionKind::HilbertSpace: return "hilbert_space";
+    case SideConditionKind::BanachAlgebra: return "banach_algebra";
+    case SideConditionKind::Invertible: return "invertible";
+  }
+  return "unknown";
+}
+
+const char* to_string(SideConditionState state) {
+  switch (state) {
+    case SideConditionState::Satisfied: return "satisfied";
+    case SideConditionState::Missing: return "missing";
+    case SideConditionState::Incompatible: return "incompatible";
   }
   return "unknown";
 }

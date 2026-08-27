@@ -59,10 +59,35 @@ struct SubstitutionResult {
   bool changed() const { return status == SubstitutionStatus::Applied; }
 };
 
+enum class SideConditionKind { FiniteDimensional, HilbertSpace, BanachAlgebra, Invertible };
+enum class SideConditionState { Satisfied, Missing, Incompatible };
+
+struct SideCondition {
+  SideConditionKind kind{SideConditionKind::FiniteDimensional};
+  SideConditionState state{SideConditionState::Missing};
+  algebra::TermPtr subject;
+  std::string evidence;
+
+  static SideCondition finite_dimensional(
+      SideConditionState state = SideConditionState::Satisfied, std::string evidence = {});
+  static SideCondition hilbert_space(
+      SideConditionState state = SideConditionState::Satisfied, std::string evidence = {});
+  static SideCondition banach_algebra(
+      SideConditionState state = SideConditionState::Satisfied, std::string evidence = {});
+  static SideCondition invertible(
+      algebra::TermPtr term, SideConditionState state = SideConditionState::Satisfied,
+      std::string evidence = {});
+
+  std::string canonical() const;
+};
+
 struct ProofContext {
   std::vector<Fact> facts;
+  std::vector<SideCondition> side_conditions;
   std::string id;
   std::string regime_id{"default"};
+  // Legacy compatibility inputs. New V4-A proof code queries these through
+  // check_side_condition rather than reading them directly.
   bool finite_dimensional{false};
   bool hilbert_space{false};
   bool banach_algebra{false};
@@ -71,7 +96,21 @@ struct ProofContext {
   std::string canonical() const;
   void add_equality(Equality equality);
   void add_invertible(algebra::TermPtr term, std::string label = {});
+  void add_side_condition(SideCondition condition);
+  void add_finite_dimensional(std::string evidence = {});
+  void add_hilbert_space(std::string evidence = {});
+  void add_banach_algebra(std::string evidence = {});
 };
+
+struct SideConditionCheck {
+  SideConditionState state{SideConditionState::Missing};
+  std::string reason;
+
+  bool satisfied() const { return state == SideConditionState::Satisfied; }
+};
+
+SideConditionCheck check_side_condition(const ProofContext& context,
+                                        const SideCondition& requested);
 
 enum class ProofStatus { Proved, Unresolved, Rejected };
 
@@ -160,5 +199,7 @@ const char* to_string(FactKind kind);
 const char* to_string(GoalKind kind);
 const char* to_string(ProofStatus status);
 const char* to_string(SubstitutionStatus status);
+const char* to_string(SideConditionKind kind);
+const char* to_string(SideConditionState state);
 
 }  // namespace opforge::v4a::proof

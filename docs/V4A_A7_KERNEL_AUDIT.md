@@ -128,3 +128,20 @@ negative control. The isolated V4-A build and complete test set passed
 **15/15**.
 
 A7.5 is complete. The next task is `A7.6`.
+
+## A7.6 result
+
+The proof context now carries explicit `SideCondition` records with separate
+`Satisfied`, `Missing`, and `Incompatible` states. The kernel queries these
+records through `check_side_condition` for finite-dimensional,
+Hilbert-space, Banach-algebra, and term-level invertibility requirements.
+Legacy boolean inputs remain accepted only as a compatibility input path; new
+V4-A proof code no longer reads those flags directly. Explicit incompatible
+records take precedence and fail closed.
+
+The A7.6 tests cover missing, satisfied, and incompatible states, explicit
+regime-driven finite-dimensional proof, explicit term invertibility,
+missing-invertibility behavior, and proof certificate replay. The isolated
+V4-A build and complete test set passed **16/16**.
+
+A7.6 is complete. The next task is `A7.7`.
