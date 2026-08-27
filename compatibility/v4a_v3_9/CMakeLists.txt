@@ -107,3 +107,13 @@ add_test(
           --output "${CMAKE_CURRENT_BINARY_DIR}/determinism_resource_gate.tsv")
 set_tests_properties(opforge_v4a_deterministic_resource_gate
                      PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")
+
+add_test(
+  NAME opforge_v4a_fresh_blind_generalization_gate
+  COMMAND "${CMAKE_COMMAND}" -E env sh
+          "${CMAKE_CURRENT_SOURCE_DIR}/run_fresh_blind_generalization_gate.sh"
+          --repository "${V4A_REPOSITORY_ROOT}"
+          --build "${V4A_REPOSITORY_ROOT}/build-v4a-a10"
+          --output "${CMAKE_CURRENT_BINARY_DIR}/fresh_blind_generalization.tsv")
+set_tests_properties(opforge_v4a_fresh_blind_generalization_gate
+                     PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")

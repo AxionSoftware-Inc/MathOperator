@@ -107,6 +107,7 @@ The current external evidence is:
 | Measured capability/limitations | 111 observed cases: 72 proved, 28 falsified, 11 open; 100/100 accepted evidence replay-valid; scope and boundaries documented |
 | R.1 release-record review | All A0-A11.8 records present; unresolved boundaries explicit; protected V3 paths show no drift from the V4 branch base |
 | R.2 reference/ancestry confirmation | Hardened/original references, common ancestor, frozen tree paths, and protected-path drift guard PASS; full compatibility 7/7 |
+| R.3 fresh-blind generalization/leakage | Four fresh input digests matched; four fresh runners byte-identical on repeat; accepted evidence and leakage isolation PASS |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -211,7 +212,7 @@ Replay also rejects wrong-target, stale, incomplete, policy-inconsistent, and
 non-exact evidence.
 
 A9.1 through A9.8, A10.1 through A10.7, and A11.1 through A11.8 are complete;
-R.1 and R.2 are complete; R.3 is the current implementation step.
+R.1, R.2, and R.3 are complete; R.4 is the current implementation step.
 
 ### A10 — Research proof planning and scheduler integration
 
@@ -254,8 +255,9 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is R.3: confirm fresh-blind improvement and
-no leakage. R.2’s reference/ancestry record is in
+The next implementation milestone is R.4: tag only the measured V4-A scope.
+R.3’s fresh-blind and leakage record is in
+[`V4A_R3_FRESH_BLIND_GENERALIZATION.md`](V4A_R3_FRESH_BLIND_GENERALIZATION.md); R.2’s reference/ancestry record is in
 [`V4A_R2_REFERENCE_ANCESTRY.md`](V4A_R2_REFERENCE_ANCESTRY.md); R.1’s release-record review is in
 [`V4A_R1_RELEASE_REVIEW.md`](V4A_R1_RELEASE_REVIEW.md); A11.8’s measured capability and limitation report is in
 [`V4A_A11_CAPABILITY_LIMITATIONS.md`](V4A_A11_CAPABILITY_LIMITATIONS.md); A11.7’s deterministic/resource result record is in
