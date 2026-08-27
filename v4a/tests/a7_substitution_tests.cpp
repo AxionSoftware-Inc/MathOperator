@@ -8,7 +8,7 @@ using namespace opforge::v4a::proof;
 namespace {
 
 TermPtr product(std::initializer_list<TermPtr> factors) {
-  assert(!factors.empty());
+  assert(factors.size() > 0);
   auto iterator = factors.begin();
   TermPtr result = *iterator++;
   for (; iterator != factors.end(); ++iterator) result = Term::compose(result, *iterator);

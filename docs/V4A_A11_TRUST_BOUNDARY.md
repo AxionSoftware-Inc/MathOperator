@@ -39,5 +39,6 @@ The test covers:
 The trust boundary therefore accepts only evidence replayed under the exact
 requested target, context, regime, and certificate theory. Missing or
 incompatible side conditions remain unresolved rather than being promoted to
-proof. The next gate is A11.7: deterministic repetition, sanitizer coverage,
-and resource-bound checks.
+proof. The deterministic, sanitizer, and resource-bound follow-up is recorded
+in [`V4A_A11_DETERMINISM_RESOURCE.md`](V4A_A11_DETERMINISM_RESOURCE.md); the
+next gate is A11.8, the measured capability and limitation report.

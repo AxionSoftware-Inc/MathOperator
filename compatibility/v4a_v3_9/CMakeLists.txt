@@ -80,3 +80,16 @@ add_test(
           --output "${CMAKE_CURRENT_BINARY_DIR}/leakage_isolation.tsv")
 set_tests_properties(opforge_v4a_leakage_isolation_scan
                      PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")
+
+set(V4A_DETERMINISM_RUNNER
+    "${V4A_REPOSITORY_ROOT}/build-v4a-a10/opforge_v4a_external_batch6_post_freeze"
+    CACHE FILEPATH "Built V4-A runner for deterministic output gate")
+
+add_test(
+  NAME opforge_v4a_deterministic_resource_gate
+  COMMAND "${CMAKE_COMMAND}" -E env sh
+          "${CMAKE_CURRENT_SOURCE_DIR}/run_deterministic_resource_gate.sh"
+          --runner "${V4A_DETERMINISM_RUNNER}"
+          --output "${CMAKE_CURRENT_BINARY_DIR}/determinism_resource_gate.tsv")
+set_tests_properties(opforge_v4a_deterministic_resource_gate
+                     PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")

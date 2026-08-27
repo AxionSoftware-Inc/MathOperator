@@ -121,8 +121,8 @@ V3.9 epistemic guarantees or learning evaluator answers.
 | A11.4 | Author and run at least one post-freeze unseen blind batch | DONE | [`V4A_A11_POST_FREEZE_BLIND_BATCH.md`](V4A_A11_POST_FREEZE_BLIND_BATCH.md); 8 proved, 3 exact falsifications, 1 honest open; 12/12 evaluator comparison; Release and ASan/UBSan 41/41 |
 | A11.5 | Run leakage, target-preload, and evaluator-isolation scans | DONE | [`V4A_A11_LEAKAGE_ISOLATION.md`](V4A_A11_LEAKAGE_ISOLATION.md); source, dependency, compiled-library, target-preload, and evaluator-isolation scans PASS; standalone CTest 1/1 |
 | A11.6 | Run certificate replay, stale-context, wrong-target, and regime controls | DONE | [`V4A_A11_TRUST_BOUNDARY.md`](V4A_A11_TRUST_BOUNDARY.md); dedicated test 1/1, Release and ASan/UBSan full suites 42/42 |
-| A11.7 | Run deterministic, sanitizer, and resource-bound gates | IN_PROGRESS | Repeated runs and bounded failures are reproducible |
-| A11.8 | Publish measured capability and limitation report | TODO | Passes, misses, opens, unsupported fragments, and bounds are explicit |
+| A11.7 | Run deterministic, sanitizer, and resource-bound gates | DONE | [`V4A_A11_DETERMINISM_RESOURCE.md`](V4A_A11_DETERMINISM_RESOURCE.md); dedicated 1/1, full Release and fresh ASan/UBSan 43/43, compatibility 6/6, external output byte-identical |
+| A11.8 | Publish measured capability and limitation report | IN_PROGRESS | Passes, misses, opens, unsupported fragments, and bounds are explicit |
 
 ## R — Release/freeze decision
 
@@ -135,7 +135,12 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A11.7` is the current working item. A11.6 closed with certificate replay,
+`A11.8` is the current working item. A11.7 closed with deterministic proof and
+model fingerprints, hard resource bounds, fresh sanitizer coverage, and a
+12-case byte-identical external rerun; its result record is in
+[`V4A_A11_DETERMINISM_RESOURCE.md`](V4A_A11_DETERMINISM_RESOURCE.md). The full
+Release and fresh ASan/UBSan V4-A suites are **43/43**, and the compatibility
+harness is **6/6**. A11.6 closed with certificate replay,
 stale-context, wrong-target, incompatible-regime, and evidence-combination
 controls; its result record is in [`V4A_A11_TRUST_BOUNDARY.md`](V4A_A11_TRUST_BOUNDARY.md).
 A11.5 closed with source, dependency,

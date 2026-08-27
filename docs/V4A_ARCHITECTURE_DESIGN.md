@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A11.6 completed, A11.7 next
+**Status:** approved development baseline; A0-A11.7 completed, A11.8 next
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/2.5
+**Record version:** V4-A/2.6
 
 ## 1. Decision and scope
 
@@ -23,8 +23,8 @@ must not be represented in production as case identifiers, target rules,
 answer tables, or evaluator-derived facts.
 
 This record is the architecture gate for the V4-A capability program. The
-completed A0-A11.6 foundation is recorded below; the next authorized work is
-the deterministic, sanitizer, and resource-bound gate in A11.7. No phase claims universal mathematics
+completed A0-A11.7 foundation is recorded below; the next authorized work is
+the measured capability and limitation report in A11.8. No phase claims universal mathematics
 or unbounded theorem-solving capability.
 
 ## 2. Current failure boundaries
@@ -298,10 +298,10 @@ explicit proof-search terminal states and bounded usage accounting: budget-
 ended, exhausted, unknown, and invalid outcomes cannot be promoted to proof.
 A10.7 adds regression coverage that repeated unresolved state is coalesced and
 then suppressed, while changed evidence and alternative strategy reopen
-distinct work identities. A11.2 through A11.6 have now closed the measured
+distinct work identities. A11.2 through A11.7 have now closed the measured
 parity, preserved-rerun, answer-blindness, post-freeze unseen-batch,
-evaluator-isolation, and certificate trust-boundary gates. A11.7 is the next
-compatibility milestone. See
+evaluator-isolation, certificate trust-boundary, and deterministic/resource
+gates. A11.8 is the next compatibility milestone. See
 [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md).
 
 ### 7.3 Scheduler coordinator
@@ -336,6 +336,19 @@ certificate presence. See
 
 The A10.7 scheduler-variant record is in
 [`V4A_A10_SCHEDULER_VARIANTS.md`](V4A_A10_SCHEDULER_VARIANTS.md).
+
+### 7.5 Deterministic and resource-bound execution
+
+The A11.7 regression freezes the execution boundary around the measured
+search APIs. Typed proof frontier traversal and exact model enumeration use
+canonical ordered inputs; repeated requests must produce identical terminal
+states, usage, reasons, meetings, and replayable certificate fingerprints.
+Proof step/frontier usage and model assignment counts are checked against
+their declared hard limits. A bound-limited search remains a non-proof,
+non-falsification state. The external compatibility gate runs a runner twice
+and requires byte-identical output, while a fresh ASan/UBSan full suite checks
+the same code path for memory and undefined-behavior failures. The result
+record is in [`V4A_A11_DETERMINISM_RESOURCE.md`](V4A_A11_DETERMINISM_RESOURCE.md).
 
 ## 8. Trust boundaries and epistemic invariants
 
@@ -377,7 +390,9 @@ the production source, dependency declaration, and compiled archive for
 fixture/evaluator leakage and target preload; all checks passed. A11.6 then
 verified valid evidence replay and fail-closed stale-context, wrong-target,
 wrong-regime, tampered-evidence, and incompatible-side-condition controls.
-A11.7 is the next deterministic/resource-bound gate. No V4 rule may mutate or
+A11.7 then closed the deterministic/resource-bound gate with Release and fresh
+sanitizer suites at 43/43, compatibility at 6/6, and byte-identical external
+rerun output. No V4 rule may mutate or
 reinterpret a V3 evaluator result.
 
 ## 10. Phased implementation order
