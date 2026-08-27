@@ -52,6 +52,8 @@ The first V4-A layers are implemented under `v4a/`:
     assignments, policy/domain tampering, and non-exact rational values.
 19. A fresh post-A9.7 blind batch covering structured families, complete
     finite enumeration, and deliberate bound-limited search provenance.
+20. A bounded research-state contract carrying typed target/context/regime,
+    evidence state, strategy contract, and step/model/frontier/lemma budgets.
 
 The current external evidence is:
 
@@ -62,7 +64,7 @@ The current external evidence is:
 | Batch 3 remediation | 23 proved, 7 exact falsifications, 0 open, 30/30 replay-valid |
 | Fresh hard Batch 4 | 11 proved, 3 exact falsifications, 1 open, 14/14 accepted results replay-valid |
 | Fresh exact-model Batch 5 | 1 proved, 7 exact falsifications, 4 open; 8 accepted results replay-valid; byte-identical repeat |
-| V4-A CTest | 33/33 tests passed |
+| V4-A CTest | 34/34 tests passed |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -166,7 +168,7 @@ enumeration of the requested finite space, and a budget-limited search.
 Replay also rejects wrong-target, stale, incomplete, policy-inconsistent, and
 non-exact evidence.
 
-A9.1 through A9.8 are complete; A10.1 is the current implementation step.
+A9.1 through A9.8 and A10.1 are complete; A10.2 is the current implementation step.
 
 ### A10 — Research proof planning and scheduler integration
 
@@ -175,6 +177,7 @@ A9.1 through A9.8 are complete; A10.1 is the current implementation step.
 
 Work:
 
+- bounded research state and versioned strategy contracts;
 - bounded bidirectional proof search and lemma synthesis;
 - derivation DAGs with reusable intermediate results;
 - dependency-aware caching;
@@ -182,7 +185,7 @@ Work:
   and evidence-state digests;
 - suppression/coalescing only when that complete evidence state is unchanged.
 
-Exit gates: repeated identical unresolved work is suppressed, while a new
+Exit gates: the bounded state validates before execution, repeated identical unresolved work is suppressed, while a new
 premise, model bound, normalization result, or verifier fact reopens the
 obligation and produces a distinct replayable attempt.
 
@@ -208,10 +211,10 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is A10.1: define the bounded proof-search
-state and strategy contracts so model search, proof search, context, regime,
-and evidence share an explicit research state. A9.8’s fresh blind result is
-recorded in
+The next implementation milestone is A10.2: implement bidirectional proof
+search with typed frontier meetings using the bounded state contract. A10.1’s
+state record is in [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md), and
+A9.8’s fresh blind result is recorded in
 [`../external/opforge_v4a/batch5_fresh_results.md`](../external/opforge_v4a/batch5_fresh_results.md).
 The A8 evidence boundary remains mandatory. Before declaring V4
 research-engine ready, run the frozen V3.9 compatibility harness and the

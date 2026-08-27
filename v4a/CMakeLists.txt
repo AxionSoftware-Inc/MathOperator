@@ -7,7 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(OPFORGE_V4A_BUILD_TESTS "Build V4-A tests" ON)
 
-add_library(opforge_v4a_algebra src/algebra.cpp src/normalization.cpp src/property.cpp src/property_rules.cpp src/proof.cpp src/model.cpp src/verification.cpp src/scheduler.cpp)
+add_library(opforge_v4a_algebra src/algebra.cpp src/normalization.cpp src/property.cpp src/property_rules.cpp src/proof.cpp src/model.cpp src/verification.cpp src/scheduler.cpp src/research.cpp)
 target_include_directories(opforge_v4a_algebra PUBLIC include)
 target_compile_options(opforge_v4a_algebra PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -116,6 +116,10 @@ if(OPFORGE_V4A_BUILD_TESTS)
   add_executable(opforge_v4a_scheduler_tests tests/scheduler_tests.cpp)
   target_link_libraries(opforge_v4a_scheduler_tests PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_scheduler_tests COMMAND opforge_v4a_scheduler_tests)
+
+  add_executable(opforge_v4a_a10_search_state_tests tests/a10_search_state_tests.cpp)
+  target_link_libraries(opforge_v4a_a10_search_state_tests PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_a10_search_state_tests COMMAND opforge_v4a_a10_search_state_tests)
 
   add_executable(opforge_v4a_external_type_only ../external/opforge_v4a/type_only_pass.cpp)
   target_link_libraries(opforge_v4a_external_type_only PRIVATE opforge_v4a_algebra)

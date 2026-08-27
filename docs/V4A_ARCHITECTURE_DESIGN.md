@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A9.8 completed, A10.1 next
+**Status:** approved development baseline; A0-A10.1 completed, A10.2 next
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/1.1
+**Record version:** V4-A/1.3
 
 ## 1. Decision and scope
 
@@ -267,6 +267,20 @@ new algebraic lemma, premise, model bound, verifier response, or context
 change invalidates the suppression key and permits useful work. This avoids
 the blind-run amplification while preserving exploration after genuine state
 change.
+
+### 7.1 Bounded research state and strategy contract
+
+The A10.1 `research` module defines a bounded state before any executor runs.
+It contains the typed target, canonical proof context, regime, evidence-state
+digest, versioned strategy contract, resource budget, and current usage. The
+initial contracts are forward proof, backward proof, exact finite model, and
+exact infinite model. Each contract is exact-evidence-only and declares its
+output boundary; finite model search additionally requires a positive model
+budget. Invalid targets, missing evidence, empty regimes, and over-budget
+usage fail closed. The state projects to the scheduler key using target,
+canonical context, regime, full strategy contract, and evidence digest. A10.2
+will add typed frontier execution; A10.1 itself performs no search. See
+[`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md).
 
 ## 8. Trust boundaries and epistemic invariants
 
