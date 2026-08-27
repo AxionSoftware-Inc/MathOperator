@@ -1,0 +1,142 @@
+# OpForge V4-A execution checklist
+
+**Status:** active
+
+**Active branch:** `development/math-core-v4-remediation`
+
+**Reference:** `math-core-v3.9.0-hardened` (the original
+`math-core-v3.9.0` baseline remains immutable)
+
+**Purpose:** durable task register for the V4-A implementation. This file is
+the operational companion to the architecture contract and roadmap. A task
+may be marked `DONE` only after its implementation, tests, evidence, and
+documentation are complete. A task that cannot be soundly completed is
+marked `BLOCKED` with the reason; it is never silently treated as complete.
+
+## Status protocol
+
+- `TODO` — not started;
+- `IN_PROGRESS` — active implementation or investigation;
+- `DONE` — implementation and declared gates passed;
+- `BLOCKED` — an external or mathematical boundary prevents completion;
+- `DEFERRED` — intentionally outside the current V4-A release scope.
+
+For every completed task, the commit must contain the code or document
+change, the relevant deterministic tests, and a short result record. Production
+reasoning must not read expected classifications, challenge IDs, or evaluator
+data. V3.9 source, evaluator semantics, release evidence, and freeze tags are
+reference-only and must not be modified by V4-A.
+
+## Overall execution order
+
+| Phase | Objective | Status | Completion gate |
+| --- | --- | --- | --- |
+| A0 | Branch, trust boundary, and architecture record | DONE | Separate V4 boundary and reviewable design |
+| A1 | Unified typed term/type core | DONE | Positive and negative typing closure |
+| A2 | Typed canonical normalization | DONE | Replayable noncommutative normalization |
+| A3 | Rewrite and proof kernel | DONE | Generic law and certificate replay tests |
+| A4 | Exact model construction | DONE | Exact counterexample replay |
+| A5 | Evidence-sensitive verifier bridge | DONE | Target/context/regime and stale-evidence rejection |
+| A6 | Evidence-state scheduler suppression | DONE | Unchanged evidence suppressed; changed evidence reopened |
+| A7 | General proof-kernel closure | IN_PROGRESS | Degree/arity-independent derivation and replay |
+| A8 | Typed semantic property judgments | TODO | Property propagation and missing-side-condition controls |
+| A9 | Broader exact model backends | TODO | New exact model families and independent replay |
+| A10 | Research planning and scheduler integration | TODO | Bounded search, lemma DAGs, and evidence-aware reopening |
+| A11 | Compatibility and blind release gate | TODO | V3.9 parity, fresh blind improvement, zero leakage |
+| R | V4-A measured release/freeze decision | TODO | All release gates pass and scope is disclosed |
+
+## A7 — General proof-kernel closure
+
+**Goal:** remove degree-, arity-, and surface-shape-dependent reasoning while
+keeping every inference typed, premise-directed, and replayable.
+
+| ID | Task | Status | Required result |
+| --- | --- | --- | --- |
+| A7.1 | Inventory current proof/normalization shortcuts and define generic closure invariants | IN_PROGRESS | A written map of bounded paths and the replacement contracts |
+| A7.2 | Implement recursive structural substitution for every term constructor | TODO | Equalities rewrite through arbitrary nested terms without text matching |
+| A7.3 | Generalize polynomial and similarity transport | TODO | Fresh degree-4+ and nested conjugation cases normalize/replay |
+| A7.4 | Add recursive finite-sum/product closure from pairwise commutation | TODO | Three-or-more-factor products/sums derive without arity-specific rules |
+| A7.5 | Add power/divisibility reasoning for nilpotence | TODO | Derived powers follow explicit premises and replay steps |
+| A7.6 | Replace hidden booleans with explicit side-condition objects in the kernel | TODO | Missing, incompatible, and satisfied conditions are distinguishable |
+| A7.7 | Add positive, negative, missing-premise, and wrong-regime tests | TODO | No false proof when a side condition is absent or incompatible |
+| A7.8 | Run a fresh A7 blind batch and leakage/ablation checks | TODO | Improvement transfers to unseen structures, not recorded examples |
+
+## A8 — Typed semantic property system
+
+**Goal:** represent semantic assumptions and derived properties as typed,
+replayable judgments rather than implicit flags.
+
+| ID | Task | Status | Required result |
+| --- | --- | --- | --- |
+| A8.1 | Define property judgment and provenance schema | TODO | Premise, derived fact, evaluator declaration, and unknown are distinct |
+| A8.2 | Implement normal/self-adjoint/positive/adjoint judgments | TODO | Closure is sound under declared Hilbert regimes |
+| A8.3 | Implement isometric/unitary/injective/surjective/invertible judgments | TODO | Finite/infinite consequences are not conflated |
+| A8.4 | Implement boundedness and Banach/Hilbert regime propagation | TODO | Regime side conditions survive composed terms |
+| A8.5 | Add range/kernel and restriction-relevant judgments | TODO | Domain-specific obligations remain explicit |
+| A8.6 | Add property composition and invalidation rules | TODO | Stale or contradicted facts cannot remain trusted |
+| A8.7 | Add negative and missing-side-condition regression families | TODO | Missing facts yield `OPEN`/`UNKNOWN`, never guessed proof |
+| A8.8 | Record A8 evidence and update the capability matrix | TODO | Measured coverage and unsupported boundaries are documented |
+
+## A9 — Exact model backends
+
+**Goal:** broaden falsification while preserving exactness, deterministic
+bounds, and independent replay.
+
+| ID | Task | Status | Required result |
+| --- | --- | --- | --- |
+| A9.1 | Separate model declarations, assignments, evaluation, and replay APIs | TODO | Certificate trust boundary is independently testable |
+| A9.2 | Add finite-field exact scalar backend | TODO | Field-sensitive evaluations remain exact |
+| A9.3 | Add algebraic-complex scalar support where required | TODO | Adjoint and spectral cases avoid floating-point promotion |
+| A9.4 | Add sparse finite matrix model families | TODO | Larger bounded searches remain deterministic and auditable |
+| A9.5 | Add exact shift, projection, nilpotent, and weighted families | TODO | Broader infinite/finite counterexamples are representable |
+| A9.6 | Add model-bound and provenance accounting | TODO | Search exhaustion is distinct from theorem truth |
+| A9.7 | Add tamper, wrong-target, incomplete-assignment, and approximate-value controls | TODO | Invalid evidence is rejected or remains unresolved |
+| A9.8 | Run fresh blind falsification batch | TODO | Exact counterexamples generalize beyond existing families |
+
+## A10 — Research planning and scheduler integration
+
+**Goal:** make the engine perform bounded research search rather than grow a
+list of direct rules.
+
+| ID | Task | Status | Required result |
+| --- | --- | --- | --- |
+| A10.1 | Define bounded proof-search state and strategy contracts | TODO | Search state contains target, context, regime, and evidence |
+| A10.2 | Implement bidirectional proof search with typed frontier meetings | TODO | Backward and forward derivations join only when compatible |
+| A10.3 | Implement reusable lemma synthesis and derivation DAGs | TODO | Shared intermediates are generated once and replayed by consumers |
+| A10.4 | Add dependency-aware cache keys and invalidation | TODO | New evidence reopens only affected obligations |
+| A10.5 | Integrate scheduler suppression/coalescing | TODO | Identical unresolved work is suppressed without global try-once behavior |
+| A10.6 | Add budget, exhaustion, and unknown-state accounting | TODO | `BUDGET_ENDED` is not reported as `EXHAUSTED` or `PROVED` |
+| A10.7 | Add repeated-state, changed-evidence, and alternative-strategy tests | TODO | Scheduler changes behavior only when evidence or strategy changes |
+
+## A11 — Compatibility and blind release gate
+
+**Goal:** demonstrate that V4 improves reusable capability without weakening
+V3.9 epistemic guarantees or learning evaluator answers.
+
+| ID | Task | Status | Required result |
+| --- | --- | --- | --- |
+| A11.1 | Build an explicit V3.9 compatibility adapter/harness | TODO | Frozen V3.9 cases run outcome-for-outcome through a separate boundary |
+| A11.2 | Compare V3.9 classifications and epistemic states | TODO | No unexplained regression or stronger-status promotion |
+| A11.3 | Re-run preserved X01-X12 and prior external batches | TODO | Results remain replay-valid and production remains answer-blind |
+| A11.4 | Author and run at least one post-freeze unseen blind batch | TODO | New capability works on inputs created after implementation freeze |
+| A11.5 | Run leakage, target-preload, and evaluator-isolation scans | TODO | No case ID, expected-answer, or scorer dependency in `v4a/src` |
+| A11.6 | Run certificate replay, stale-context, wrong-target, and regime controls | TODO | Trust boundary fails closed |
+| A11.7 | Run deterministic, sanitizer, and resource-bound gates | TODO | Repeated runs and bounded failures are reproducible |
+| A11.8 | Publish measured capability and limitation report | TODO | Passes, misses, opens, unsupported fragments, and bounds are explicit |
+
+## R — Release/freeze decision
+
+| ID | Task | Status | Required result |
+| --- | --- | --- | --- |
+| R.1 | Review all phase records and unresolved boundaries | TODO | No silently incomplete task remains |
+| R.2 | Confirm V3.9 reference and V4 branch ancestry | TODO | Frozen V3.9 remains unchanged |
+| R.3 | Confirm fresh blind improvement and no leakage | TODO | Generalization is evidenced outside recorded fixtures |
+| R.4 | Tag only the measured V4-A scope | TODO | Freeze label does not imply universal mathematics |
+
+## Current working item
+
+`A7.1` is the current working item. When it is complete, this table must be
+updated with its commit and evidence summary before `A7.2` is started. The
+same rule applies to every later task. A user message containing only
+“keyingisi” means continue with the first remaining `TODO` after the current
+task, provided its predecessor is `DONE` and no gate has failed.

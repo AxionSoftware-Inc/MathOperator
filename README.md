@@ -44,6 +44,11 @@ documents:
 19. [reports/layer26b_production_freeze.json](reports/layer26b_production_freeze.json)
     — production hash freeze record.
 
+V4-A execution is tracked in
+[docs/V4A_EXECUTION_CHECKLIST.md](docs/V4A_EXECUTION_CHECKLIST.md). This is
+the durable task register: implementation tasks are marked complete only after
+their code, tests, evidence, and documentation gates pass.
+
 The adversarial architecture review is
 [reports/OPFORGE_ARCHITECTURE_V1_REVIEW.md](reports/OPFORGE_ARCHITECTURE_V1_REVIEW.md).
 
