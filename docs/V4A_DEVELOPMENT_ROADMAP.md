@@ -59,6 +59,8 @@ The first V4-A layers are implemented under `v4a/`:
     certificate before accepting a result.
 22. A replayable derivation DAG that synthesizes a shared typed lemma once and
     lets multiple consumers reuse it only in its original context and regime.
+23. A dependency-aware cache key and selective invalidation primitive that
+    reopens only obligations affected by changed evidence dependencies.
 
 The current external evidence is:
 
@@ -69,7 +71,7 @@ The current external evidence is:
 | Batch 3 remediation | 23 proved, 7 exact falsifications, 0 open, 30/30 replay-valid |
 | Fresh hard Batch 4 | 11 proved, 3 exact falsifications, 1 open, 14/14 accepted results replay-valid |
 | Fresh exact-model Batch 5 | 1 proved, 7 exact falsifications, 4 open; 8 accepted results replay-valid; byte-identical repeat |
-| V4-A CTest | 36/36 tests passed |
+| V4-A CTest | 37/37 tests passed |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -173,8 +175,8 @@ enumeration of the requested finite space, and a budget-limited search.
 Replay also rejects wrong-target, stale, incomplete, policy-inconsistent, and
 non-exact evidence.
 
-A9.1 through A9.8, A10.1, A10.2, and A10.3 are complete; A10.4 is the
-current implementation step.
+A9.1 through A9.8, A10.1, A10.2, A10.3, and A10.4 are complete; A10.5 is
+the current implementation step.
 
 ### A10 — Research proof planning and scheduler integration
 
@@ -217,9 +219,11 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is A10.4: add dependency-aware cache keys
-and invalidation on top of the reusable lemma DAG. A10.3’s result record is in
-[`V4A_A10_LEMMA_DAG.md`](V4A_A10_LEMMA_DAG.md), A10.2’s result record is in
+The next implementation milestone is A10.5: integrate scheduler suppression
+and coalescing with the dependency-aware cache and reusable lemma DAG. A10.4’s
+result record is in
+[`V4A_A10_CACHE_INVALIDATION.md`](V4A_A10_CACHE_INVALIDATION.md), A10.3’s
+result record is in [`V4A_A10_LEMMA_DAG.md`](V4A_A10_LEMMA_DAG.md), A10.2’s result record is in
 [`V4A_A10_BIDIRECTIONAL_SEARCH.md`](V4A_A10_BIDIRECTIONAL_SEARCH.md), A10.1’s
 state record is in [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md), and
 A9.8’s fresh blind result is recorded in

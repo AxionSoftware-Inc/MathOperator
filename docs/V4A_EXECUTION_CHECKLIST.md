@@ -103,8 +103,8 @@ list of direct rules.
 | A10.1 | Define bounded proof-search state and strategy contracts | DONE | [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md); typed target/context/regime/evidence state with bounded strategy contracts; full Release CTest 34/34 |
 | A10.2 | Implement bidirectional proof search with typed frontier meetings | DONE | [`V4A_A10_BIDIRECTIONAL_SEARCH.md`](V4A_A10_BIDIRECTIONAL_SEARCH.md); compatible typed frontiers meet, then require replayable proof; full Release CTest 35/35 and sanitizer 1/1 |
 | A10.3 | Implement reusable lemma synthesis and derivation DAGs | DONE | [`V4A_A10_LEMMA_DAG.md`](V4A_A10_LEMMA_DAG.md); shared replayable intermediates are generated once and consumed by multiple targets; full Release CTest 36/36 and sanitizer 1/1 |
-| A10.4 | Add dependency-aware cache keys and invalidation | IN_PROGRESS | New evidence reopens only affected obligations |
-| A10.5 | Integrate scheduler suppression/coalescing | TODO | Identical unresolved work is suppressed without global try-once behavior |
+| A10.4 | Add dependency-aware cache keys and invalidation | DONE | [`V4A_A10_CACHE_INVALIDATION.md`](V4A_A10_CACHE_INVALIDATION.md); only obligations using changed dependencies reopen; full Release CTest 37/37 and sanitizer 1/1 |
+| A10.5 | Integrate scheduler suppression/coalescing | IN_PROGRESS | Identical unresolved work is suppressed without global try-once behavior |
 | A10.6 | Add budget, exhaustion, and unknown-state accounting | TODO | `BUDGET_ENDED` is not reported as `EXHAUSTED` or `PROVED` |
 | A10.7 | Add repeated-state, changed-evidence, and alternative-strategy tests | TODO | Scheduler changes behavior only when evidence or strategy changes |
 
@@ -135,7 +135,11 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A10.4` is the current working item. A10.3 closed with replayable reusable
+`A10.5` is the current working item. A10.4 closed with dependency-aware cache
+keys and selective invalidation; its result record is in
+[`V4A_A10_CACHE_INVALIDATION.md`](V4A_A10_CACHE_INVALIDATION.md). The full
+Release CTest is **37/37** and the isolated ASan/UBSan test is **1/1**.
+A10.3 closed with replayable reusable
 lemma nodes and dependency-aware derivation DAGs; its result record is in
 [`V4A_A10_LEMMA_DAG.md`](V4A_A10_LEMMA_DAG.md). The full Release CTest is
 **36/36** and the isolated ASan/UBSan test is **1/1**. A10.2 closed with the bounded typed

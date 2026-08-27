@@ -633,4 +633,109 @@ const char* to_string(LemmaStatus status) {
   return "unknown";
 }
 
+bool EvidenceDependency::valid() const {
+  return !id.empty() && !evidence_digest.empty();
+}
+
+std::string EvidenceDependency::canonical() const {
+  return "dependency(id=" + id + ";evidence=" + evidence_digest + ")";
+}
+
+bool DependencyAwareCacheKey::valid() const {
+  if (work.target_digest.empty() || work.context_digest.empty() || work.regime_digest.empty() ||
+      work.strategy_id.empty() || work.evidence_state_digest.empty())
+    return false;
+  std::set<std::string> seen;
+  for (const auto& dependency : dependencies) {
+    if (!dependency.valid() || !seen.insert(dependency.id).second) return false;
+  }
+  return true;
+}
+
+std::string DependencyAwareCacheKey::canonical() const {
+  auto ordered = dependencies;
+  std::sort(ordered.begin(), ordered.end(), [](const EvidenceDependency& left,
+                                               const EvidenceDependency& right) {
+    if (left.id != right.id) return left.id < right.id;
+    return left.evidence_digest < right.evidence_digest;
+  });
+  std::string result = "dependency-cache-key(work=" + work.canonical() + ";deps=";
+  for (const auto& dependency : ordered)
+    result += std::to_string(dependency.canonical().size()) + ":" + dependency.canonical() + ";";
+  return result + ")";
+}
+
+DependencyAwareCacheKey dependency_cache_key(
+    const BoundedSearchState& state, std::vector<EvidenceDependency> dependencies) {
+  if (!state.valid()) return {};
+  std::sort(dependencies.begin(), dependencies.end(), [](const EvidenceDependency& left,
+                                                          const EvidenceDependency& right) {
+    if (left.id != right.id) return left.id < right.id;
+    return left.evidence_digest < right.evidence_digest;
+  });
+  return {state.work_identity(), std::move(dependencies)};
+}
+
+CacheDecision DependencyAwareResearchCache::admit(const DependencyAwareCacheKey& key) const {
+  CacheDecision decision;
+  decision.key = key.canonical();
+  if (!key.valid()) {
+    decision.admission = CacheAdmission::Rejected;
+    decision.reason = "dependency-aware cache key is invalid";
+    return decision;
+  }
+  if (entries_.find(decision.key) != entries_.end()) {
+    decision.admission = CacheAdmission::Suppressed;
+    decision.reason = "identical dependency-aware research state is cached";
+    return decision;
+  }
+  decision.admission = CacheAdmission::Execute;
+  decision.reason = "dependency-aware research state is new or invalidated";
+  return decision;
+}
+
+void DependencyAwareResearchCache::record_unresolved(const DependencyAwareCacheKey& key) {
+  if (!key.valid()) return;
+  const auto canonical = key.canonical();
+  const auto iterator = entries_.find(canonical);
+  if (iterator != entries_.end() && iterator->second.status == EntryStatus::Accepted) return;
+  entries_[canonical] = {key, EntryStatus::Unresolved};
+}
+
+void DependencyAwareResearchCache::record_accepted(const DependencyAwareCacheKey& key) {
+  if (!key.valid()) return;
+  entries_[key.canonical()] = {key, EntryStatus::Accepted};
+}
+
+std::size_t DependencyAwareResearchCache::invalidate_dependency(
+    const std::string& dependency_id, const std::string& new_evidence_digest) {
+  if (dependency_id.empty() || new_evidence_digest.empty()) return 0;
+  std::size_t invalidated = 0;
+  for (auto iterator = entries_.begin(); iterator != entries_.end();) {
+    bool affected = false;
+    for (const auto& dependency : iterator->second.key.dependencies) {
+      if (dependency.id == dependency_id && dependency.evidence_digest != new_evidence_digest) {
+        affected = true;
+        break;
+      }
+    }
+    if (!affected) {
+      ++iterator;
+      continue;
+    }
+    iterator = entries_.erase(iterator);
+    ++invalidated;
+  }
+  return invalidated;
+}
+
+const char* to_string(CacheAdmission admission) {
+  switch (admission) {
+    case CacheAdmission::Execute: return "execute";
+    case CacheAdmission::Suppressed: return "suppressed";
+    case CacheAdmission::Rejected: return "rejected";
+  }
+  return "unknown";
+}
+
 }  // namespace opforge::v4a::research

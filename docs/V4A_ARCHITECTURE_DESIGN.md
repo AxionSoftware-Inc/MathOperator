@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A10.3 completed, A10.4 next
+**Status:** approved development baseline; A0-A10.4 completed, A10.5 next
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/1.5
+**Record version:** V4-A/1.6
 
 ## 1. Decision and scope
 
@@ -287,8 +287,21 @@ non-proof states. A10.3 adds replayable lemma nodes and derivation DAGs: a
 consumer can materialize only explicitly named dependencies in the original
 base context and regime, then must pass the ordinary proof replay boundary.
 Missing dependencies, cycles, stale contexts, and mixed regimes fail closed.
-Dependency-aware cache invalidation remains A10.4. See
+A10.4 adds dependency-aware cache keys and selective invalidation: a changed
+dependency digest reopens entries that mention that dependency, while
+unrelated cached obligations remain suppressed. Scheduler coalescing remains
+A10.5. See
 [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md).
+
+### 7.2 Dependency-aware research cache
+
+The A10.4 cache extends a canonical work identity with explicit evidence
+dependency pairs. It distinguishes an unchanged dependency digest from a
+changed one and invalidates only matching entries. Invalid state, malformed
+dependencies, duplicate IDs, and empty identity fields fail closed. This is a
+local invalidation primitive below the scheduler; it does not make scheduler
+admission global or infer mathematical truth. See
+[`V4A_A10_CACHE_INVALIDATION.md`](V4A_A10_CACHE_INVALIDATION.md).
 
 ## 8. Trust boundaries and epistemic invariants
 

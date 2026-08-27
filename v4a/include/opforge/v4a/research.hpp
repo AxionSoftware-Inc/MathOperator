@@ -161,9 +161,58 @@ class DerivationDag {
   std::map<std::string, LemmaNode> nodes_;
 };
 
+struct EvidenceDependency {
+  std::string id;
+  std::string evidence_digest;
+
+  bool valid() const;
+  std::string canonical() const;
+};
+
+struct DependencyAwareCacheKey {
+  scheduler::WorkIdentity work;
+  std::vector<EvidenceDependency> dependencies;
+
+  bool valid() const;
+  std::string canonical() const;
+};
+
+DependencyAwareCacheKey dependency_cache_key(
+    const BoundedSearchState& state, std::vector<EvidenceDependency> dependencies = {});
+
+enum class CacheAdmission { Execute, Suppressed, Rejected };
+
+struct CacheDecision {
+  CacheAdmission admission{CacheAdmission::Rejected};
+  std::string key;
+  std::string reason;
+
+  bool execute() const { return admission == CacheAdmission::Execute; }
+};
+
+class DependencyAwareResearchCache {
+ public:
+  CacheDecision admit(const DependencyAwareCacheKey& key) const;
+  void record_unresolved(const DependencyAwareCacheKey& key);
+  void record_accepted(const DependencyAwareCacheKey& key);
+  std::size_t invalidate_dependency(const std::string& dependency_id,
+                                    const std::string& new_evidence_digest);
+  std::size_t entry_count() const { return entries_.size(); }
+
+ private:
+  enum class EntryStatus { Unresolved, Accepted };
+  struct Entry {
+    DependencyAwareCacheKey key;
+    EntryStatus status{EntryStatus::Unresolved};
+  };
+
+  std::map<std::string, Entry> entries_;
+};
+
 const char* to_string(StrategyKind kind);
 const char* to_string(FrontierDirection direction);
 const char* to_string(BidirectionalStatus status);
 const char* to_string(LemmaStatus status);
+const char* to_string(CacheAdmission admission);
 
 }  // namespace opforge::v4a::research
