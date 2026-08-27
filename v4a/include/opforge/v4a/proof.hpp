@@ -43,6 +43,22 @@ struct Fact {
   std::string canonical() const;
 };
 
+enum class SubstitutionStatus { Applied, Unchanged, Rejected };
+
+struct SubstitutionResult {
+  SubstitutionStatus status{SubstitutionStatus::Rejected};
+  algebra::TermPtr source;
+  algebra::TermPtr from;
+  algebra::TermPtr to;
+  algebra::TermPtr result;
+  std::string reason;
+
+  bool accepted() const {
+    return status == SubstitutionStatus::Applied || status == SubstitutionStatus::Unchanged;
+  }
+  bool changed() const { return status == SubstitutionStatus::Applied; }
+};
+
 struct ProofContext {
   std::vector<Fact> facts;
   std::string id;
@@ -104,6 +120,12 @@ ProofResult prove(const Equality& target, const ProofContext& context,
                   const normalization::NormalizationTheory& theory =
                       normalization::NormalizationTheory::operator_algebra());
 
+SubstitutionResult substitute(const algebra::TermPtr& source,
+                              const algebra::TermPtr& from,
+                              const algebra::TermPtr& to);
+
+bool replay(const SubstitutionResult& result);
+
 bool replay(const ProofCertificate& certificate, const ProofContext& context,
             const normalization::NormalizationTheory& theory =
                 normalization::NormalizationTheory::operator_algebra());
@@ -119,5 +141,6 @@ bool replay(const GoalProofCertificate& certificate, const ProofContext& context
 const char* to_string(FactKind kind);
 const char* to_string(GoalKind kind);
 const char* to_string(ProofStatus status);
+const char* to_string(SubstitutionStatus status);
 
 }  // namespace opforge::v4a::proof

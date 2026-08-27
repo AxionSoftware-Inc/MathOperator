@@ -1286,6 +1286,60 @@ ProofResult prove_internal(const Equality& target, const ProofContext& context,
 
 }  // namespace
 
+SubstitutionResult substitute(const algebra::TermPtr& source,
+                              const algebra::TermPtr& from,
+                              const algebra::TermPtr& to) {
+  SubstitutionResult result;
+  result.source = source;
+  result.from = from;
+  result.to = to;
+
+  const auto source_type = algebra::infer_type(source);
+  const auto from_type = algebra::infer_type(from);
+  const auto to_type = algebra::infer_type(to);
+  if (source_type.status != algebra::TypeStatus::Valid ||
+      from_type.status != algebra::TypeStatus::Valid ||
+      to_type.status != algebra::TypeStatus::Valid) {
+    result.reason = "substitution requires three well-typed terms";
+    return result;
+  }
+  if (from_type.type != to_type.type) {
+    result.reason = "substitution replacement changes the term type";
+    return result;
+  }
+
+  if (!structural_replace(source, from, to, result.result) || !result.result) {
+    result.reason = "substitution could not traverse the term grammar";
+    result.result.reset();
+    return result;
+  }
+  const auto result_type = algebra::infer_type(result.result);
+  if (result_type.status != algebra::TypeStatus::Valid ||
+      result_type.type != source_type.type) {
+    result.reason = "substitution produced an invalid or differently typed term";
+    result.result.reset();
+    return result;
+  }
+  result.status = result.result->canonical() == source->canonical()
+                      ? SubstitutionStatus::Unchanged
+                      : SubstitutionStatus::Applied;
+  result.reason = result.status == SubstitutionStatus::Applied
+                      ? "typed recursive substitution applied"
+                      : "typed recursive substitution found no canonical change";
+  return result;
+}
+
+bool replay(const SubstitutionResult& result) {
+  if (!result.accepted() || !result.source || !result.from || !result.to || !result.result)
+    return false;
+  const auto replayed = substitute(result.source, result.from, result.to);
+  if (!replayed.accepted() || !replayed.result ||
+      replayed.result->canonical() != result.result->canonical() ||
+      replayed.status != result.status)
+    return false;
+  return true;
+}
+
 std::string Equality::canonical() const {
   return (left ? left->canonical() : "null") + "=" + (right ? right->canonical() : "null");
 }
@@ -1520,6 +1574,15 @@ const char* to_string(ProofStatus status) {
     case ProofStatus::Proved: return "proved";
     case ProofStatus::Unresolved: return "unresolved";
     case ProofStatus::Rejected: return "rejected";
+  }
+  return "unknown";
+}
+
+const char* to_string(SubstitutionStatus status) {
+  switch (status) {
+    case SubstitutionStatus::Applied: return "applied";
+    case SubstitutionStatus::Unchanged: return "unchanged";
+    case SubstitutionStatus::Rejected: return "rejected";
   }
   return "unknown";
 }

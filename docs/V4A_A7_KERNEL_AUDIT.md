@@ -67,3 +67,18 @@ be handled by the same generic rule.
 5. Run a new blind batch and only then mark A7 complete.
 
 The audit is complete. The next task is `A7.2`.
+
+## A7.2 result
+
+`proof::substitute` now exposes the audited recursive traversal as a typed
+operation with `Applied`, `Unchanged`, and `Rejected` outcomes. It validates
+the source, replacement, replacement type, and rebuilt result. The matching
+`proof::replay` call recomputes the substitution and rejects a changed result
+or changed status.
+
+The A7.2 test covers nested addition, scalar multiplication, composition,
+adjoint, inverse candidate, commutator, zero/identity leaves, scalar-leaf
+replacement, no-match behavior, wrong-type rejection, and certificate replay.
+The isolated V4-A build and complete test set passed **12/12**.
+
+A7.2 is complete. The next task is `A7.3`.
