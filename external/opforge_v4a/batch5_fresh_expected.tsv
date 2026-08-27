@@ -1,0 +1,14 @@
+# evaluator-only; never read by v4a/src or batch5_fresh_pass.cpp
+case_id	classification	note
+B5-01	FALSIFIED	exact projection witness
+B5-02	OPEN_UNKNOWN	complete requested projection enumeration without witness
+B5-03	FALSIFIED	exact nilpotent witness with nonzero square
+B5-04	OPEN_UNKNOWN	complete requested nilpotent enumeration without witness
+B5-05	FALSIFIED	exact weighted-shift witness with nonzero square
+B5-06	FALSIFIED	exact sparse one-sided-product witness
+B5-07	FALSIFIED	exact dense witness
+B5-08	OPEN_UNKNOWN	global search bound is intentionally limiting
+B5-09	PROVED	inverse law under invertibility premise
+B5-10	FALSIFIED	exact square-zero nilpotent witness that is nonzero
+B5-11	FALSIFIED	exact non-identity projection witness
+B5-12	OPEN_UNKNOWN	complete requested weighted-shift enumeration without witness

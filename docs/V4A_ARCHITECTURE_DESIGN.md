@@ -1,6 +1,6 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A9.7 completed, A9.8 next
+**Status:** approved development baseline; A0-A9.8 completed, A10.1 next
 
 **Branch:** `development/math-core-v4-remediation`
 
@@ -23,9 +23,9 @@ must not be represented in production as case identifiers, target rules,
 answer tables, or evaluator-derived facts.
 
 This record is the architecture gate for the V4-A capability program. The
-initial A0-A6 implementation is recorded below; the next authorized work is
-the generic A7/A8 foundation. No phase claims universal mathematics or
-unbounded theorem-solving capability.
+completed A0-A9 foundation is recorded below; the next authorized work is
+bounded research proof planning in A10. No phase claims universal mathematics
+or unbounded theorem-solving capability.
 
 ## 2. Current failure boundaries
 

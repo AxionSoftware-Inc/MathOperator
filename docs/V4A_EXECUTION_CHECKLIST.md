@@ -40,8 +40,8 @@ reference-only and must not be modified by V4-A.
 | A6 | Evidence-state scheduler suppression | DONE | Unchanged evidence suppressed; changed evidence reopened |
 | A7 | General proof-kernel closure | DONE | Degree/arity-independent derivation and replay |
 | A8 | Typed semantic property judgments | DONE | Property propagation and missing-side-condition controls |
-| A9 | Broader exact model backends | IN_PROGRESS | New exact model families and independent replay |
-| A10 | Research planning and scheduler integration | TODO | Bounded search, lemma DAGs, and evidence-aware reopening |
+| A9 | Broader exact model backends | DONE | Exact backends, provenance, trust controls, and fresh blind Batch 5 completed |
+| A10 | Research planning and scheduler integration | IN_PROGRESS | Bounded search, lemma DAGs, and evidence-aware reopening |
 | A11 | Compatibility and blind release gate | TODO | V3.9 parity, fresh blind improvement, zero leakage |
 | R | V4-A measured release/freeze decision | TODO | All release gates pass and scope is disclosed |
 
@@ -91,7 +91,7 @@ bounds, and independent replay.
 | A9.5 | Add exact shift, projection, nilpotent, and weighted families | DONE | [`V4A_A9_STRUCTURED_FAMILIES.md`](V4A_A9_STRUCTURED_FAMILIES.md); exact structured generators and bounded replay; isolated CTest 30/30 |
 | A9.6 | Add model-bound and provenance accounting | DONE | [`V4A_A9_SEARCH_PROVENANCE.md`](V4A_A9_SEARCH_PROVENANCE.md); witness, complete-enumeration, and bound-limited states are distinct; full Release CTest 31/31 |
 | A9.7 | Add tamper, wrong-target, incomplete-assignment, and approximate-value controls | DONE | [`V4A_A9_TRUST_BOUNDARY.md`](V4A_A9_TRUST_BOUNDARY.md); invalid evidence is rejected; full Release CTest 32/32 |
-| A9.8 | Run fresh blind falsification batch | IN_PROGRESS | Exact counterexamples generalize beyond existing families |
+| A9.8 | Run fresh blind falsification batch | DONE | [`../external/opforge_v4a/batch5_fresh_results.md`](../external/opforge_v4a/batch5_fresh_results.md); 7 exact falsifications, 1 proof, 4 honest open; 8 accepted results replay-valid; byte-identical repeat |
 
 ## A10 — Research planning and scheduler integration
 
@@ -135,7 +135,12 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A9.8` is the current working item. A9.7 closed with the model-evidence trust
+`A10.1` is the current working item. A9.8 closed with the fresh blind Batch 5
+record in [`../external/opforge_v4a/batch5_fresh_results.md`](../external/opforge_v4a/batch5_fresh_results.md),
+input digest `624e46e34952586f06c9c870f1191e95f9a88c6c105a6a4d607505b3c801c50f`,
+byte-identical repeat, 7 exact falsifications, 1 proof, 4 honest open, and 8
+accepted results replay-valid. The full Release CTest gate is **33/33** and
+the isolated Batch-5 sanitizer gate is **1/1**. A9.7 closed with the model-evidence trust
 boundary record in [`V4A_A9_TRUST_BOUNDARY.md`](V4A_A9_TRUST_BOUNDARY.md),
 negative controls for wrong target, stale trace, incomplete assignment,
 missing evidence, entry-domain, and non-exact values, and full V4-A Release

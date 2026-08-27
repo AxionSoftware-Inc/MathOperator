@@ -50,6 +50,8 @@ The first V4-A layers are implemented under `v4a/`:
     entry domain, family policy, global bound, and checked-assignment count.
 18. Fail-closed replay controls for wrong targets, stale traces, incomplete
     assignments, policy/domain tampering, and non-exact rational values.
+19. A fresh post-A9.7 blind batch covering structured families, complete
+    finite enumeration, and deliberate bound-limited search provenance.
 
 The current external evidence is:
 
@@ -59,7 +61,8 @@ The current external evidence is:
 | Batch 2 | 15 proved, 4 exact falsifications, 1 mathematically open case, 19/19 accepted results replay-valid |
 | Batch 3 remediation | 23 proved, 7 exact falsifications, 0 open, 30/30 replay-valid |
 | Fresh hard Batch 4 | 11 proved, 3 exact falsifications, 1 open, 14/14 accepted results replay-valid |
-| V4-A CTest | 32/32 tests passed |
+| Fresh exact-model Batch 5 | 1 proved, 7 exact falsifications, 4 open; 8 accepted results replay-valid; byte-identical repeat |
+| V4-A CTest | 33/33 tests passed |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -163,7 +166,7 @@ enumeration of the requested finite space, and a budget-limited search.
 Replay also rejects wrong-target, stale, incomplete, policy-inconsistent, and
 non-exact evidence.
 
-A9.1 through A9.7 are complete; A9.8 is the current implementation step.
+A9.1 through A9.8 are complete; A10.1 is the current implementation step.
 
 ### A10 — Research proof planning and scheduler integration
 
@@ -205,13 +208,11 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is A9.8: run a fresh blind falsification
-batch through the exact model families and the A9.7 trust boundary. A9.6
-added model-bound and provenance accounting; its record is in
-[`V4A_A9_SEARCH_PROVENANCE.md`](V4A_A9_SEARCH_PROVENANCE.md), and A9.7’s
-replay controls are recorded in
-[`V4A_A9_TRUST_BOUNDARY.md`](V4A_A9_TRUST_BOUNDARY.md).
-This must preserve the A8 evidence boundary. Before declaring V4
-research-engine ready, run the frozen V3.9 compatibility harness and at least
-one new blind batch whose inputs were authored after the implementation
-freeze.
+The next implementation milestone is A10.1: define the bounded proof-search
+state and strategy contracts so model search, proof search, context, regime,
+and evidence share an explicit research state. A9.8’s fresh blind result is
+recorded in
+[`../external/opforge_v4a/batch5_fresh_results.md`](../external/opforge_v4a/batch5_fresh_results.md).
+The A8 evidence boundary remains mandatory. Before declaring V4
+research-engine ready, run the frozen V3.9 compatibility harness and the
+release blind/regression gates.

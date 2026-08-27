@@ -40,6 +40,14 @@ not as production reasoning data.
   `v4a/src` or the fresh-batch runner.
 - `a7_fresh_batch_pass.cpp` is the generic post-A7 runner; its raw result is
   recorded in `a7_fresh_results.md`.
+- `batch5_fresh_inputs.md` is the input-only post-A9.7 exact-model batch;
+  `batch5_fresh_inputs.sha256` records its immutable digest.
+- `batch5_fresh_expected.tsv` is evaluator-only data and must never be read by
+  `v4a/src` or the fresh-batch runner.
+- `batch5_fresh_pass.cpp` is the generic post-A9.7 runner; its raw result is
+  recorded in `batch5_fresh_results.md`.
+- `batch5_fresh_results.md` records the first and byte-identical repeated raw
+  run, including exact replay status and search coverage.
 
 ## Leakage boundary
 
