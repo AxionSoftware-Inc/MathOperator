@@ -832,6 +832,23 @@ bool normal_under_context(const TermPtr& value, const ProofContext& context) {
   return false;
 }
 
+bool inverse_commutation_matches(const Equality& target, const ProofContext& context) {
+  TermPtr left;
+  TermPtr right;
+  if (!commutation_relation(target, left, right)) return false;
+
+  const auto commutes_with_inverse = [&](const TermPtr& commuting,
+                                         const TermPtr& inverse_term) {
+    if (!inverse_term || inverse_term->kind() != TermKind::InverseCandidate ||
+        inverse_term->operands().size() != 1)
+      return false;
+    const auto base = inverse_term->operands()[0];
+    return context_knows_invertible(base, context) &&
+           commutes_under_context(commuting, base, context);
+  };
+  return commutes_with_inverse(left, right) || commutes_with_inverse(right, left);
+}
+
 bool context_has_commutation(const TermPtr& left, const TermPtr& right,
                              const ProofContext& context) {
   for (const auto& fact : context.facts) {
@@ -1269,6 +1286,12 @@ ProofResult prove_internal(const Equality& target, const ProofContext& context,
     result.status = ProofStatus::Proved;
     result.reason = "typed normalization made both sides identical";
     result.certificate.steps.push_back({"typed-normalization", target, {}});
+    return result;
+  }
+  if (inverse_commutation_matches(target, context)) {
+    result.status = ProofStatus::Proved;
+    result.reason = "recursive commutation closure transported through an invertible inverse";
+    result.certificate.steps.push_back({"recursive-commutation-inverse-congruence", target, {}});
     return result;
   }
   if (similarity_polynomial_transport_matches(target, context, theory)) {

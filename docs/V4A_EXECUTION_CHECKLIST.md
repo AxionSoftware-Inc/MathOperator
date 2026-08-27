@@ -55,8 +55,8 @@ keeping every inference typed, premise-directed, and replayable.
 | A7.1 | Inventory current proof/normalization shortcuts and define generic closure invariants | DONE | [`V4A_A7_KERNEL_AUDIT.md`](V4A_A7_KERNEL_AUDIT.md) records the boundaries and invariants |
 | A7.2 | Implement recursive structural substitution for every term constructor | DONE | Public typed substitution/replay API; isolated V4-A CTest 12/12 |
 | A7.3 | Generalize polynomial and similarity transport | DONE | Degree-8 nested similarity-chain proof and replay; isolated CTest 13/13 |
-| A7.4 | Add recursive finite-sum/product closure from pairwise commutation | IN_PROGRESS | Three-or-more-factor products/sums derive without arity-specific rules |
-| A7.5 | Add power/divisibility reasoning for nilpotence | TODO | Derived powers follow explicit premises and replay steps |
+| A7.4 | Add recursive finite-sum/product closure from pairwise commutation | DONE | Four-component sum/product closure; isolated CTest 14/14 |
+| A7.5 | Add power/divisibility reasoning for nilpotence | IN_PROGRESS | Derived powers follow explicit premises and replay steps |
 | A7.6 | Replace hidden booleans with explicit side-condition objects in the kernel | TODO | Missing, incompatible, and satisfied conditions are distinguishable |
 | A7.7 | Add positive, negative, missing-premise, and wrong-regime tests | TODO | No false proof when a side condition is absent or incompatible |
 | A7.8 | Run a fresh A7 blind batch and leakage/ablation checks | TODO | Improvement transfers to unseen structures, not recorded examples |
@@ -135,8 +135,8 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A7.4` is the current working item. When it is complete, this table must be
-updated with its commit and evidence summary before `A7.5` is started. The
+`A7.5` is the current working item. When it is complete, this table must be
+updated with its commit and evidence summary before `A7.6` is started. The
 same rule applies to every later task. A user message containing only
 “keyingisi” means continue with the first remaining `TODO` after the current
 task, provided its predecessor is `DONE` and no gate has failed.

@@ -98,3 +98,18 @@ invertible similarities, a two-step transport chain, and certificate replay.
 The isolated V4-A build and complete test set passed **13/13**.
 
 A7.3 is complete. The next task is `A7.4`.
+
+## A7.4 result
+
+The proof kernel now recognizes inverse commutation from recursive component
+commutation and an explicit invertibility fact. The rule works through nested
+finite sums and products without materializing a separate rule for each
+arity. It remains conservative: a component without a commutation premise or
+an inverse without an invertibility fact does not produce a proof.
+
+The A7.4 tests cover a four-component nested sum, an inverse of that sum,
+pairwise commutation premises, a four-factor product of normal operators,
+wrong/missing premises through the existing negative controls, and certificate
+replay. The isolated V4-A build and complete test set passed **14/14**.
+
+A7.4 is complete. The next task is `A7.5`.
