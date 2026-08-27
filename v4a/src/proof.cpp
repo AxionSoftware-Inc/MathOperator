@@ -887,8 +887,9 @@ bool power_of(const TermPtr& term, const TermPtr& base, std::size_t& exponent) {
   return true;
 }
 
-bool context_has_nilpotent_power(const TermPtr& value, const ProofContext& context) {
-  if (!value) return false;
+std::optional<PowerZeroDerivation> find_power_zero_derivation(
+    const TermPtr& value, const ProofContext& context) {
+  if (!value) return std::nullopt;
 
   // Direct nilpotence: value^n = 0 for n > 1.
   for (const auto& fact : context.facts) {
@@ -896,11 +897,19 @@ bool context_has_nilpotent_power(const TermPtr& value, const ProofContext& conte
     const auto inspect = [&](const TermPtr& power_term, const TermPtr& zero) {
       if (!zero || zero->kind() != TermKind::Zero) return false;
       std::size_t exponent = 0;
-      return power_of(power_term, value, exponent) && exponent > 1;
-    };
-    if (inspect(fact.equality.left, fact.equality.right) ||
-        inspect(fact.equality.right, fact.equality.left))
+      if (!power_of(power_term, value, exponent) || exponent <= 1) return false;
       return true;
+    };
+    if (inspect(fact.equality.left, fact.equality.right)) {
+      std::size_t exponent = 0;
+      power_of(fact.equality.left, value, exponent);
+      return PowerZeroDerivation{value, value, 1, exponent, fact.equality};
+    }
+    if (inspect(fact.equality.right, fact.equality.left)) {
+      std::size_t exponent = 0;
+      power_of(fact.equality.right, value, exponent);
+      return PowerZeroDerivation{value, value, 1, exponent, fact.equality};
+    }
   }
 
   // Derived nilpotence: if value = base^k and base^n = 0 with k | n, then
@@ -911,7 +920,7 @@ bool context_has_nilpotent_power(const TermPtr& value, const ProofContext& conte
   std::size_t value_exponent = 0;
   if (!composition_parts(value, outer, base) ||
       !power_of(value, base, value_exponent) || value_exponent <= 1)
-    return false;
+    return std::nullopt;
   for (const auto& fact : context.facts) {
     if (fact.kind != FactKind::Equality) continue;
     const auto inspect = [&](const TermPtr& power_term, const TermPtr& zero) {
@@ -920,11 +929,20 @@ bool context_has_nilpotent_power(const TermPtr& value, const ProofContext& conte
       return power_of(power_term, base, base_exponent) && base_exponent > 1 &&
              base_exponent % value_exponent == 0;
     };
-    if (inspect(fact.equality.left, fact.equality.right) ||
-        inspect(fact.equality.right, fact.equality.left))
-      return true;
+    if (inspect(fact.equality.left, fact.equality.right)) {
+      std::size_t base_exponent = 0;
+      power_of(fact.equality.left, base, base_exponent);
+      return PowerZeroDerivation{value, base, value_exponent, base_exponent,
+                                 fact.equality};
+    }
+    if (inspect(fact.equality.right, fact.equality.left)) {
+      std::size_t base_exponent = 0;
+      power_of(fact.equality.right, base, base_exponent);
+      return PowerZeroDerivation{value, base, value_exponent, base_exponent,
+                                 fact.equality};
+    }
   }
-  return false;
+  return std::nullopt;
 }
 
 bool matches_equality(const Equality& target, const TermPtr& expected_left,
@@ -1208,7 +1226,7 @@ std::optional<std::string> hilbert_property_match(const Equality& target,
   if ((target.left && target.left->kind() == TermKind::Zero) ||
       (target.right && target.right->kind() == TermKind::Zero)) {
     const auto value = target.left->kind() == TermKind::Zero ? target.right : target.left;
-    if (normal_under_context(value, context) && context_has_nilpotent_power(value, context))
+    if (normal_under_context(value, context) && find_power_zero_derivation(value, context))
       return "normal-nilpotent-zero";
     if (value && value->kind() == TermKind::Symbol) {
       for (const auto& fact : context.facts) {
@@ -1400,6 +1418,25 @@ bool replay(const SubstitutionResult& result) {
   if (!replayed.accepted() || !replayed.result ||
       replayed.result->canonical() != result.result->canonical() ||
       replayed.status != result.status)
+    return false;
+  return true;
+}
+
+std::optional<PowerZeroDerivation> derive_power_zero(const algebra::TermPtr& value,
+                                                     const ProofContext& context) {
+  const auto derivation = find_power_zero_derivation(value, context);
+  if (!derivation || !derivation->valid()) return std::nullopt;
+  return derivation;
+}
+
+bool replay(const PowerZeroDerivation& derivation, const ProofContext& context) {
+  if (!derivation.valid()) return false;
+  const auto replayed = derive_power_zero(derivation.value, context);
+  if (!replayed || !replayed->valid() ||
+      replayed->base->canonical() != derivation.base->canonical() ||
+      replayed->value_exponent != derivation.value_exponent ||
+      replayed->premise_exponent != derivation.premise_exponent ||
+      replayed->premise.canonical() != derivation.premise.canonical())
     return false;
   return true;
 }

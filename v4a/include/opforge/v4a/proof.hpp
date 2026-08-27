@@ -126,6 +126,24 @@ SubstitutionResult substitute(const algebra::TermPtr& source,
 
 bool replay(const SubstitutionResult& result);
 
+struct PowerZeroDerivation {
+  algebra::TermPtr value;
+  algebra::TermPtr base;
+  std::size_t value_exponent{0};
+  std::size_t premise_exponent{0};
+  Equality premise;
+
+  bool valid() const {
+    return value && base && value_exponent > 0 && premise_exponent > 1 &&
+           premise_exponent % value_exponent == 0;
+  }
+};
+
+std::optional<PowerZeroDerivation> derive_power_zero(const algebra::TermPtr& value,
+                                                     const ProofContext& context);
+
+bool replay(const PowerZeroDerivation& derivation, const ProofContext& context);
+
 bool replay(const ProofCertificate& certificate, const ProofContext& context,
             const normalization::NormalizationTheory& theory =
                 normalization::NormalizationTheory::operator_algebra());

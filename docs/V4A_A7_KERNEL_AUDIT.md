@@ -113,3 +113,18 @@ wrong/missing premises through the existing negative controls, and certificate
 replay. The isolated V4-A build and complete test set passed **14/14**.
 
 A7.4 is complete. The next task is `A7.5`.
+
+## A7.5 result
+
+Nilpotence power reasoning now exposes `PowerZeroDerivation` evidence rather
+than returning only an internal boolean. A derivation records the requested
+value, its base and exponent, the premise exponent, and the exact zero
+premise. Replay recomputes the divisibility relation and rejects tampered or
+stale derivations.
+
+The A7.5 tests cover direct nilpotence, divisible derived powers, normal
+operator-to-zero proof use, certificate replay/tampering, and a non-divisible
+negative control. The isolated V4-A build and complete test set passed
+**15/15**.
+
+A7.5 is complete. The next task is `A7.6`.
