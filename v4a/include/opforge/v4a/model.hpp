@@ -403,6 +403,17 @@ bool replay_complex(const ComplexEvaluationTrace& trace,
                     const algebra::TermPtr& term, const ComplexModel& model,
                     std::string* reason = nullptr);
 
+enum class MatrixFamily { Dense, SparseBoundedEntries };
+
+struct ModelSearchPolicy {
+  MatrixFamily family{MatrixFamily::Dense};
+  std::size_t max_nonzero_entries{0};
+  std::size_t max_candidates_per_symbol{100000};
+
+  bool valid() const { return max_candidates_per_symbol > 0; }
+  std::string canonical() const;
+};
+
 struct ExactCounterexampleCertificate {
   proof::Equality target;
   std::vector<proof::Equality> premises;
@@ -410,6 +421,9 @@ struct ExactCounterexampleCertificate {
   Model model;
   ModelDeclaration declaration;
   ModelAssignment assignment;
+  ModelSearchPolicy search_policy;
+  std::size_t search_bound{0};
+  std::size_t models_checked{0};
   std::optional<InfiniteModel> infinite_model;
   std::string context_id;
   std::string regime_id;
@@ -430,6 +444,7 @@ struct ModelSearchRequest {
   std::map<std::string, std::size_t> dimensions;
   std::vector<Rational> entry_values{Rational(-1), Rational(0), Rational(1)};
   std::size_t max_models{500000};
+  ModelSearchPolicy policy;
   std::string context_id;
   std::string regime_id;
 };
@@ -448,5 +463,6 @@ ModelSearchResult find_infinite_counterexample(const ModelSearchRequest& request
 bool replay(const ExactCounterexampleCertificate& certificate, std::string* reason = nullptr);
 
 const char* to_string(SearchStatus status);
+const char* to_string(MatrixFamily family);
 
 }  // namespace opforge::v4a::model

@@ -71,12 +71,13 @@ void collect_symbols(const proof::Equality& equality, std::map<std::string, Type
 }
 
 std::vector<Matrix> candidate_matrices(std::size_t dimension,
-                                       const std::vector<Rational>& values) {
+                                       const std::vector<Rational>& values,
+                                       const ModelSearchPolicy& policy) {
   std::vector<Matrix> result;
   Matrix current = Matrix::zero(dimension, dimension);
   const std::size_t count = dimension * dimension;
-  const std::size_t maximum = 100000;
-  std::function<void(std::size_t)> generate = [&](std::size_t index) {
+  const std::size_t maximum = policy.max_candidates_per_symbol;
+  std::function<void(std::size_t)> generate_dense = [&](std::size_t index) {
     if (result.size() >= maximum) return;
     if (index == count) {
       result.push_back(current);
@@ -86,11 +87,40 @@ std::vector<Matrix> candidate_matrices(std::size_t dimension,
     const auto column = index % dimension;
     for (const auto& value : values) {
       current.at(row, column) = value;
-      generate(index + 1);
+      generate_dense(index + 1);
       if (result.size() >= maximum) return;
     }
   };
-  generate(0);
+  if (policy.family == MatrixFamily::Dense) {
+    generate_dense(0);
+    return result;
+  }
+
+  std::vector<Rational> nonzero_values;
+  for (const auto& value : values) {
+    if (value.is_zero()) continue;
+    if (std::find(nonzero_values.begin(), nonzero_values.end(), value) == nonzero_values.end())
+      nonzero_values.push_back(value);
+  }
+  std::function<void(std::size_t, std::size_t)> generate_sparse =
+      [&](std::size_t index, std::size_t nonzero_count) {
+        if (result.size() >= maximum) return;
+        if (index == count) {
+          result.push_back(current);
+          return;
+        }
+        const auto row = index / dimension;
+        const auto column = index % dimension;
+        current.at(row, column) = Rational(0);
+        generate_sparse(index + 1, nonzero_count);
+        if (result.size() >= maximum || nonzero_count >= policy.max_nonzero_entries) return;
+        for (const auto& value : nonzero_values) {
+          current.at(row, column) = value;
+          generate_sparse(index + 1, nonzero_count + 1);
+          if (result.size() >= maximum) return;
+        }
+      };
+  generate_sparse(0, 0);
   return result;
 }
 
@@ -1550,7 +1580,10 @@ std::string ExactCounterexampleCertificate::canonical() const {
                                            ? declaration.canonical() + "," + assignment.canonical()
                                            : model.canonical();
   return "counterexample(target=" + target.canonical() + ",context=" + context_id +
-         ",regime=" + regime_id + "," + model_description + ",left=" + target_left.canonical() +
+         ",regime=" + regime_id + ",policy=" + search_policy.canonical() +
+         ",search-bound=" + std::to_string(search_bound) +
+         ",models-checked=" + std::to_string(models_checked) + "," + model_description +
+         ",left=" + target_left.canonical() +
          ",right=" + target_right.canonical() +
          (left_evaluation ? ",left-evaluation=" + left_evaluation->canonical() : "") +
          (right_evaluation ? ",right-evaluation=" + right_evaluation->canonical() : "") + ")";
@@ -1558,6 +1591,11 @@ std::string ExactCounterexampleCertificate::canonical() const {
 
 ModelSearchResult find_counterexample(const ModelSearchRequest& request) {
   ModelSearchResult result;
+  if (!request.policy.valid()) {
+    result.status = SearchStatus::Invalid;
+    result.reason = "model search policy has a zero candidate bound";
+    return result;
+  }
   if (!request.target.left || !request.target.right) {
     result.status = SearchStatus::Invalid;
     result.reason = "counterexample target has a null operand";
@@ -1619,7 +1657,7 @@ ModelSearchResult find_counterexample(const ModelSearchRequest& request) {
       result.reason = "finite model requires known square symbol spaces";
       return result;
     }
-    candidates[symbol] = candidate_matrices(*domain, request.entry_values);
+    candidates[symbol] = candidate_matrices(*domain, request.entry_values, request.policy);
   }
   std::vector<std::string> names;
   for (const auto& [symbol, type] : declaration.operator_types) {
@@ -1655,6 +1693,9 @@ ModelSearchResult find_counterexample(const ModelSearchRequest& request) {
     certificate.model = model;
     certificate.declaration = declaration;
     certificate.assignment = assignment_result.assignment;
+    certificate.search_policy = request.policy;
+    certificate.search_bound = request.max_models;
+    certificate.models_checked = result.models_checked;
     certificate.context_id = request.context_id;
     certificate.regime_id = request.regime_id;
     certificate.left_evaluation = left;
@@ -1754,6 +1795,15 @@ bool replay(const ExactCounterexampleCertificate& certificate, std::string* reas
   }
   Model replay_model = certificate.model;
   if (has_decomposed_model(certificate)) {
+    if (!certificate.search_policy.valid()) {
+      if (reason) *reason = "counterexample certificate has an invalid search policy";
+      return false;
+    }
+    if (certificate.search_bound != 0 &&
+        (certificate.models_checked == 0 || certificate.models_checked > certificate.search_bound)) {
+      if (reason) *reason = "counterexample certificate has an invalid search bound record";
+      return false;
+    }
     std::string validation_reason;
     if (!validate(certificate.declaration, certificate.assignment, &validation_reason)) {
       if (reason) *reason = "model declaration/assignment validation failed: " + validation_reason;
@@ -1805,6 +1855,20 @@ const char* to_string(SearchStatus status) {
     case SearchStatus::NotFound: return "not_found";
     case SearchStatus::Unsupported: return "unsupported";
     case SearchStatus::Invalid: return "invalid";
+  }
+  return "unknown";
+}
+
+std::string ModelSearchPolicy::canonical() const {
+  return "search-policy(family=" + std::string(to_string(family)) +
+         ";max-nonzero=" + std::to_string(max_nonzero_entries) +
+         ";max-candidates=" + std::to_string(max_candidates_per_symbol) + ")";
+}
+
+const char* to_string(MatrixFamily family) {
+  switch (family) {
+    case MatrixFamily::Dense: return "dense";
+    case MatrixFamily::SparseBoundedEntries: return "sparse-bounded-entries";
   }
   return "unknown";
 }
