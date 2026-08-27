@@ -1,4 +1,5 @@
 #include "opforge/v4a/proof.hpp"
+#include "opforge/v4a/property_rules.hpp"
 #include "opforge/v4a/scalar.hpp"
 
 #include <algorithm>
@@ -780,6 +781,8 @@ bool same_term(const TermPtr& left, const TermPtr& right) {
 }
 
 bool context_has_normal(const TermPtr& value, const ProofContext& context) {
+  if (property_rules::find(property::PropertyKind::Normal, value, context).has_value())
+    return true;
   for (const auto& fact : context.facts) {
     if (fact.kind != FactKind::Equality) continue;
     TermPtr candidate;
@@ -1264,6 +1267,35 @@ std::optional<std::string> hilbert_property_match(const Equality& target,
   return std::nullopt;
 }
 
+std::optional<std::string> property_judgment_match(const Equality& target,
+                                                    const ProofContext& context) {
+  // These matches are regime-independent when the corresponding property
+  // judgment is already authoritative. Semantic closure that needs a Hilbert
+  // assumption remains in hilbert_property_match below.
+  TermPtr value;
+  if (normal_relation(target, value)) {
+    if (const auto judgment =
+            property_rules::find(property::PropertyKind::Normal, value, context))
+      return judgment->derivation_rule.empty() ? "property-judgment-normal"
+                                               : judgment->derivation_rule;
+  }
+  if (target.left && target.left->kind() == TermKind::Adjoint &&
+      target.left->operands().size() == 1 && same_term(target.right, target.left->operands()[0]))
+    value = target.right;
+  else if (target.right && target.right->kind() == TermKind::Adjoint &&
+           target.right->operands().size() == 1 && same_term(target.left, target.right->operands()[0]))
+    value = target.left;
+  else
+    value.reset();
+  if (value) {
+    if (const auto judgment =
+            property_rules::find(property::PropertyKind::SelfAdjoint, value, context))
+      return judgment->derivation_rule.empty() ? "property-judgment-self-adjoint"
+                                               : judgment->derivation_rule;
+  }
+  return std::nullopt;
+}
+
 ProofResult prove_internal(const Equality& target, const ProofContext& context,
                            const NormalizationTheory& theory, bool allow_inverse_witness) {
   ProofResult result;
@@ -1314,6 +1346,12 @@ ProofResult prove_internal(const Equality& target, const ProofContext& context,
     result.status = ProofStatus::Proved;
     result.reason = "polynomial equality transported through a proved similarity relation";
     result.certificate.steps.push_back({"similarity-polynomial-transport", target, {}});
+    return result;
+  }
+  if (const auto property_rule = property_judgment_match(target, context)) {
+    result.status = ProofStatus::Proved;
+    result.reason = "typed property judgment applied: " + *property_rule;
+    result.certificate.steps.push_back({*property_rule, target, {}});
     return result;
   }
   if (const auto semantic_rule = hilbert_property_match(target, context, theory)) {
