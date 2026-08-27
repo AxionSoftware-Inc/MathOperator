@@ -82,9 +82,45 @@ struct SideCondition {
   std::string canonical() const;
 };
 
+enum class SpaceRelationKind {
+  Inclusion,
+  InvariantSubspace,
+  RangeContainedIn,
+  KernelEqual
+};
+
+struct SpaceRelation {
+  SpaceRelationKind kind{SpaceRelationKind::Inclusion};
+  algebra::Type subspace{algebra::Type::unknown()};
+  algebra::Type ambient{algebra::Type::unknown()};
+  algebra::TermPtr operator_term;
+  SideConditionState state{SideConditionState::Missing};
+  std::string evidence;
+
+  static SpaceRelation inclusion(
+      algebra::Type subspace, algebra::Type ambient,
+      SideConditionState state = SideConditionState::Satisfied,
+      std::string evidence = {});
+  static SpaceRelation invariant_subspace(
+      algebra::TermPtr operator_term, algebra::Type subspace,
+      SideConditionState state = SideConditionState::Satisfied,
+      std::string evidence = {});
+  static SpaceRelation range_contained_in(
+      algebra::TermPtr operator_term, algebra::Type ambient,
+      SideConditionState state = SideConditionState::Satisfied,
+      std::string evidence = {});
+  static SpaceRelation kernel_equal(
+      algebra::TermPtr operator_term, algebra::Type subspace,
+      SideConditionState state = SideConditionState::Satisfied,
+      std::string evidence = {});
+
+  std::string canonical() const;
+};
+
 struct ProofContext {
   std::vector<Fact> facts;
   std::vector<SideCondition> side_conditions;
+  std::vector<SpaceRelation> space_relations;
   std::vector<property::PropertyJudgment> property_judgments;
   std::string id;
   std::string regime_id{"default"};
@@ -99,6 +135,15 @@ struct ProofContext {
   void add_equality(Equality equality);
   void add_invertible(algebra::TermPtr term, std::string label = {});
   void add_side_condition(SideCondition condition);
+  void add_space_relation(SpaceRelation relation);
+  void add_subspace_inclusion(algebra::Type subspace, algebra::Type ambient,
+                              std::string evidence = {});
+  void add_invariant_subspace(algebra::TermPtr operator_term,
+                              algebra::Type subspace, std::string evidence = {});
+  void add_range_containment(algebra::TermPtr operator_term,
+                             algebra::Type ambient, std::string evidence = {});
+  void add_kernel_equality(algebra::TermPtr operator_term,
+                           algebra::Type subspace, std::string evidence = {});
   bool add_property(property::PropertyJudgment judgment);
   void add_finite_dimensional(std::string evidence = {});
   void add_hilbert_space(std::string evidence = {});
@@ -112,8 +157,18 @@ struct SideConditionCheck {
   bool satisfied() const { return state == SideConditionState::Satisfied; }
 };
 
+struct SpaceRelationCheck {
+  SideConditionState state{SideConditionState::Missing};
+  std::string reason;
+
+  bool satisfied() const { return state == SideConditionState::Satisfied; }
+};
+
 SideConditionCheck check_side_condition(const ProofContext& context,
                                         const SideCondition& requested);
+
+SpaceRelationCheck check_space_relation(const ProofContext& context,
+                                        const SpaceRelation& requested);
 
 enum class ProofStatus { Proved, Unresolved, Rejected };
 
@@ -204,5 +259,6 @@ const char* to_string(ProofStatus status);
 const char* to_string(SubstitutionStatus status);
 const char* to_string(SideConditionKind kind);
 const char* to_string(SideConditionState state);
+const char* to_string(SpaceRelationKind kind);
 
 }  // namespace opforge::v4a::proof

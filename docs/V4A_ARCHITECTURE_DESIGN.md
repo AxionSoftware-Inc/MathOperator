@@ -1,6 +1,6 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A6 completed, A7 next
+**Status:** approved development baseline; A0-A8.5 completed, A8.6 next
 
 **Branch:** `development/math-core-v4-remediation`
 
@@ -82,10 +82,17 @@ Planned public concepts:
 - `Type`: scalar, space, operator, or unknown; operator types carry domain,
   codomain, and scalar field.
 - `Term`: symbol/literal, zero, identity, addition, scalar multiplication,
-  composition, adjoint, inverse candidate, and commutator.
+  composition, adjoint, inverse candidate, commutator, and typed restriction.
 - `TypeCheckResult`: valid, invalid, or unknown with a deterministic reason.
 - `TypingContext`: later extension point for declarations, indexed families,
   and side-condition facts.
+
+Space-bearing semantic obligations are represented separately by structured
+`SpaceRelation` records: subspace inclusion, invariant subspace, range
+containment, and kernel equality. A restriction term is structurally typed as
+`M -> codomain(T)` only after its subspace witness is well-formed; the proof
+context must still supply `M ⊆ domain(T)` before the restriction judgment is
+admitted.
 
 ### B. Algebraic normalization
 
@@ -177,7 +184,9 @@ The core type rules are:
    `H -> H` and its scalar field is explicit.
 9. A commutator requires two endomorphisms on the same space. No commutation
    is inferred from syntactic similarity.
-10. Unknown declarations produce `Unknown`, not `Valid`; malformed structures
+10. A restriction `T|_M` carries a typed subspace witness, but inclusion and
+    invariance are separate context-level obligations.
+11. Unknown declarations produce `Unknown`, not `Valid`; malformed structures
     produce `Invalid`.
 
 The type checker is intentionally total over the term grammar: every

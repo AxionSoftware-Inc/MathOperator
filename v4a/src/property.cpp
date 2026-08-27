@@ -15,12 +15,24 @@ bool typed_operator(const algebra::TermPtr& subject) {
   return type.status == algebra::TypeStatus::Valid && type.type.is_operator();
 }
 
+bool requires_related_space(PropertyKind kind) {
+  return kind == PropertyKind::Range || kind == PropertyKind::Kernel ||
+         kind == PropertyKind::InvariantSubspace || kind == PropertyKind::Restriction;
+}
+
 }  // namespace
 
 PropertyJudgment PropertyJudgment::premise(PropertyKind kind, algebra::TermPtr subject,
                                            PropertyStatus status, std::string evidence) {
   return {kind, status, PropertyProvenance::Premise, std::move(subject),
-          std::move(evidence), {}, {}};
+          std::nullopt, std::move(evidence), {}, {}};
+}
+
+PropertyJudgment PropertyJudgment::premise_on_space(
+    PropertyKind kind, algebra::TermPtr subject, algebra::Type related_space,
+    PropertyStatus status, std::string evidence) {
+  return {kind, status, PropertyProvenance::Premise, std::move(subject),
+          std::move(related_space), std::move(evidence), {}, {}};
 }
 
 PropertyJudgment PropertyJudgment::derived(PropertyKind kind, algebra::TermPtr subject,
@@ -29,7 +41,17 @@ PropertyJudgment PropertyJudgment::derived(PropertyKind kind, algebra::TermPtr s
                                            std::vector<std::string> dependencies,
                                            std::string evidence) {
   return {kind, status, PropertyProvenance::Derived, std::move(subject),
-          std::move(evidence), std::move(derivation_rule), std::move(dependencies)};
+          std::nullopt, std::move(evidence), std::move(derivation_rule),
+          std::move(dependencies)};
+}
+
+PropertyJudgment PropertyJudgment::derived_on_space(
+    PropertyKind kind, algebra::TermPtr subject, algebra::Type related_space,
+    PropertyStatus status, std::string derivation_rule,
+    std::vector<std::string> dependencies, std::string evidence) {
+  return {kind, status, PropertyProvenance::Derived, std::move(subject),
+          std::move(related_space), std::move(evidence), std::move(derivation_rule),
+          std::move(dependencies)};
 }
 
 PropertyJudgment PropertyJudgment::evaluator_declaration(PropertyKind kind,
@@ -37,17 +59,34 @@ PropertyJudgment PropertyJudgment::evaluator_declaration(PropertyKind kind,
                                                           PropertyStatus status,
                                                           std::string evidence) {
   return {kind, status, PropertyProvenance::EvaluatorDeclaration, std::move(subject),
-          std::move(evidence), {}, {}};
+          std::nullopt, std::move(evidence), {}, {}};
+}
+
+PropertyJudgment PropertyJudgment::evaluator_declaration_on_space(
+    PropertyKind kind, algebra::TermPtr subject, algebra::Type related_space,
+    PropertyStatus status, std::string evidence) {
+  return {kind, status, PropertyProvenance::EvaluatorDeclaration, std::move(subject),
+          std::move(related_space), std::move(evidence), {}, {}};
 }
 
 PropertyJudgment PropertyJudgment::unknown(PropertyKind kind, algebra::TermPtr subject,
                                            std::string evidence) {
   return {kind, PropertyStatus::Unknown, PropertyProvenance::Unknown, std::move(subject),
-          std::move(evidence), {}, {}};
+          std::nullopt, std::move(evidence), {}, {}};
+}
+
+PropertyJudgment PropertyJudgment::unknown_on_space(
+    PropertyKind kind, algebra::TermPtr subject, algebra::Type related_space,
+    std::string evidence) {
+  return {kind, PropertyStatus::Unknown, PropertyProvenance::Unknown,
+          std::move(subject), std::move(related_space), std::move(evidence), {}, {}};
 }
 
 bool PropertyJudgment::valid() const {
   if (!typed_operator(subject)) return false;
+  if (requires_related_space(kind) &&
+      (!related_space.has_value() || !related_space->is_space()))
+    return false;
   switch (provenance) {
     case PropertyProvenance::Premise:
       return status != PropertyStatus::Unknown;
@@ -81,6 +120,8 @@ std::string PropertyJudgment::canonical() const {
   result += field("status", to_string(status));
   result += field("provenance", to_string(provenance));
   result += field("subject", subject ? subject->canonical() : "null");
+  result += field("related_space",
+                  related_space.has_value() ? related_space->canonical() : "none");
   result += field("evidence", evidence);
   result += field("rule", derivation_rule);
   result += "dependencies=" + std::to_string(dependencies.size()) + ":[";
@@ -100,6 +141,10 @@ const char* to_string(PropertyKind kind) {
     case PropertyKind::Surjective: return "surjective";
     case PropertyKind::Invertible: return "invertible";
     case PropertyKind::Bounded: return "bounded";
+    case PropertyKind::Range: return "range";
+    case PropertyKind::Kernel: return "kernel";
+    case PropertyKind::InvariantSubspace: return "invariant_subspace";
+    case PropertyKind::Restriction: return "restriction";
   }
   return "unknown";
 }

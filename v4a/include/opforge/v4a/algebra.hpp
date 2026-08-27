@@ -50,7 +50,8 @@ enum class TermKind {
   Composition,
   Adjoint,
   InverseCandidate,
-  Commutator
+  Commutator,
+  Restriction
 };
 
 class Term;
@@ -68,6 +69,7 @@ class Term {
   static TermPtr adjoint(TermPtr value);
   static TermPtr inverse(TermPtr value);
   static TermPtr commutator(TermPtr left, TermPtr right);
+  static TermPtr restriction(TermPtr value, const Type& subspace);
 
   TermKind kind() const { return kind_; }
   const std::string& name() const { return name_; }

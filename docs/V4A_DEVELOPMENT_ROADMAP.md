@@ -28,6 +28,8 @@ The first V4-A layers are implemented under `v4a/`:
    unilateral-shift counterexample route.
 7. Evidence-sensitive verification and suppression of identical unresolved
    work when its evidence state has not changed.
+8. Structured range/kernel/invariance relations and a typed restriction
+   constructor whose domain inclusion remains an explicit obligation.
 
 The current external evidence is:
 
@@ -37,7 +39,7 @@ The current external evidence is:
 | Batch 2 | 15 proved, 4 exact falsifications, 1 mathematically open case, 19/19 accepted results replay-valid |
 | Batch 3 remediation | 23 proved, 7 exact falsifications, 0 open, 30/30 replay-valid |
 | Fresh hard Batch 4 | 11 proved, 3 exact falsifications, 1 open, 14/14 accepted results replay-valid |
-| V4-A CTest | 11/11 tests passed |
+| V4-A CTest | 23/23 tests passed |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -59,10 +61,11 @@ The 20-item capability table is therefore treated as a compatibility gate,
 not as an assumption that all items are already implemented. V3.9's frozen
 bounded-research contracts are verified, but restriction/extension (#6) was
 explicitly deferred in the V3 generative-synthesis record and remained a
-`MISS` in the independent rich inclusion/restriction evaluation. V4-A also
-does not yet expose Atlas, restriction, or indexed-family APIs in its current
-public module set. These items must be demonstrated through a fresh
-compatibility harness before any V3.9 release identity is changed.
+`MISS` in the independent rich inclusion/restriction evaluation. V4-A now
+exposes a typed restriction and structured space-relation boundary, but it
+does not yet infer arbitrary range/kernel facts or provide Atlas/indexed-
+family APIs. These items must be demonstrated through a fresh compatibility
+harness before any V3.9 release identity is changed.
 
 ## Remaining capability gaps, in simple terms
 
@@ -74,10 +77,10 @@ compatibility harness before any V3.9 release identity is changed.
   intermediate lemmas or invent missing semantic side conditions.
 - Infinite-dimensional counterexamples currently cover a small exact family;
   broader operator families and symbolic action evaluation are still needed.
-- Semantic properties are currently represented mainly by replayable facts
-  and structural closure. A richer property-judgment system is needed for
-  boundedness, range/kernel conditions, positivity, unitary/surjective facts,
-  and composed side conditions.
+- Semantic properties are represented by replayable facts and structural
+  closure for the current A8 scope. Property invalidation, contradiction
+  handling, and broader exact range/kernel inference still need explicit
+  rules and model support.
 
 ## Phased implementation plan
 
@@ -110,9 +113,10 @@ Work:
   declaration;
 - sound handling of finite-versus-infinite-dimensional consequences.
 
-Exit gates: positive/normal/adjoint and range-kernel regression families,
-including negative controls where a missing side condition leaves the result
-unresolved.
+Exit gates: positive/normal/adjoint, boundedness, and range-kernel/restriction
+regression families, including negative controls where a missing side
+condition leaves the result unresolved. A8.1-A8.5 are complete; A8.6-A8.8
+remain before the semantic-property phase is closed.
 
 ### A9 — Exact model backends
 
@@ -170,8 +174,9 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is A7/A8 foundation work: replace remaining
-implicit semantic booleans with explicit judgments and add bounded proof
-planning around the generalized kernel. Before declaring V4 research-engine
-ready, run the frozen V3.9 compatibility harness and at least one new blind
-batch whose inputs were authored after the implementation freeze.
+The next implementation milestone is A8.6: property composition and
+invalidation. It must prevent stale or contradicted semantic facts from
+remaining trusted, with replay and negative controls. Before declaring V4
+research-engine ready, run the frozen V3.9 compatibility harness and at least
+one new blind batch whose inputs were authored after the implementation
+freeze.

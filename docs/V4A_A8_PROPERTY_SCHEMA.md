@@ -5,8 +5,8 @@
 **Branch:** `development/math-core-v4-remediation`
 
 **Scope:** define the typed semantic-property record and its provenance
-boundary. This milestone does not yet implement property closure, semantic
-implication, or regime propagation.
+boundary. Later A8 milestones extend the record with space-bearing judgments;
+this document remains the schema baseline.
 
 ## Record model
 
@@ -15,10 +15,11 @@ implication, or regime propagation.
 
 | Field | Meaning |
 | --- | --- |
-| `PropertyKind` | Normal, self-adjoint, positive, isometric, unitary, injective, surjective, invertible, or bounded |
+| `PropertyKind` | Normal, self-adjoint, positive, isometric, unitary, injective, surjective, invertible, bounded, range, kernel, invariant-subspace, or restriction |
 | `PropertyStatus` | `Affirmed`, `Refuted`, or `Unknown` |
 | `PropertyProvenance` | `Premise`, `Derived`, `EvaluatorDeclaration`, or `Unknown` |
 | `subject` | A well-typed operator term; scalar, space, invalid, and null subjects are rejected |
+| `related_space` | Optional for ordinary properties; required and typed as a space for range, kernel, invariant-subspace, and restriction judgments |
 | `evidence` | Source or evidence label preserved in canonical form |
 | `derivation_rule` | Required for derived judgments |
 | `dependencies` | Canonical dependency references for a derived judgment |
@@ -39,9 +40,10 @@ canonical, but the existing proof kernel does not consume property judgments
 until the later A8 semantic-rule milestones.
 
 Regime assumptions (`HilbertSpace`, `BanachAlgebra`, and
-`FiniteDimensional`) remain explicit `SideCondition` records for now. They
-will be connected to property judgments only through the planned A8.4
-propagation work.
+`FiniteDimensional`) remain explicit `SideCondition` records. Space-specific
+obligations such as inclusion, invariance, range containment, and kernel
+identification are separate `SpaceRelation` records in `ProofContext`; they
+are never inferred from a space label alone.
 
 ## Tests and gate
 

@@ -159,6 +159,13 @@ TermPtr Term::commutator(TermPtr left, TermPtr right) {
                 {std::move(left), std::move(right)});
 }
 
+TermPtr Term::restriction(TermPtr value, const Type& subspace) {
+  // The subspace is a typed space witness carried by the immutable term. Its
+  // inclusion into the operator domain remains a context-level obligation.
+  return create(TermKind::Restriction, {}, Type::unknown(),
+                {std::move(value), Term::symbol(subspace.label(), subspace)});
+}
+
 std::string Term::canonical() const {
   std::ostringstream out;
   switch (kind_) {
@@ -191,6 +198,9 @@ std::string Term::canonical() const {
       break;
     case TermKind::Commutator:
       out << "commutator(";
+      break;
+    case TermKind::Restriction:
+      out << "restriction(";
       break;
   }
   if (!operands_.empty()) {
@@ -302,6 +312,25 @@ TypeCheckResult infer_type(const TermPtr& term) {
         return invalid("commutator requires compatible endomorphisms");
       return valid(left.type);
     }
+    case TermKind::Restriction: {
+      if (term->operands().size() != 2)
+        return invalid("restriction requires an operator and subspace witness");
+      bool invalid_child = false;
+      bool unknown_child = false;
+      const auto value = child_result(term->operands()[0], "restricted operator",
+                                      invalid_child, unknown_child);
+      const auto subspace = child_result(term->operands()[1], "subspace witness",
+                                         invalid_child, unknown_child);
+      if (invalid_child || unknown_child)
+        return unresolved_children(invalid_child, unknown_child,
+                                   "restriction type is unresolved");
+      if (!value.type.is_operator())
+        return invalid("restriction requires an operator-valued child");
+      if (!subspace.type.is_space())
+        return invalid("restriction requires a space-valued subspace witness");
+      return valid(Type::operator_type(subspace.type, value.type.codomain(),
+                                       value.type.scalar_field()));
+    }
   }
   return unknown("unsupported term kind");
 }
@@ -328,6 +357,7 @@ const char* to_string(TermKind kind) {
     case TermKind::Adjoint: return "adjoint";
     case TermKind::InverseCandidate: return "inverse_candidate";
     case TermKind::Commutator: return "commutator";
+    case TermKind::Restriction: return "restriction";
   }
   return "unknown";
 }

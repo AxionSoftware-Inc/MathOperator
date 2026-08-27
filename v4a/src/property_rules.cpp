@@ -18,6 +18,8 @@ using property::PropertyStatus;
 using proof::Equality;
 using proof::FactKind;
 using proof::ProofContext;
+using proof::SpaceRelation;
+using proof::SpaceRelationKind;
 
 bool same_term(const TermPtr& left, const TermPtr& right) {
   return left && right && left->canonical() == right->canonical();
@@ -90,6 +92,81 @@ std::optional<std::string> bounded_regime_dependency(const ProofContext& context
           regime_dependency(context, proof::SideConditionKind::HilbertSpace))
     return hilbert;
   return regime_dependency(context, proof::SideConditionKind::BanachAlgebra);
+}
+
+bool same_space_relation(const SpaceRelation& left, const SpaceRelation& right) {
+  return left.kind == right.kind && left.subspace == right.subspace &&
+         left.ambient == right.ambient &&
+         (left.operator_term ? left.operator_term->canonical() : "none") ==
+             (right.operator_term ? right.operator_term->canonical() : "none");
+}
+
+std::optional<std::string> space_relation_dependency(const ProofContext& context,
+                                                      const SpaceRelation& requested) {
+  if (!proof::check_space_relation(context, requested).satisfied()) return std::nullopt;
+  std::vector<std::string> declarations;
+  for (const auto& relation : context.space_relations) {
+    if (relation.state == proof::SideConditionState::Satisfied &&
+        same_space_relation(relation, requested))
+      declarations.push_back(relation.canonical());
+  }
+  if (declarations.empty()) return std::nullopt;
+  std::sort(declarations.begin(), declarations.end());
+  return declarations.front();
+}
+
+std::optional<PropertyJudgment> relation_property(PropertyKind kind,
+                                                   const TermPtr& subject,
+                                                   const ProofContext& context) {
+  SpaceRelationKind relation_kind;
+  switch (kind) {
+    case PropertyKind::Range:
+      relation_kind = SpaceRelationKind::RangeContainedIn;
+      break;
+    case PropertyKind::Kernel:
+      relation_kind = SpaceRelationKind::KernelEqual;
+      break;
+    case PropertyKind::InvariantSubspace:
+      relation_kind = SpaceRelationKind::InvariantSubspace;
+      break;
+    default:
+      return std::nullopt;
+  }
+
+  std::vector<const SpaceRelation*> matches;
+  for (const auto& relation : context.space_relations) {
+    if (relation.kind != relation_kind ||
+        relation.state != proof::SideConditionState::Satisfied || !relation.operator_term ||
+        !same_term(relation.operator_term, subject) ||
+        !proof::check_space_relation(context, relation).satisfied())
+      continue;
+    matches.push_back(&relation);
+  }
+  std::sort(matches.begin(), matches.end(), [](const auto* left, const auto* right) {
+    return left->canonical() < right->canonical();
+  });
+  if (matches.empty()) return std::nullopt;
+  const auto& relation = *matches.front();
+  const auto related_space = kind == PropertyKind::Range ? relation.ambient : relation.subspace;
+  if (!related_space.is_space()) return std::nullopt;
+  return PropertyJudgment::premise_on_space(
+      kind, subject, related_space, PropertyStatus::Affirmed,
+      relation.evidence.empty() ? "space-relation-premise" : relation.evidence);
+}
+
+bool restriction_parts(const TermPtr& subject, TermPtr& value,
+                       algebra::Type& subspace) {
+  if (!subject || subject->kind() != TermKind::Restriction ||
+      subject->operands().size() != 2)
+    return false;
+  const auto value_type = algebra::infer_type(subject->operands()[0]);
+  const auto subspace_type = algebra::infer_type(subject->operands()[1]);
+  if (value_type.status != algebra::TypeStatus::Valid || !value_type.type.is_operator() ||
+      subspace_type.status != algebra::TypeStatus::Valid || !subspace_type.type.is_space())
+    return false;
+  value = subject->operands()[0];
+  subspace = subspace_type.type;
+  return true;
 }
 
 bool normal_relation(const Equality& equality, TermPtr& value) {
@@ -302,6 +379,10 @@ std::optional<PropertyJudgment> find_internal(PropertyKind kind, const TermPtr& 
     active.erase(active_key);
     return equality_match;
   }
+  if (const auto relation_match = relation_property(kind, subject, context)) {
+    active.erase(active_key);
+    return relation_match;
+  }
 
   const auto finish = [&](PropertyJudgment judgment) -> std::optional<PropertyJudgment> {
     active.erase(active_key);
@@ -482,6 +563,31 @@ std::optional<PropertyJudgment> find_internal(PropertyKind kind, const TermPtr& 
         return finish(PropertyJudgment::derived(
             kind, subject, PropertyStatus::Affirmed, "hilbert-unitary-is-bounded",
             {unitary->canonical(), *regime}));
+    }
+  }
+
+  if (kind == PropertyKind::Restriction) {
+    TermPtr value;
+    algebra::Type subspace = algebra::Type::unknown();
+    if (restriction_parts(subject, value, subspace)) {
+      const auto value_type = algebra::infer_type(value);
+      const auto inclusion = SpaceRelation::inclusion(subspace, value_type.type.domain());
+      if (const auto inclusion_evidence =
+              space_relation_dependency(context, inclusion)) {
+        std::vector<std::string> dependencies{*inclusion_evidence};
+        const char* rule = "restriction-from-explicit-inclusion";
+        if (const auto invariant =
+                find_child(PropertyKind::InvariantSubspace, value, context, active)) {
+          if (invariant->related_space.has_value() &&
+              *invariant->related_space == subspace) {
+            dependencies.push_back(invariant->canonical());
+            rule = "restriction-to-invariant-subspace";
+          }
+        }
+        return finish(PropertyJudgment::derived_on_space(
+            kind, subject, subspace, PropertyStatus::Affirmed, rule,
+            std::move(dependencies)));
+      }
     }
   }
 

@@ -2,14 +2,15 @@
 
 #include "opforge/v4a/algebra.hpp"
 
+#include <optional>
 #include <string>
 #include <vector>
 
 namespace opforge::v4a::property {
 
 // A property kind names a semantic judgment about one typed operator term.
-// Regime assumptions such as Hilbert-space or finite-dimensional remain
-// SideCondition values until the later A8 regime-propagation milestone.
+// Space-bearing judgments carry their related subspace/ambient space in the
+// record; the evidence establishing that relation remains context-owned.
 enum class PropertyKind {
   Normal,
   SelfAdjoint,
@@ -19,7 +20,11 @@ enum class PropertyKind {
   Injective,
   Surjective,
   Invertible,
-  Bounded
+  Bounded,
+  Range,
+  Kernel,
+  InvariantSubspace,
+  Restriction
 };
 
 enum class PropertyStatus { Affirmed, Refuted, Unknown };
@@ -34,6 +39,7 @@ struct PropertyJudgment {
   PropertyStatus status{PropertyStatus::Unknown};
   PropertyProvenance provenance{PropertyProvenance::Unknown};
   algebra::TermPtr subject;
+  std::optional<algebra::Type> related_space;
   std::string evidence;
   std::string derivation_rule;
   std::vector<std::string> dependencies;
@@ -41,15 +47,28 @@ struct PropertyJudgment {
   static PropertyJudgment premise(PropertyKind kind, algebra::TermPtr subject,
                                   PropertyStatus status = PropertyStatus::Affirmed,
                                   std::string evidence = {});
+  static PropertyJudgment premise_on_space(
+      PropertyKind kind, algebra::TermPtr subject, algebra::Type related_space,
+      PropertyStatus status = PropertyStatus::Affirmed, std::string evidence = {});
   static PropertyJudgment derived(PropertyKind kind, algebra::TermPtr subject,
                                   PropertyStatus status, std::string derivation_rule,
                                   std::vector<std::string> dependencies = {},
                                   std::string evidence = {});
+  static PropertyJudgment derived_on_space(
+      PropertyKind kind, algebra::TermPtr subject, algebra::Type related_space,
+      PropertyStatus status, std::string derivation_rule,
+      std::vector<std::string> dependencies = {}, std::string evidence = {});
   static PropertyJudgment evaluator_declaration(
       PropertyKind kind, algebra::TermPtr subject, PropertyStatus status,
       std::string evidence);
+  static PropertyJudgment evaluator_declaration_on_space(
+      PropertyKind kind, algebra::TermPtr subject, algebra::Type related_space,
+      PropertyStatus status, std::string evidence);
   static PropertyJudgment unknown(PropertyKind kind, algebra::TermPtr subject,
                                   std::string evidence = {});
+  static PropertyJudgment unknown_on_space(
+      PropertyKind kind, algebra::TermPtr subject, algebra::Type related_space,
+      std::string evidence = {});
 
   // A judgment is valid only when its typed subject and provenance payload
   // are structurally complete. Validity does not make evaluator metadata

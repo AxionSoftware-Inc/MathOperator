@@ -128,6 +128,13 @@ Polynomial parse_polynomial(const TermPtr& term) {
       result.terms[Word{key}] = scalar::one();
       return result;
     }
+    case TermKind::Restriction: {
+      Polynomial result;
+      const auto key = term->canonical();
+      result.atoms.emplace(key, term);
+      result.terms[Word{key}] = scalar::one();
+      return result;
+    }
   }
   return {};
 }
@@ -995,6 +1002,16 @@ bool structural_replace(const TermPtr& source, const TermPtr& from,
                                                    : Term::inverse(operand);
       return true;
     }
+    case TermKind::Restriction: {
+      if (source->operands().size() != 2) return false;
+      TermPtr value;
+      if (!structural_replace(source->operands()[0], from, to, value)) return false;
+      const auto subspace = algebra::infer_type(source->operands()[1]);
+      if (subspace.status != algebra::TypeStatus::Valid || !subspace.type.is_space())
+        return false;
+      result = Term::restriction(value, subspace.type);
+      return true;
+    }
   }
   return false;
 }
@@ -1548,6 +1565,48 @@ std::string SideCondition::canonical() const {
          ";evidence=" + evidence + ")";
 }
 
+SpaceRelation SpaceRelation::inclusion(algebra::Type subspace,
+                                       algebra::Type ambient,
+                                       SideConditionState state,
+                                       std::string evidence) {
+  return {SpaceRelationKind::Inclusion, std::move(subspace), std::move(ambient),
+          nullptr, state, std::move(evidence)};
+}
+
+SpaceRelation SpaceRelation::invariant_subspace(algebra::TermPtr operator_term,
+                                                algebra::Type subspace,
+                                                SideConditionState state,
+                                                std::string evidence) {
+  return {SpaceRelationKind::InvariantSubspace, std::move(subspace),
+          algebra::Type::unknown(), std::move(operator_term), state,
+          std::move(evidence)};
+}
+
+SpaceRelation SpaceRelation::range_contained_in(algebra::TermPtr operator_term,
+                                                algebra::Type ambient,
+                                                SideConditionState state,
+                                                std::string evidence) {
+  return {SpaceRelationKind::RangeContainedIn, algebra::Type::unknown(),
+          std::move(ambient), std::move(operator_term), state,
+          std::move(evidence)};
+}
+
+SpaceRelation SpaceRelation::kernel_equal(algebra::TermPtr operator_term,
+                                          algebra::Type subspace,
+                                          SideConditionState state,
+                                          std::string evidence) {
+  return {SpaceRelationKind::KernelEqual, std::move(subspace),
+          algebra::Type::unknown(), std::move(operator_term), state,
+          std::move(evidence)};
+}
+
+std::string SpaceRelation::canonical() const {
+  return "space-relation(" + std::string(to_string(kind)) +
+         ";subspace=" + subspace.canonical() + ";ambient=" + ambient.canonical() +
+         ";operator=" + (operator_term ? operator_term->canonical() : "none") +
+         ";state=" + to_string(state) + ";evidence=" + evidence + ")";
+}
+
 SideConditionCheck check_side_condition(const ProofContext& context,
                                         const SideCondition& requested) {
   if (requested.kind == SideConditionKind::Invertible && !requested.subject) {
@@ -1616,15 +1675,83 @@ SideConditionCheck check_side_condition(const ProofContext& context,
   return {SideConditionState::Missing, "side condition is unavailable"};
 }
 
+SpaceRelationCheck check_space_relation(const ProofContext& context,
+                                        const SpaceRelation& requested) {
+  const auto operator_valid = [&]() {
+    const auto result = algebra::infer_type(requested.operator_term);
+    return result.status == algebra::TypeStatus::Valid && result.type.is_operator();
+  };
+  const auto subspace_valid = requested.subspace.is_space();
+  const auto ambient_valid = requested.ambient.is_space();
+
+  if (requested.state != SideConditionState::Satisfied)
+    return {SideConditionState::Incompatible,
+            "a requested space relation must ask for the satisfied state"};
+  switch (requested.kind) {
+    case SpaceRelationKind::Inclusion:
+      if (!subspace_valid || !ambient_valid)
+        return {SideConditionState::Incompatible,
+                "space inclusion requires two known spaces"};
+      break;
+    case SpaceRelationKind::InvariantSubspace:
+      if (!operator_valid() || !subspace_valid)
+        return {SideConditionState::Incompatible,
+                "space relation requires a typed operator and known subspace"};
+      if (algebra::infer_type(requested.operator_term).type.domain() !=
+          algebra::infer_type(requested.operator_term).type.codomain())
+        return {SideConditionState::Incompatible,
+                "invariant-subspace relation requires an endomorphism"};
+      break;
+    case SpaceRelationKind::KernelEqual:
+      if (!operator_valid() || !subspace_valid)
+        return {SideConditionState::Incompatible,
+                "space relation requires a typed operator and known subspace"};
+      break;
+    case SpaceRelationKind::RangeContainedIn:
+      if (!operator_valid() || !ambient_valid)
+        return {SideConditionState::Incompatible,
+                "range relation requires a typed operator and known ambient space"};
+      break;
+  }
+
+  bool explicit_match = false;
+  bool explicit_satisfied = false;
+  bool explicit_incompatible = false;
+  for (const auto& relation : context.space_relations) {
+    if (relation.kind != requested.kind || relation.subspace != requested.subspace ||
+        relation.ambient != requested.ambient)
+      continue;
+    if ((relation.operator_term ? relation.operator_term->canonical() : "none") !=
+        (requested.operator_term ? requested.operator_term->canonical() : "none"))
+      continue;
+    explicit_match = true;
+    explicit_satisfied = explicit_satisfied ||
+                         relation.state == SideConditionState::Satisfied;
+    explicit_incompatible = explicit_incompatible ||
+                            relation.state == SideConditionState::Incompatible;
+  }
+  if (!explicit_match)
+    return {SideConditionState::Missing, "space relation premise is missing"};
+  if (explicit_incompatible)
+    return {SideConditionState::Incompatible,
+            "an explicit incompatible space relation is present"};
+  if (explicit_satisfied)
+    return {SideConditionState::Satisfied, "an explicit space relation is satisfied"};
+  return {SideConditionState::Missing,
+          "an explicit space relation records that the premise is missing"};
+}
+
 void ProofContext::refresh_id() {
   id = canonical();
 }
 
 std::string ProofContext::canonical() const {
   std::vector<std::string> values;
-  values.reserve(facts.size() + side_conditions.size() + property_judgments.size());
+  values.reserve(facts.size() + side_conditions.size() + space_relations.size() +
+                 property_judgments.size());
   for (const auto& fact : facts) values.push_back(fact.canonical());
   for (const auto& condition : side_conditions) values.push_back(condition.canonical());
+  for (const auto& relation : space_relations) values.push_back(relation.canonical());
   for (const auto& judgment : property_judgments)
     values.push_back(judgment.canonical());
   std::sort(values.begin(), values.end());
@@ -1651,6 +1778,43 @@ void ProofContext::add_invertible(TermPtr term, std::string label) {
 void ProofContext::add_side_condition(SideCondition condition) {
   side_conditions.push_back(std::move(condition));
   refresh_id();
+}
+
+void ProofContext::add_space_relation(SpaceRelation relation) {
+  space_relations.push_back(std::move(relation));
+  refresh_id();
+}
+
+void ProofContext::add_subspace_inclusion(algebra::Type subspace,
+                                          algebra::Type ambient,
+                                          std::string evidence) {
+  add_space_relation(SpaceRelation::inclusion(
+      std::move(subspace), std::move(ambient), SideConditionState::Satisfied,
+      std::move(evidence)));
+}
+
+void ProofContext::add_invariant_subspace(algebra::TermPtr operator_term,
+                                          algebra::Type subspace,
+                                          std::string evidence) {
+  add_space_relation(SpaceRelation::invariant_subspace(
+      std::move(operator_term), std::move(subspace), SideConditionState::Satisfied,
+      std::move(evidence)));
+}
+
+void ProofContext::add_range_containment(algebra::TermPtr operator_term,
+                                         algebra::Type ambient,
+                                         std::string evidence) {
+  add_space_relation(SpaceRelation::range_contained_in(
+      std::move(operator_term), std::move(ambient), SideConditionState::Satisfied,
+      std::move(evidence)));
+}
+
+void ProofContext::add_kernel_equality(algebra::TermPtr operator_term,
+                                       algebra::Type subspace,
+                                       std::string evidence) {
+  add_space_relation(SpaceRelation::kernel_equal(
+      std::move(operator_term), std::move(subspace), SideConditionState::Satisfied,
+      std::move(evidence)));
 }
 
 bool ProofContext::add_property(property::PropertyJudgment judgment) {
@@ -1868,6 +2032,16 @@ const char* to_string(SideConditionState state) {
     case SideConditionState::Satisfied: return "satisfied";
     case SideConditionState::Missing: return "missing";
     case SideConditionState::Incompatible: return "incompatible";
+  }
+  return "unknown";
+}
+
+const char* to_string(SpaceRelationKind kind) {
+  switch (kind) {
+    case SpaceRelationKind::Inclusion: return "inclusion";
+    case SpaceRelationKind::InvariantSubspace: return "invariant_subspace";
+    case SpaceRelationKind::RangeContainedIn: return "range_contained_in";
+    case SpaceRelationKind::KernelEqual: return "kernel_equal";
   }
   return "unknown";
 }

@@ -72,8 +72,8 @@ replayable judgments rather than implicit flags.
 | A8.2 | Implement normal/self-adjoint/positive/adjoint judgments | DONE | [`V4A_A8_SEMANTIC_PROPERTIES.md`](V4A_A8_SEMANTIC_PROPERTIES.md); typed closure, proof integration, fail-closed controls; isolated CTest 20/20 |
 | A8.3 | Implement isometric/unitary/injective/surjective/invertible judgments | DONE | [`V4A_A8_BIJECTION_PROPERTIES.md`](V4A_A8_BIJECTION_PROPERTIES.md); finite/infinite controls, inverse integration, replay; isolated CTest 21/21 |
 | A8.4 | Implement boundedness and Banach/Hilbert regime propagation | DONE | [`V4A_A8_REGIME_BOUNDEDNESS.md`](V4A_A8_REGIME_BOUNDEDNESS.md); constructor-aware closure, explicit regime dependencies, missing/incompatible controls; isolated CTest 22/22 |
-| A8.5 | Add range/kernel and restriction-relevant judgments | IN_PROGRESS | Domain-specific obligations remain explicit |
-| A8.6 | Add property composition and invalidation rules | TODO | Stale or contradicted facts cannot remain trusted |
+| A8.5 | Add range/kernel and restriction-relevant judgments | DONE | [`V4A_A8_RANGE_KERNEL_RESTRICTION.md`](V4A_A8_RANGE_KERNEL_RESTRICTION.md); structured space relations, typed restriction, missing/incompatible controls; isolated CTest 23/23 |
+| A8.6 | Add property composition and invalidation rules | IN_PROGRESS | Stale or contradicted facts cannot remain trusted |
 | A8.7 | Add negative and missing-side-condition regression families | TODO | Missing facts yield `OPEN`/`UNKNOWN`, never guessed proof |
 | A8.8 | Record A8 evidence and update the capability matrix | TODO | Measured coverage and unsupported boundaries are documented |
 
@@ -135,7 +135,9 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A8.5` is the current working item. A8.4 closed with the boundedness and
+`A8.6` is the current working item. A8.5 closed with the range/kernel and
+restriction record in [`V4A_A8_RANGE_KERNEL_RESTRICTION.md`](V4A_A8_RANGE_KERNEL_RESTRICTION.md)
+and isolated V4-A CTest **23/23**. A8.4 closed with the boundedness and
 regime-propagation record in [`V4A_A8_REGIME_BOUNDEDNESS.md`](V4A_A8_REGIME_BOUNDEDNESS.md)
 and isolated V4-A CTest **22/22**. A8.3 closed with the bijection-property
 record in [`V4A_A8_BIJECTION_PROPERTIES.md`](V4A_A8_BIJECTION_PROPERTIES.md)

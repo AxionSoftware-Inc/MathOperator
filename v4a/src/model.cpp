@@ -435,6 +435,8 @@ EvaluationResult evaluate(const TermPtr& term, const Model& model) {
       const auto difference = lr->subtract(*rl);
       return difference ? valid(Value::matrix_value_of(*difference)) : invalid("commutator dimensions do not match");
     }
+    case TermKind::Restriction:
+      return invalid("restriction evaluation requires a structured subspace model");
   }
   return invalid("unsupported term kind");
 }

@@ -156,6 +156,11 @@ Polynomial from_term(const TermPtr& term, const NormalizationTheory& theory) {
       const auto right = from_term(term->operands()[1], theory);
       return add(multiply(left, right), multiply(right, left), scalar::Rational(-1));
     }
+    case algebra::TermKind::Restriction:
+      // Restriction carries a context-dependent inclusion obligation. Keep
+      // it atomic during algebraic normalization until that obligation is
+      // discharged by the semantic property layer.
+      return atom_polynomial(term);
   }
   return atom_polynomial(term);
 }
