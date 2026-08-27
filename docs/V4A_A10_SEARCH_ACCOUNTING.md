@@ -51,4 +51,4 @@ CTest gate is **39/39**; the isolated ASan/UBSan accounting test is **1/1**.
 
 This record covers bidirectional proof-search result accounting only. Broader
 repeated-state, changed-evidence, and alternative-strategy scheduler tests
-remain A10.7.
+were added and closed in A10.7.

@@ -106,7 +106,7 @@ list of direct rules.
 | A10.4 | Add dependency-aware cache keys and invalidation | DONE | [`V4A_A10_CACHE_INVALIDATION.md`](V4A_A10_CACHE_INVALIDATION.md); only obligations using changed dependencies reopen; full Release CTest 37/37 and sanitizer 1/1 |
 | A10.5 | Integrate scheduler suppression/coalescing | DONE | [`V4A_A10_SCHEDULER_COORDINATOR.md`](V4A_A10_SCHEDULER_COORDINATOR.md); in-flight duplicates coalesce and completed identical work suppresses; full Release CTest 38/38 and sanitizer 1/1 |
 | A10.6 | Add budget, exhaustion, and unknown-state accounting | DONE | [`V4A_A10_SEARCH_ACCOUNTING.md`](V4A_A10_SEARCH_ACCOUNTING.md); full Release CTest 39/39 and sanitizer 1/1 |
-| A10.7 | Add repeated-state, changed-evidence, and alternative-strategy tests | IN_PROGRESS | Scheduler changes behavior only when evidence or strategy changes |
+| A10.7 | Add repeated-state, changed-evidence, and alternative-strategy tests | DONE | [`V4A_A10_SCHEDULER_VARIANTS.md`](V4A_A10_SCHEDULER_VARIANTS.md); full Release CTest 40/40 and sanitizer 1/1 |
 
 ## A11 — Compatibility and blind release gate
 
@@ -115,7 +115,7 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 | ID | Task | Status | Required result |
 | --- | --- | --- | --- |
-| A11.1 | Build an explicit V3.9 compatibility adapter/harness | TODO | Frozen V3.9 cases run outcome-for-outcome through a separate boundary |
+| A11.1 | Build an explicit V3.9 compatibility adapter/harness | IN_PROGRESS | Frozen V3.9 cases run outcome-for-outcome through a separate boundary |
 | A11.2 | Compare V3.9 classifications and epistemic states | TODO | No unexplained regression or stronger-status promotion |
 | A11.3 | Re-run preserved X01-X12 and prior external batches | TODO | Results remain replay-valid and production remains answer-blind |
 | A11.4 | Author and run at least one post-freeze unseen blind batch | TODO | New capability works on inputs created after implementation freeze |
@@ -135,10 +135,15 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A10.7` is the current working item. A10.6 closed with explicit search
-terminal states and bounded usage accounting; its result record is in
+`A11.1` is the current working item. A10.7 closed with repeated-state,
+changed-evidence, and alternative-strategy scheduler coverage; its result
+record is in
+[`V4A_A10_SCHEDULER_VARIANTS.md`](V4A_A10_SCHEDULER_VARIANTS.md). The full
+Release CTest is **40/40** and the isolated ASan/UBSan test is **1/1**.
+A10.6 closed with explicit search terminal states and bounded usage accounting;
+its result record is in
 [`V4A_A10_SEARCH_ACCOUNTING.md`](V4A_A10_SEARCH_ACCOUNTING.md). The full
-Release CTest is **39/39** and the isolated ASan/UBSan test is **1/1**.
+Release CTest was **39/39** and the isolated ASan/UBSan test was **1/1**.
 A10.5 closed with scheduler/cache coalescing integration; its result record is
 in [`V4A_A10_SCHEDULER_COORDINATOR.md`](V4A_A10_SCHEDULER_COORDINATOR.md). The
 full Release CTest is **38/38** and the isolated ASan/UBSan test is **1/1**.

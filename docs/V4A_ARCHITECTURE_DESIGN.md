@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A10.6 completed, A10.7 next
+**Status:** approved development baseline; A0-A10.7 completed, A11.1 next
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/1.8
+**Record version:** V4-A/1.9
 
 ## 1. Decision and scope
 
@@ -296,7 +296,9 @@ completed identical work is suppressed. Dependency invalidation clears the
 matching scheduler identity and leaves unrelated groups suppressed. A10.6 adds
 explicit proof-search terminal states and bounded usage accounting: budget-
 ended, exhausted, unknown, and invalid outcomes cannot be promoted to proof.
-Repeated-state and alternative-strategy regression coverage remains A10.7. See
+A10.7 adds regression coverage that repeated unresolved state is coalesced and
+then suppressed, while changed evidence and alternative strategy reopen
+distinct work identities. A11.1 is the next compatibility milestone. See
 [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md).
 
 ### 7.3 Scheduler coordinator
@@ -328,6 +330,9 @@ run; `Unknown` means a candidate was not replayable; and `Invalid` means the
 input contract failed. Accounting rejects out-of-budget usage and mismatched
 certificate presence. See
 [`V4A_A10_SEARCH_ACCOUNTING.md`](V4A_A10_SEARCH_ACCOUNTING.md).
+
+The A10.7 scheduler-variant record is in
+[`V4A_A10_SCHEDULER_VARIANTS.md`](V4A_A10_SCHEDULER_VARIANTS.md).
 
 ## 8. Trust boundaries and epistemic invariants
 

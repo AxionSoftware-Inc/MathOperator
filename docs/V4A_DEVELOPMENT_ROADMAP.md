@@ -66,6 +66,8 @@ The first V4-A layers are implemented under `v4a/`:
 25. Explicit proof-search terminal states and bounded usage accounting that
     keep `Found`, `Exhausted`, `BudgetEnded`, `Unknown`, and `Invalid`
     epistemically separate.
+26. General scheduler-state regression coverage for repeated unresolved work,
+    changed evidence, and alternative proof strategies.
 
 The current external evidence is:
 
@@ -76,7 +78,7 @@ The current external evidence is:
 | Batch 3 remediation | 23 proved, 7 exact falsifications, 0 open, 30/30 replay-valid |
 | Fresh hard Batch 4 | 11 proved, 3 exact falsifications, 1 open, 14/14 accepted results replay-valid |
 | Fresh exact-model Batch 5 | 1 proved, 7 exact falsifications, 4 open; 8 accepted results replay-valid; byte-identical repeat |
-| V4-A CTest | 39/39 tests passed |
+| V4-A CTest | 40/40 tests passed |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -94,7 +96,7 @@ and compared outcome-for-outcome. The acceptance criterion is parity without
 weakening V3 epistemic invariants, not merely a higher pass count on the
 external examples.
 
-The 20-item capability table is therefore treated as a compatibility gate,
+The capability table is therefore treated as a compatibility gate,
 not as an assumption that all items are already implemented. V3.9's frozen
 bounded-research contracts are verified, but restriction/extension (#6) was
 explicitly deferred in the V3 generative-synthesis record and remained a
@@ -180,7 +182,7 @@ enumeration of the requested finite space, and a budget-limited search.
 Replay also rejects wrong-target, stale, incomplete, policy-inconsistent, and
 non-exact evidence.
 
-A9.1 through A9.8 and A10.1 through A10.6 are complete; A10.7 is the current
+A9.1 through A9.8 and A10.1 through A10.7 are complete; A11.1 is the current
 implementation step.
 
 ### A10 — Research proof planning and scheduler integration
@@ -224,9 +226,10 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is A10.7: add repeated-state,
-changed-evidence, and alternative-strategy regression tests around the
-coordinated search. A10.6’s result record is in
+The next implementation milestone is A11.1: build an explicit V3.9
+compatibility adapter/harness. A10.7’s result record is in
+[`V4A_A10_SCHEDULER_VARIANTS.md`](V4A_A10_SCHEDULER_VARIANTS.md), A10.6’s
+result record is in
 [`V4A_A10_SEARCH_ACCOUNTING.md`](V4A_A10_SEARCH_ACCOUNTING.md), and A10.5’s
 result record is in
 [`V4A_A10_SCHEDULER_COORDINATOR.md`](V4A_A10_SCHEDULER_COORDINATOR.md), A10.4’s
