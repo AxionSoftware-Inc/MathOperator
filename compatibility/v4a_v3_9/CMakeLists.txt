@@ -66,3 +66,17 @@ add_test(
           --output "${CMAKE_CURRENT_BINARY_DIR}/post_freeze_batch.tsv")
 set_tests_properties(opforge_v4a_post_freeze_unseen_batch
                      PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")
+
+set(V4A_ALGEBRA_LIBRARY
+    "${V4A_REPOSITORY_ROOT}/build-v4a-a10/libopforge_v4a_algebra.a"
+    CACHE FILEPATH "Built V4-A production library for isolation scan")
+
+add_test(
+  NAME opforge_v4a_leakage_isolation_scan
+  COMMAND "${CMAKE_COMMAND}" -E env sh
+          "${CMAKE_CURRENT_SOURCE_DIR}/run_leakage_isolation_scan.sh"
+          --repository "${V4A_REPOSITORY_ROOT}"
+          --library "${V4A_ALGEBRA_LIBRARY}"
+          --output "${CMAKE_CURRENT_BINARY_DIR}/leakage_isolation.tsv")
+set_tests_properties(opforge_v4a_leakage_isolation_scan
+                     PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")

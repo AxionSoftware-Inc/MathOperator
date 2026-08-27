@@ -37,3 +37,9 @@ The `opforge_v4a_post_freeze_unseen_batch` test is the A11.4 gate. It runs the
 new post-freeze batch through the V4-A executable, verifies its input digest,
 and performs the evaluator-only classification comparison only after the
 engine exits. The expected table is never linked into the production library.
+
+The `opforge_v4a_leakage_isolation_scan` test is the A11.5 gate. It scans the
+production source/include surface and compiled production archive for explicit
+fixture IDs, evaluator artifacts, target-preload tokens, filesystem ingress,
+and an external source dependency in the production library target. Generic
+typed provenance APIs remain allowed because they do not load evaluator data.

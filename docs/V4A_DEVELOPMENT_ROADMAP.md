@@ -78,6 +78,9 @@ The first V4-A layers are implemented under `v4a/`:
 30. A post-freeze unseen blind batch boundary with a separate evaluator-only
     comparison, exact replay validation, and a deliberate missing-premise
     OPEN_UNKNOWN control.
+31. A source, dependency, compiled-library, target-preload, and evaluator-
+    isolation gate that keeps generic typed provenance separate from evaluator
+    answers.
 
 The current external evidence is:
 
@@ -93,6 +96,7 @@ The current external evidence is:
 | V3.9/V4-A outcome parity | 27/27 classification and replay-flag rows matched; standalone CTest 1/1 |
 | Preserved V4-A external rerun | Five input digests matched; six runners passed; answer-blindness scan PASS; standalone CTest 1/1 |
 | Post-freeze unseen Batch 6 | 8 proved, 3 exact falsifications, 1 honest open; 12/12 evaluator comparison; Release and ASan/UBSan CTest 41/41 |
+| Leakage/evaluator isolation | Source, dependency, compiled-library, target-preload, and evaluator-isolation scans PASS; standalone CTest 1/1 |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -196,8 +200,8 @@ enumeration of the requested finite space, and a budget-limited search.
 Replay also rejects wrong-target, stale, incomplete, policy-inconsistent, and
 non-exact evidence.
 
-A9.1 through A9.8, A10.1 through A10.7, and A11.1 through A11.4 are complete;
-A11.5 is the current implementation step.
+A9.1 through A9.8, A10.1 through A10.7, and A11.1 through A11.5 are complete;
+A11.6 is the current implementation step.
 
 ### A10 — Research proof planning and scheduler integration
 
@@ -240,8 +244,11 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is A11.5: run leakage, target-preload, and
-evaluator-isolation scans. A11.4’s post-freeze blind-batch result record is in
+The next implementation milestone is A11.6: run certificate replay,
+stale-context, wrong-target, and regime controls. A11.5’s leakage and
+evaluator-isolation result record is in
+[`V4A_A11_LEAKAGE_ISOLATION.md`](V4A_A11_LEAKAGE_ISOLATION.md); A11.4’s
+post-freeze blind-batch result record is in
 [`V4A_A11_POST_FREEZE_BLIND_BATCH.md`](V4A_A11_POST_FREEZE_BLIND_BATCH.md);
 A11.3’s preserved-rerun result record is in
 [`V4A_A11_PRESERVED_RERUN.md`](V4A_A11_PRESERVED_RERUN.md); A11.2’s result record is in

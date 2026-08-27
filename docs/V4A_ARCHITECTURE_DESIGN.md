@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A11.4 completed, A11.5 next
+**Status:** approved development baseline; A0-A11.5 completed, A11.6 next
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/2.3
+**Record version:** V4-A/2.4
 
 ## 1. Decision and scope
 
@@ -23,8 +23,8 @@ must not be represented in production as case identifiers, target rules,
 answer tables, or evaluator-derived facts.
 
 This record is the architecture gate for the V4-A capability program. The
-completed A0-A11.4 foundation is recorded below; the next authorized work is
-the leakage and evaluator-isolation scan in A11.5. No phase claims universal mathematics
+completed A0-A11.5 foundation is recorded below; the next authorized work is
+the certificate trust-boundary controls in A11.6. No phase claims universal mathematics
 or unbounded theorem-solving capability.
 
 ## 2. Current failure boundaries
@@ -298,9 +298,9 @@ explicit proof-search terminal states and bounded usage accounting: budget-
 ended, exhausted, unknown, and invalid outcomes cannot be promoted to proof.
 A10.7 adds regression coverage that repeated unresolved state is coalesced and
 then suppressed, while changed evidence and alternative strategy reopen
-distinct work identities. A11.2 through A11.4 have now closed the measured
-parity, preserved-rerun, answer-blindness, and post-freeze unseen-batch gates.
-A11.5 is the next compatibility milestone. See
+distinct work identities. A11.2 through A11.5 have now closed the measured
+parity, preserved-rerun, answer-blindness, post-freeze unseen-batch, and
+evaluator-isolation gates. A11.6 is the next compatibility milestone. See
 [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md).
 
 ### 7.3 Scheduler coordinator
@@ -371,9 +371,11 @@ against V4 for 27/27 preserved cases. A11.3 reran the preserved V4-A external
 batches, matched all five input digests, passed all six runner boundaries, and
 passed the production answer-blindness scan. A11.4 then transferred the
 measured capability to a newly authored 12-case batch with 11/11 accepted
-results replay-valid and one deliberate OPEN_UNKNOWN control. A11.5 is the
-next leakage and evaluator-isolation gate. No V4 rule may mutate or
-reinterpret a V3 evaluator result.
+results replay-valid and one deliberate OPEN_UNKNOWN control. A11.5 scanned
+the production source, dependency declaration, and compiled archive for
+fixture/evaluator leakage and target preload; all checks passed. A11.6 is the
+next certificate trust-boundary gate. No V4 rule may mutate or reinterpret a
+V3 evaluator result.
 
 ## 10. Phased implementation order
 
