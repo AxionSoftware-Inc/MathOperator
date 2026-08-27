@@ -1,6 +1,6 @@
 # OpForge V4-A execution checklist
 
-**Status:** active
+**Status:** complete
 
 **Active branch:** `development/math-core-v4-remediation`
 
@@ -43,7 +43,7 @@ reference-only and must not be modified by V4-A.
 | A9 | Broader exact model backends | DONE | Exact backends, provenance, trust controls, and fresh blind Batch 5 completed |
 | A10 | Research planning and scheduler integration | DONE | Bounded search, lemma DAGs, and evidence-aware reopening |
 | A11 | Compatibility and blind release gate | DONE | V3.9 parity, preserved reruns, fresh blind improvement, zero leakage |
-| R | V4-A measured release/freeze decision | TODO | All release gates pass and scope is disclosed |
+| R | V4-A measured release/freeze decision | DONE | [`V4A_R4_MEASURED_SCOPE_FREEZE.md`](V4A_R4_MEASURED_SCOPE_FREEZE.md); all release gates pass and measured scope is disclosed |
 
 ## A7 — General proof-kernel closure
 
@@ -131,11 +131,13 @@ V3.9 epistemic guarantees or learning evaluator answers.
 | R.1 | Review all phase records and unresolved boundaries | DONE | [`V4A_R1_RELEASE_REVIEW.md`](V4A_R1_RELEASE_REVIEW.md); all A0-A11.8 records present, unresolved boundaries explicit, no protected V3-path drift |
 | R.2 | Confirm V3.9 reference and V4 branch ancestry | DONE | [`V4A_R2_REFERENCE_ANCESTRY.md`](V4A_R2_REFERENCE_ANCESTRY.md); exact references, common ancestor, frozen tree paths, and protected-path drift guard PASS; compatibility 7/7 |
 | R.3 | Confirm fresh blind improvement and no leakage | DONE | [`V4A_R3_FRESH_BLIND_GENERALIZATION.md`](V4A_R3_FRESH_BLIND_GENERALIZATION.md); four fresh batches, four digest checks, byte-identical repeats, and leakage isolation PASS |
-| R.4 | Tag only the measured V4-A scope | IN_PROGRESS | Freeze label does not imply universal mathematics |
+| R.4 | Tag only the measured V4-A scope | DONE | [`V4A_R4_MEASURED_SCOPE_FREEZE.md`](V4A_R4_MEASURED_SCOPE_FREEZE.md); `math-core-v4.0.0-a1` |
 
 ## Current working item
 
-`R.4` is the current working item. R.3 closed with the fresh-blind
+No V4-A checklist item remains. R.4 closed with the measured-scope freeze
+record in [`V4A_R4_MEASURED_SCOPE_FREEZE.md`](V4A_R4_MEASURED_SCOPE_FREEZE.md)
+and annotated tag `math-core-v4.0.0-a1`. R.3 closed with the fresh-blind
 generalization and leakage record in
 [`V4A_R3_FRESH_BLIND_GENERALIZATION.md`](V4A_R3_FRESH_BLIND_GENERALIZATION.md):
 four immutable input digests matched, four fresh runners repeated

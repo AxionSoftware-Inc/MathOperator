@@ -1,6 +1,6 @@
 # OpForge V4-A development roadmap
 
-**Status:** active implementation roadmap  
+**Status:** V4-A measured scope frozen
 **Branch:** `development/math-core-v4-remediation`  
 **Reference:** hardened V3.9 freeze tag `math-core-v3.9.0-hardened`, with the
 original `math-core-v3.9.0` baseline and frozen V3 release evidence preserved
@@ -108,6 +108,7 @@ The current external evidence is:
 | R.1 release-record review | All A0-A11.8 records present; unresolved boundaries explicit; protected V3 paths show no drift from the V4 branch base |
 | R.2 reference/ancestry confirmation | Hardened/original references, common ancestor, frozen tree paths, and protected-path drift guard PASS; full compatibility 7/7 |
 | R.3 fresh-blind generalization/leakage | Four fresh input digests matched; four fresh runners byte-identical on repeat; accepted evidence and leakage isolation PASS |
+| R.4 measured-scope freeze | Annotated tag `math-core-v4.0.0-a1`; all release gates passed and scope limitations disclosed |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -212,7 +213,9 @@ Replay also rejects wrong-target, stale, incomplete, policy-inconsistent, and
 non-exact evidence.
 
 A9.1 through A9.8, A10.1 through A10.7, and A11.1 through A11.8 are complete;
-R.1, R.2, and R.3 are complete; R.4 is the current implementation step.
+R.1, R.2, R.3, and R.4 are complete. The measured V4-A scope is frozen at
+annotated tag `math-core-v4.0.0-a1`; broader capability requires a new phase
+and release review.
 
 ### A10 — Research proof planning and scheduler integration
 
@@ -255,7 +258,8 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is R.4: tag only the measured V4-A scope.
+There is no remaining V4-A implementation milestone. R.4 tagged only the
+measured V4-A scope:
 R.3’s fresh-blind and leakage record is in
 [`V4A_R3_FRESH_BLIND_GENERALIZATION.md`](V4A_R3_FRESH_BLIND_GENERALIZATION.md); R.2’s reference/ancestry record is in
 [`V4A_R2_REFERENCE_ANCESTRY.md`](V4A_R2_REFERENCE_ANCESTRY.md); R.1’s release-record review is in

@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** measured V4-A release candidate; A0-A11.8 and R.1-R.3 completed, R.4 next
+**Status:** measured V4-A scope frozen; A0-A11.8 and R.1-R.4 completed
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/3.0
+**Record version:** V4-A/3.1
 
 ## 1. Decision and scope
 
@@ -24,7 +24,7 @@ answer tables, or evaluator-derived facts.
 
 This record is the architecture gate for the V4-A capability program. The
 completed A0-A11.8 foundation and R.1 review are recorded below; the next
-authorized work is the measured-scope tag in R.4. No phase claims universal mathematics
+authorized work is now frozen by the measured-scope tag in R.4. No phase claims universal mathematics
 or unbounded theorem-solving capability.
 
 ## 2. Current failure boundaries
@@ -307,7 +307,8 @@ V3.9 reference/ancestry guard and compatibility boundary. R.3 then confirmed
 four fresh blind input digests, byte-identical repeats, replay-valid accepted
 evidence, and production leakage isolation; its result record is in
 [`V4A_R3_FRESH_BLIND_GENERALIZATION.md`](V4A_R3_FRESH_BLIND_GENERALIZATION.md).
-R.4 is the final measured-scope tag milestone. See
+R.4 completed the measured-scope tag as `math-core-v4.0.0-a1`. Any broader
+capability is a new phase with a new architecture and release review. See
 [`V4A_A10_SEARCH_STATE.md`](V4A_A10_SEARCH_STATE.md).
 
 ### 7.3 Scheduler coordinator
