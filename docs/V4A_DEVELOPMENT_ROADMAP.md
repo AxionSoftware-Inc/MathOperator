@@ -34,6 +34,8 @@ The first V4-A layers are implemented under `v4a/`:
    invalidation.
 10. Status-aware semantic-property lookup distinguishing affirmed, unknown,
     conflicted, and invalid queries; missing evidence never becomes a proof.
+11. A measured A8 capability matrix that records supported routes and
+    deliberate unknown boundaries.
 
 The current external evidence is:
 
@@ -123,8 +125,9 @@ Exit gates: positive/normal/adjoint, boundedness, range-kernel/restriction,
 composition, and invalidation regression families, including negative
 controls where a missing side condition leaves the result unresolved. The
 status-aware negative/missing regression family is included in this gate.
-A8.1-A8.7 are complete; A8.8 remains before the semantic-property phase is
-closed.
+A8.1-A8.8 are complete. The semantic-property phase is closed at this
+measured scope; it does not imply automatic range/kernel calculation or
+unbounded theorem discovery.
 
 ### A9 — Exact model backends
 
@@ -182,10 +185,9 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is A8.8: record the measured A8 property
-coverage and update the capability matrix. The record must state which
-property families are directly supported, which require explicit regimes or
-space relations, and which remain unknown. Before declaring V4
+The next implementation milestone is A9.1: separate model declarations,
+assignments, evaluation, and replay APIs. This is the first exact-model
+backend step and must preserve the A8 evidence boundary. Before declaring V4
 research-engine ready, run the frozen V3.9 compatibility harness and at least
 one new blind batch whose inputs were authored after the implementation
 freeze.

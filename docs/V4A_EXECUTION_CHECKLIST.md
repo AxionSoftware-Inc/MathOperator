@@ -39,8 +39,8 @@ reference-only and must not be modified by V4-A.
 | A5 | Evidence-sensitive verifier bridge | DONE | Target/context/regime and stale-evidence rejection |
 | A6 | Evidence-state scheduler suppression | DONE | Unchanged evidence suppressed; changed evidence reopened |
 | A7 | General proof-kernel closure | DONE | Degree/arity-independent derivation and replay |
-| A8 | Typed semantic property judgments | IN_PROGRESS | Property propagation and missing-side-condition controls |
-| A9 | Broader exact model backends | TODO | New exact model families and independent replay |
+| A8 | Typed semantic property judgments | DONE | Property propagation and missing-side-condition controls |
+| A9 | Broader exact model backends | IN_PROGRESS | New exact model families and independent replay |
 | A10 | Research planning and scheduler integration | TODO | Bounded search, lemma DAGs, and evidence-aware reopening |
 | A11 | Compatibility and blind release gate | TODO | V3.9 parity, fresh blind improvement, zero leakage |
 | R | V4-A measured release/freeze decision | TODO | All release gates pass and scope is disclosed |
@@ -75,7 +75,7 @@ replayable judgments rather than implicit flags.
 | A8.5 | Add range/kernel and restriction-relevant judgments | DONE | [`V4A_A8_RANGE_KERNEL_RESTRICTION.md`](V4A_A8_RANGE_KERNEL_RESTRICTION.md); structured space relations, typed restriction, missing/incompatible controls; isolated CTest 23/23 |
 | A8.6 | Add property composition and invalidation rules | DONE | [`V4A_A8_COMPOSITION_INVALIDATION.md`](V4A_A8_COMPOSITION_INVALIDATION.md); generic property composition, contradiction invalidation, stale-cache rejection; isolated CTest 24/24 |
 | A8.7 | Add negative and missing-side-condition regression families | DONE | [`V4A_A8_NEGATIVE_MISSING_REGRESSIONS.md`](V4A_A8_NEGATIVE_MISSING_REGRESSIONS.md); status-aware lookup and fail-closed regression family; isolated V4-A CTest 25/25 |
-| A8.8 | Record A8 evidence and update the capability matrix | IN_PROGRESS | Measured coverage and unsupported boundaries are documented |
+| A8.8 | Record A8 evidence and update the capability matrix | DONE | [`V4A_A8_CAPABILITY_MATRIX.md`](V4A_A8_CAPABILITY_MATRIX.md); measured property coverage and explicit unsupported boundaries; full Release CTest 25/25 |
 
 ## A9 — Exact model backends
 
@@ -135,7 +135,9 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A8.8` is the current working item. A8.7 closed with the negative/missing
+`A9.1` is the current working item. A8.8 closed with the capability matrix
+in [`V4A_A8_CAPABILITY_MATRIX.md`](V4A_A8_CAPABILITY_MATRIX.md) and full V4-A
+Release CTest **25/25**. A8.7 closed with the negative/missing
 regression record in [`V4A_A8_NEGATIVE_MISSING_REGRESSIONS.md`](V4A_A8_NEGATIVE_MISSING_REGRESSIONS.md),
 the status-aware property lookup API, and isolated V4-A CTest **25/25**. A8.6 closed with the composition and
 invalidation record in [`V4A_A8_COMPOSITION_INVALIDATION.md`](V4A_A8_COMPOSITION_INVALIDATION.md)
