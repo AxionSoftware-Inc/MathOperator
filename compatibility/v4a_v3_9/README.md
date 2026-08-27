@@ -20,5 +20,7 @@ ctest --test-dir build-v4a-v3-9-compat --output-on-failure
 ```
 
 The generated `v3_9_results.tsv` records the reference, commit, and PASS/FAIL
-status for each target. A11.1 establishes the frozen baseline run; comparison
-with V4 classifications is A11.2.
+status for each target. The companion parity test captures the frozen
+observed classifications and replay flags, then compares them with the V4-A
+X01-X12 and hard-batch runners. A11.1 establishes the frozen baseline run;
+the classification comparison is A11.2.

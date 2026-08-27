@@ -70,6 +70,8 @@ The first V4-A layers are implemented under `v4a/`:
     changed evidence, and alternative proof strategies.
 27. A separate frozen V3.9 compatibility harness that builds and runs the
     exact tagged baseline without linking V4 production reasoning.
+28. A boundary-level outcome and replay-flag comparator with 27/27 parity
+    across the preserved X01-X12 and H01-H15 cases.
 
 The current external evidence is:
 
@@ -82,6 +84,7 @@ The current external evidence is:
 | Fresh exact-model Batch 5 | 1 proved, 7 exact falsifications, 4 open; 8 accepted results replay-valid; byte-identical repeat |
 | V4-A CTest | 40/40 tests passed |
 | V3.9 compatibility harness | Frozen suite 8/8 passed; Release and ASan/UBSan harness CTest 1/1 each |
+| V3.9/V4-A outcome parity | 27/27 classification and replay-flag rows matched; standalone CTest 1/1 |
 
 The remaining Batch 4 open case is the general claim that `AB = I` implies
 `BA = I` without a finite-dimensional assumption. It remains open because
@@ -185,8 +188,8 @@ enumeration of the requested finite space, and a budget-limited search.
 Replay also rejects wrong-target, stale, incomplete, policy-inconsistent, and
 non-exact evidence.
 
-A9.1 through A9.8, A10.1 through A10.7, and A11.1 are complete; A11.2 is the
-current implementation step.
+A9.1 through A9.8, A10.1 through A10.7, A11.1, and A11.2 are complete; A11.3
+is the current implementation step.
 
 ### A10 — Research proof planning and scheduler integration
 
@@ -229,9 +232,11 @@ improves for general capability rather than only for recorded examples.
 
 ## Immediate next milestone
 
-The next implementation milestone is A11.2: compare V3.9 classifications and
-epistemic states against V4 through the frozen compatibility boundary. A11.1’s
-result record is in
+The next implementation milestone is A11.3: rerun preserved X01-X12 and prior
+external batches through their independent boundaries and verify replay and
+answer-blindness. A11.2’s result record is in
+[`V4A_A11_OUTCOME_PARITY.md`](V4A_A11_OUTCOME_PARITY.md), A11.1’s result record
+is in
 [`V4A_A11_COMPATIBILITY_HARNESS.md`](V4A_A11_COMPATIBILITY_HARNESS.md), A10.7’s
 result record is in
 [`V4A_A10_SCHEDULER_VARIANTS.md`](V4A_A10_SCHEDULER_VARIANTS.md), A10.6’s

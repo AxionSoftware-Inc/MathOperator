@@ -20,3 +20,23 @@ add_test(
           --output "${CMAKE_CURRENT_BINARY_DIR}/v3_9_results.tsv")
 set_tests_properties(opforge_v4a_v3_9_frozen_suite
                      PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")
+
+set(V4A_X_SUITE_EXECUTABLE
+    "${V4A_REPOSITORY_ROOT}/build-v4a-a10/opforge_v4a_external_full_suite"
+    CACHE FILEPATH "Built V4-A X01-X12 external runner")
+set(V4A_HARD_SUITE_EXECUTABLE
+    "${V4A_REPOSITORY_ROOT}/build-v4a-a10/opforge_v4a_external_batch4_hard"
+    CACHE FILEPATH "Built V4-A hard-batch external runner")
+
+add_test(
+  NAME opforge_v4a_v3_9_outcome_parity
+  COMMAND "${CMAKE_COMMAND}" -E env sh
+          "${CMAKE_CURRENT_SOURCE_DIR}/compare_outcomes.sh"
+          --repository "${V4A_REPOSITORY_ROOT}"
+          --reference "${V4A_FROZEN_REFERENCE}"
+          --commit "${V4A_FROZEN_COMMIT}"
+          --v4-x "${V4A_X_SUITE_EXECUTABLE}"
+          --v4-hard "${V4A_HARD_SUITE_EXECUTABLE}"
+          --output "${CMAKE_CURRENT_BINARY_DIR}/v3_9_v4_parity.tsv")
+set_tests_properties(opforge_v4a_v3_9_outcome_parity
+                     PROPERTIES WORKING_DIRECTORY "${V4A_REPOSITORY_ROOT}")

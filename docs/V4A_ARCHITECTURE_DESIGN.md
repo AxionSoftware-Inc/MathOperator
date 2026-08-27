@@ -1,12 +1,12 @@
 # OpForge V4-A Architecture and Design Record
 
-**Status:** approved development baseline; A0-A11.1 completed, A11.2 next
+**Status:** approved development baseline; A0-A11.2 completed, A11.3 next
 
 **Branch:** `development/math-core-v4-remediation`
 
 **Reference:** frozen tag `math-core-v3.9.0-hardened` (ancestry preserved from `math-core-v3.9.0`)
 
-**Record version:** V4-A/2.0
+**Record version:** V4-A/2.1
 
 ## 1. Decision and scope
 
@@ -361,11 +361,13 @@ the root `CMakeLists.txt` and existing `src/`, `include/`, and `evaluation/`
 paths are not changed. This prevents V4 files from altering the V3 provenance
 path set or default V3 test graph.
 
-The A11.1 compatibility boundary now materializes the exact frozen V3.9 tag in
-a temporary detached worktree, builds the frozen V3.9 core and external
-evaluator targets, and runs them independently of `v4a/`. A11.2 will add the
-one-way outcome adapter and compare V3 classifications and epistemic states
-against V4. No V4 rule may mutate or reinterpret a V3 evaluator result.
+The A11.1 compatibility boundary materializes the exact frozen V3.9 tag in a
+temporary detached worktree, builds the frozen V3.9 core and external
+evaluator targets, and runs them independently of `v4a/`. A11.2 adds the
+one-way outcome comparator and matched the V3 classifications and replay flags
+against V4 for 27/27 preserved cases. A11.3 is the next batch-rerun and
+answer-blindness gate. No V4 rule may mutate or reinterpret a V3 evaluator
+result.
 
 ## 10. Phased implementation order
 

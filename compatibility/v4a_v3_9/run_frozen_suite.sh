@@ -6,6 +6,7 @@ repository=""
 reference="math-core-v3.9.0-hardened"
 expected_commit="4a737709000afa279ed582726ab928a19599c5df"
 output=""
+classification_output=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -23,6 +24,10 @@ while [ "$#" -gt 0 ]; do
       ;;
     --output)
       output=$2
+      shift 2
+      ;;
+    --classification-output)
+      classification_output=$2
       shift 2
       ;;
     *)
@@ -73,6 +78,10 @@ cmake --build "$build_root" --parallel 4 --target \
   opforge_v3_9_hard_batch_evaluator
 
 mkdir -p "$(dirname "$output")"
+if [ -n "$classification_output" ]; then
+  mkdir -p "$(dirname "$classification_output")"
+  : > "$classification_output"
+fi
 {
   echo "reference=$reference"
   echo "commit=$actual_commit"
@@ -96,6 +105,11 @@ for test_name in \
     failed=1
   fi
 done
+
+if [ -n "$classification_output" ]; then
+  "$build_root/opforge_v3_9_x01_x12_evaluator" >> "$classification_output"
+  "$build_root/opforge_v3_9_hard_batch_evaluator" >> "$classification_output"
+fi
 
 if [ "$failed" -ne 0 ]; then
   exit 1
