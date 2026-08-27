@@ -68,8 +68,8 @@ replayable judgments rather than implicit flags.
 
 | ID | Task | Status | Required result |
 | --- | --- | --- | --- |
-| A8.1 | Define property judgment and provenance schema | TODO | Premise, derived fact, evaluator declaration, and unknown are distinct |
-| A8.2 | Implement normal/self-adjoint/positive/adjoint judgments | TODO | Closure is sound under declared Hilbert regimes |
+| A8.1 | Define property judgment and provenance schema | DONE | [`V4A_A8_PROPERTY_SCHEMA.md`](V4A_A8_PROPERTY_SCHEMA.md); malformed/evaluator-only records fail closed; isolated CTest 19/19 |
+| A8.2 | Implement normal/self-adjoint/positive/adjoint judgments | IN_PROGRESS | Closure is sound under declared Hilbert regimes |
 | A8.3 | Implement isometric/unitary/injective/surjective/invertible judgments | TODO | Finite/infinite consequences are not conflated |
 | A8.4 | Implement boundedness and Banach/Hilbert regime propagation | TODO | Regime side conditions survive composed terms |
 | A8.5 | Add range/kernel and restriction-relevant judgments | TODO | Domain-specific obligations remain explicit |
@@ -135,7 +135,9 @@ V3.9 epistemic guarantees or learning evaluator answers.
 
 ## Current working item
 
-`A8.1` is the current working item. A7.8 closed with the fresh-batch result
+`A8.2` is the current working item. A8.1 closed with the schema record in
+[`V4A_A8_PROPERTY_SCHEMA.md`](V4A_A8_PROPERTY_SCHEMA.md) and isolated V4-A
+CTest **19/19**. A7.8 closed with the fresh-batch result
 record in `external/opforge_v4a/a7_fresh_results.md`, input digest
 `c7566bf8509445cc981d82352606aa24591056a7c4e216e6ac662b7dc905ef7b`, and
 isolated V4-A CTest **18/18**. The

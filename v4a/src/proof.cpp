@@ -1582,9 +1582,11 @@ void ProofContext::refresh_id() {
 
 std::string ProofContext::canonical() const {
   std::vector<std::string> values;
-  values.reserve(facts.size() + side_conditions.size());
+  values.reserve(facts.size() + side_conditions.size() + property_judgments.size());
   for (const auto& fact : facts) values.push_back(fact.canonical());
   for (const auto& condition : side_conditions) values.push_back(condition.canonical());
+  for (const auto& judgment : property_judgments)
+    values.push_back(judgment.canonical());
   std::sort(values.begin(), values.end());
   std::string result = "context(regime=" + regime_id + ";finite=" +
                        (finite_dimensional ? "true" : "false") + ";hilbert=" +
@@ -1609,6 +1611,13 @@ void ProofContext::add_invertible(TermPtr term, std::string label) {
 void ProofContext::add_side_condition(SideCondition condition) {
   side_conditions.push_back(std::move(condition));
   refresh_id();
+}
+
+bool ProofContext::add_property(property::PropertyJudgment judgment) {
+  if (!judgment.valid()) return false;
+  property_judgments.push_back(std::move(judgment));
+  refresh_id();
+  return true;
 }
 
 void ProofContext::add_finite_dimensional(std::string evidence) {

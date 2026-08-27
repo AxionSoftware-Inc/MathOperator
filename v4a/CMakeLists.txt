@@ -7,7 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(OPFORGE_V4A_BUILD_TESTS "Build V4-A tests" ON)
 
-add_library(opforge_v4a_algebra src/algebra.cpp src/normalization.cpp src/proof.cpp src/model.cpp src/verification.cpp src/scheduler.cpp)
+add_library(opforge_v4a_algebra src/algebra.cpp src/normalization.cpp src/property.cpp src/proof.cpp src/model.cpp src/verification.cpp src/scheduler.cpp)
 target_include_directories(opforge_v4a_algebra PUBLIC include)
 target_compile_options(opforge_v4a_algebra PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -48,6 +48,10 @@ if(OPFORGE_V4A_BUILD_TESTS)
   add_executable(opforge_v4a_a7_negative_controls_tests tests/a7_negative_controls_tests.cpp)
   target_link_libraries(opforge_v4a_a7_negative_controls_tests PRIVATE opforge_v4a_algebra)
   add_test(NAME opforge_v4a_a7_negative_controls_tests COMMAND opforge_v4a_a7_negative_controls_tests)
+
+  add_executable(opforge_v4a_a8_property_schema_tests tests/a8_property_schema_tests.cpp)
+  target_link_libraries(opforge_v4a_a8_property_schema_tests PRIVATE opforge_v4a_algebra)
+  add_test(NAME opforge_v4a_a8_property_schema_tests COMMAND opforge_v4a_a8_property_schema_tests)
 
   add_executable(opforge_v4a_model_tests tests/model_tests.cpp)
   target_link_libraries(opforge_v4a_model_tests PRIVATE opforge_v4a_algebra)

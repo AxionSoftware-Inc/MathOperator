@@ -1,6 +1,7 @@
 #pragma once
 
 #include "opforge/v4a/normalization.hpp"
+#include "opforge/v4a/property.hpp"
 
 #include <optional>
 #include <string>
@@ -84,6 +85,7 @@ struct SideCondition {
 struct ProofContext {
   std::vector<Fact> facts;
   std::vector<SideCondition> side_conditions;
+  std::vector<property::PropertyJudgment> property_judgments;
   std::string id;
   std::string regime_id{"default"};
   // Legacy compatibility inputs. New V4-A proof code queries these through
@@ -97,6 +99,7 @@ struct ProofContext {
   void add_equality(Equality equality);
   void add_invertible(algebra::TermPtr term, std::string label = {});
   void add_side_condition(SideCondition condition);
+  bool add_property(property::PropertyJudgment judgment);
   void add_finite_dimensional(std::string evidence = {});
   void add_hilbert_space(std::string evidence = {});
   void add_banach_algebra(std::string evidence = {});
